@@ -1,0 +1,1318 @@
+80004000 __check_pad3
+800041A8 __init_registers
+80004238 __init_data
+800042E0 __init_hardware
+80004304 __flush_cache
+80004338 memcpy
+80004388 __fill_mem
+8000446C TRK_memset
+8000449C TRK_memcpy
+800063F4 __TRK_reset
+80036A0C cNd_Cut(node_class *) 	SComponent.a c_node.o
+80040278 THPSimpleAudioStop
+8004F1FC glxSwapWaitDrawDone(void)
+8004F954 J2DAnmTexPattern::J2DAnmTexPatternTIMGPointer::~J2DAnmTexPatternTIMGPointer(void) 	J2DGraph.a J2DAnimation.o
+800708A4 JStudio_JStage::TAdaptor_light::~TAdaptor_light(void) 	JStudio_JStage.a object-light.o
+8007F8C0 homebutton::Controller::setInValidPos(void) 	homebuttonLib.a HBMController.o
+80080B10 hwExit
+8008B4E4 tanf
+8008B508 J3DAlphaComp::operator=(J3DAlphaComp const &) 	J3DGraphBase.a J3DMatBlock.o
+80091B10 J2DWindowEx::getFrameMaterial(unsigned char) const 	J2DGraph.a J2DWindowEx.o
+80094A24 JSUMemoryInputStream::setBuffer(void const *, long) 	JSupport.a JSUMemoryStream.o
+800A2D40 GameInfoManager::GetResultsOfLastUserGame( (void))
+800A355C cAnimInventory::GetEndPhase(int)
+800ED224 J2DScreen::~J2DScreen(void) 	J2DGraph.a J2DScreen.o
+800F197C FormationPos::__ct(void)
+800FF744 cFielder::IsStriker( (void))
+80100014 JGeometry::TBox2<f>::set(JGeometry::TBox<Q29JGeometry8TVec2<f>> const &) 	J2DGraph.a J2DPane.o
+80115474 dGeomBoxGetLengths
+8013B0DC J2DOrthoGraph::setLookat(void) 	J2DGraph.a J2DOrthoGraph.o
+8014DE50 MWInitializeMutex
+80155528 isTexNoReg(void *) 	J3DGraphBase.a J3DTevs.o
+8015A81C GameInfoManager::IsPossibleCupMatch( (void))
+8015B9D4 J3DColorBlockAmbientOn::getAmbColor(unsigned long) 	J3DGraphBase.a J3DMatBlock.o
+80161490 cBgS_PolyInfo::cBgS_PolyInfo(void) 	SComponent.a c_bg_s_poly_info.o
+8017C25C WorldLoader::GetStadiumTerrain( (eStadiumID))
+80183B94 J3DModelData::~J3DModelData(void) 	J3DGraphAnimator.a J3DModelData.o
+801894C8 JASDrumSet::setPerc(int, JASDrumSet::TPerc *) 	JAudio2.a JASDrumSet.o
+8018D1B0 GLMeshWriterCore::End(void)
+801942A0 sndAuxCallbackShutdownChorus
+801B5420 cAnimInventory::GetAnim(int)
+801B8534 JSUTree<7J2DPane>::~JSUTree<7J2DPane>(void) 	J2DGraph.a J2DPane.o
+801C1FE8 dJointSetCharacterNoMotionDirection(dxJoint *, float *)
+801CB2C4 J3DShapeMtxMulti::getUseMtxIndex(unsigned short) const 	J3DGraphBase.a J3DShapeMtx.o
+801CC348 cBgS_ShdwDraw::cBgS_ShdwDraw(void) 	SComponent.a c_bg_s_shdw_draw.o
+801D07C4 JAUAudioArcLoader::JAUAudioArcLoader(JAUSection *) 	JAudio2.a JAUAudioArcLoader.o
+801D1C6C JMessage::TSequenceProcessor::TSequenceProcessor(JMessage::TReference const *, JMessage::TControl *) 	JMessage.a processor.o
+801E0450 Remove__Q27JGadget25TLinkList<8JASTrack,-576>FP8JASTrack 	JAudio2.a JASTrack.o
+801F1094 cPhs_Set(request_of_phase_process_class *, int (**)(void *)) 	SComponent.a c_phase.o
+801FF250 JAUSection::TSectionData::~TSectionData(void) 	JAudio2.a JAUSectionHeap.o
+802250EC PPCMffpscr 	base.a PPCArch.o
+8022510C PPCMtfpscr 	base.a PPCArch.o
+8022514C PPCDisableSpeculation 	base.a PPCArch.o
+8022517C PPCMthid4 	base.a PPCArch.o
+802251CC DBInit 	db.a db.o
+8022524C __DBIsExceptionMarked 	db.a db.o
+802252B4 __OSFPRInit
+802256CC ClearArena 	os.a OS.o
+802258A8 ClearMEM2Arena 	os.a OS.o
+802261EC OSExceptionInit 	os.a OS.o
+802265AC __OSPSInit 	os.a OS.o
+80226600 AIGetStreamPlayState
+802266A4 OSGetAppType 	os.a OS.o
+802266C4 __OSInitAlarm 	os.a OSAlarm.o
+8022672C InsertAlarm 	os.a OSAlarm.o
+8022697C OSSetAlarm 	os.a OSAlarm.o
+802269EC OSSetPeriodicAlarm 	os.a OSAlarm.o
+80226A70 OSCancelAlarm 	os.a OSAlarm.o
+80226E0C OnReset 	os.a OSAlarm.o
+80226EA8 DLInsert 	os.a OSAlloc.o
+8022704C OSFreeToHeap 	os.a OSAlloc.o
+802270C4 glx_SetLoadCallback(unsigned long (*)(unsigned long))
+802270D4 OSInitAlloc 	os.a OSAlloc.o
+80227144 OSCreateHeap 	os.a OSAlloc.o
+80227210 OSAllocFromMEM1ArenaLo 	os.a OSArena.o
+80227244 __AIClockInit 	os.a OSAudioSystem.o
+80227464 __OSInitAudioSystem 	os.a OSAudioSystem.o
+8022762C __OSStopAudioSystem 	os.a OSAudioSystem.o
+802276F8 DCEnable
+8022770C DCInvalidateRange
+80227738 DCFlushRange
+80227768 DCStoreRange
+80227798 DCFlushRangeNoSync
+802277C4 DCZeroRange
+802277F0 ICInvalidateRange
+80227824 ICFlashInvalidate
+80227834 ICEnable
+80227848 __LCEnable
+80227914 LCEnable 	os.a OSCache.o
+8022794C LCDisable
+80227974 LCStoreBlocks
+80227998 LCStoreData 	os.a OSCache.o
+80227A38 LCQueueWait
+80227B94 __OSCacheInit 	os.a OSCache.o
+80227CCC __OSLoadFPUContext
+80227DF0 __OSSaveFPUContext
+80227F20 OSSetCurrentContext
+80227F88 OSSaveContext
+802280E8 OSSwitchFiber 	os.a OSContext.o
+80228118 OSSwitchFiberEx 	os.a OSContext.o
+80228148 OSClearContext 	os.a OSContext.o
+80228228 OSDumpContext 	os.a OSContext.o
+8022850C __OSContextInit 	os.a OSContext.o
+80228554 JUTWarningConsole_f 	JUtility.a JUTConsole.o
+802285E4 OSPanic
+80228710 OSSetErrorHandler 	os.a OSError.o
+8022912C Run 	os.a OSExec.o
+80229174 __OSGetExecParams 	os.a OSExec.o
+8022A118 __OSBootDol
+8022A2F8 ScreenReport 	os.a OSFatal.o
+8022A61C ConfigureVideo 	os.a OSFatal.o
+8022AF30 GetFontCode 	os.a OSFont.o
+8022B064 Decode 	os.a OSFont.o
+8022B208 OSGetFontEncode 	os.a OSFont.o
+8022B25C OSSetFontEncode 	os.a OSFont.o
+8022B2DC ReadFont 	os.a OSFont.o
+8022B5DC OSLoadFont 	os.a OSFont.o
+8022B9BC OSGetFontTexel 	os.a OSFont.o
+8022C2B0 OSDisableInterrupts
+8022C2C4 OSEnableInterrupts
+8022C2D8 OSRestoreInterrupts
+8022C320 __OSInterruptInit 	os.a OSInterrupt.o
+8022C640 __OSMaskInterrupts 	os.a OSInterrupt.o
+8022C6C0 __OSUnmaskInterrupts 	os.a OSInterrupt.o
+8022CA34 __OSModuleInit 	os.a OSLink.o
+8022CA4C OSInitMessageQueue 	os.a OSMessage.o
+8022CAAC OSSendMessage 	os.a OSMessage.o
+8022CB74 OSReceiveMessage 	os.a OSMessage.o
+8022CC50 OSJamMessage 	os.a OSMessage.o
+8022CD50 OnShutdown 	os.a OSMemory.o
+8022D334 BATConfig 	os.a OSMemory.o
+8022D484 __OSInitMemoryProtection 	os.a OSMemory.o
+8022D534 OSInitMutex 	os.a OSMutex.o
+8022D56C OSLockMutex 	os.a OSMutex.o
+8022D648 OSUnlockMutex 	os.a OSMutex.o
+8022D710 __OSUnlockAllMutex 	os.a OSMutex.o
+8022D77C OSTryLockMutex 	os.a OSMutex.o
+8022D8B8 OSRegisterShutdownFunction 	os.a OSReset.o
+8022D940 __OSCallShutdownFunctions 	os.a OSReset.o
+8022D9F0 __OSShutdownDevices 	os.a OSReset.o
+8022E1F4 OSGetResetCode
+8022E378 __OSInitSram 	os.a OSRtc.o
+8022E578 UnlockSram 	os.a OSRtc.o
+8022E868 __OSReadROM 	os.a OSRtc.o
+8022E98C OSGetWirelessID 	os.a OSRtc.o
+8022EA04 OSSetWirelessID 	os.a OSRtc.o
+8022EAA0 __OSGetRTCFlags 	os.a OSRtc.o
+8022EBBC __OSClearRTCFlags 	os.a OSRtc.o
+8022ECEC __OSInitSystemCall 	os.a OSSync.o
+8022ED50 __OSThreadInit 	os.a OSThread.o
+8022F068 UnsetRun 	os.a OSThread.o
+8022F0D0 __OSGetEffectivePriority 	os.a OSThread.o
+8022F10C SetEffectivePriority 	os.a OSThread.o
+8022F2C0 __OSPromoteThread 	os.a OSThread.o
+8022F310 SelectThread 	os.a OSThread.o
+8022F538 __OSReschedule 	os.a OSThread.o
+8022F550 OSCreateThread 	os.a OSThread.o
+8022F8A0 OSCancelThread 	os.a OSThread.o
+8022FBB8 OSResumeThread 	os.a OSThread.o
+8022FE50 OSSuspendThread 	os.a OSThread.o
+8022FFE4 OSSleepThread 	os.a OSThread.o
+802300D0 OSWakeupThread 	os.a OSThread.o
+8023029C OSGetTime
+802302BC __OSGetSystemTime 	os.a OSTime.o
+80230320 __OSTimeToSystemTime 	os.a OSTime.o
+80230378 GetDates 	os.a OSTime.o
+802304E8 OSTicksToCalendarTime 	os.a OSTime.o
+80230830 OSUTF32toANSI 	os.a OSUtf.o
+802308A8 OSUTF32toSJIS 	os.a OSUtf.o
+802308F8 __OSInitIPCBuffer 	os.a OSIpc.o
+80230AE8 __OSInitSTM 	os.a OSStateTM.o
+80230CE8 __OSSetVIForceDimming 	os.a OSStateTM.o
+80230DE0 __OSUnRegisterStateEvent 	os.a OSStateTM.o
+80230FD0 PlayRecordCallback 	os.a OSPlayRecord.o
+80231480 __OSStartPlayRecord 	os.a OSPlayRecord.o
+802317A0 __OSReadStateFlags 	os.a OSStateFlags.o
+802336AC __init_cpp 	os.a __ppc_eabi_init.o
+802336F4 exit 	os.a __ppc_eabi_init.o
+80233740 PSMTXIdentity 	mtx.a mtx.o
+8023376C PSMTXCopy 	mtx.a mtx.o
+802337A0 PSMTXConcat
+8023386C PSMTXInverse 	mtx.a mtx.o
+80233964 PSMTXInvXpose
+80233A2C PSMTXRotRad 	mtx.a mtx.o
+80233AA8 PSMTXRotTrig 	mtx.a mtx.o
+80233B58 __PSMTXRotAxisRadInternal 	mtx.a mtx.o
+80233C08 PSMTXRotAxisRad 	mtx.a mtx.o
+80233C84 PSMTXTrans
+80233CB8 PSMTXTransApply 	mtx.a mtx.o
+80233D04 PSMTXScale
+80233D2C PSMTXScaleApply 	mtx.a mtx.o
+80233D84 PSMTXQuat 	mtx.a mtx.o
+80233E28 C_MTXLookAt 	mtx.a mtx.o
+80233F9C C_MTXLightPerspective 	mtx.a mtx.o
+80234094 C_MTXLightOrtho 	mtx.a mtx.o
+80234170 PSMTXMultVecArray 	mtx.a mtxvec.o
+802341FC C_MTXPerspective 	mtx.a mtx44.o
+802342E8 C_MTXOrtho 	mtx.a mtx44.o
+80234380 PSVECAdd 	mtx.a vec.o
+802343A4 PSVECSubtract 	mtx.a vec.o
+802343C8 PSVECScale 	mtx.a vec.o
+802343E4 PSVECNormalize 	mtx.a vec.o
+80234428 PSVECSquareMag 	mtx.a vec.o
+80234440 PSVECMag 	mtx.a vec.o
+80234484 PSVECCrossProduct 	mtx.a vec.o
+802344C0 PSVECSquareDistance 	mtx.a vec.o
+802344E8 PSVECDistance 	mtx.a vec.o
+8023453C __DVDFSInit 	dvd.a dvdfs.o
+8023456C DVDConvertPathToEntrynum 	dvd.a dvdfs.o
+80234874 DVDFastOpen 	dvd.a dvdfs.o
+802348DC DVDOpen 	dvd.a dvdfs.o
+80234BAC entryToPath 	dvd.a dvdfs.o
+80234D6C DVDChangeDir 	dvd.a dvdfs.o
+80234DB8 DVDReadAsyncPrio 	dvd.a dvdfs.o
+80234EA0 DVDReadPrio 	dvd.a dvdfs.o
+80234FD0 StampCommand 	dvd.a dvd.o
+8023563C CategorizeError 	dvd.a dvd.o
+802361EC stateCheckID 	dvd.a dvd.o
+80237184 stateCoverClosed 	dvd.a dvd.o
+80237C80 stateReady 	dvd.a dvd.o
+80238F38 DVDReadAbsAsyncPrio 	dvd.a dvd.o
+8023901C DVDInquiryAsync 	dvd.a dvd.o
+802390F4 DVDGetCommandBlockStatus 	dvd.a dvd.o
+802391BC DVDGetDriveStatus 	dvd.a dvd.o
+80239258 DVDSetAutoInvalidation 	dvd.a dvd.o
+80239268 DVDResume 	dvd.a dvd.o
+80239710 __DVDGetCoverStatus 	dvd.a dvd.o
+8023981C __DVDPrepareResetAsync 	dvd.a dvd.o
+80239944 __DVDPrepareReset 	dvd.a dvd.o
+80239A78 __DVDTestAlarm 	dvd.a dvd.o
+80239AA4 __DVDClearWaitingQueue 	dvd.a dvdqueue.o
+80239ADC __DVDPushWaitingQueue 	dvd.a dvdqueue.o
+80239B44 __DVDPopWaitingQueue 	dvd.a dvdqueue.o
+80239BE4 __DVDCheckWaitingQueue 	dvd.a dvdqueue.o
+80239C3C __DVDGetNextWaitingQueue 	dvd.a dvdqueue.o
+80239C9C __DVDDequeueWaitingQueue 	dvd.a dvdqueue.o
+8023A600 DVDCompareDiskID 	dvd.a dvdidutils.o
+8023A7C0 DVDSetAutoFatalMessaging 	dvd.a dvdFatal.o
+8023ACA4 DVDLowInit 	dvd.a dvd_broadway.o
+8023AF08 DVDLowReadDiskID 	dvd.a dvd_broadway.o
+8023B090 DVDLowOpenPartition 	dvd.a dvd_broadway.o
+8023BB64 DVDLowUnencryptedRead 	dvd.a dvd_broadway.o
+8023BE8C DVDLowInquiry 	dvd.a dvd_broadway.o
+8023BFF4 DVDLowRequestError 	dvd.a dvd_broadway.o
+8023C168 DVDLowReset 	dvd.a dvd_broadway.o
+8023C60C DVDLowSetMaximumRotation 	dvd.a dvd_broadway.o
+8023C78C DVDLowRead 	dvd.a dvd_broadway.o
+8023C93C DVDLowSeek 	dvd.a dvd_broadway.o
+8023DA70 __VIInit 	vi.a vi.o
+8023E1C8 VIWaitForRetrace 	vi.a vi.o
+8023EE2C VIConfigurePan 	vi.a vi.o
+8023F180 VIFlush 	vi.a vi.o
+8023F294 VISetNextFrameBuffer 	vi.a vi.o
+8023F300 VISetBlack 	vi.a vi.o
+8023F380 VIGetNextField 	vi.a vi.o
+8023F41C VIGetCurrentLine 	vi.a vi.o
+8023F4AC VIGetTvFormat 	vi.a vi.o
+8023F56C VIGetDTVStatus 	vi.a vi.o
+8023F5A8 __VIDisplayPositionToXY 	vi.a vi.o
+8023F948 __VIResetSIIdle 	vi.a vi.o
+8023F958 WaitMicroTime 	vi.a i2c.o
+8023F9F0 sendSlaveAddr 	vi.a i2c.o
+8023FDA4 __VISendI2CData 	vi.a i2c.o
+80240374 __VISetYUVSEL 	vi.a vi3in1.o
+80240418 __VISetFilter4EURGB60 	vi.a vi3in1.o
+80240458 __VISetCGMS 	vi.a vi3in1.o
+802404B0 __VISetWSS 	vi.a vi3in1.o
+80240514 __VISetClosedCaption 	vi.a vi3in1.o
+80240580 __VISetMacrovision 	vi.a vi3in1.o
+80241308 __VISetGammaImm 	vi.a vi3in1.o
+802414B4 __VISetTrapFilter 	vi.a vi3in1.o
+80241510 VISetTrapFilter 	vi.a vi3in1.o
+80241530 __VISetRGBOverDrive 	vi.a vi3in1.o
+802415C4 __VISetRGBModeImm 	vi.a vi3in1.o
+8024160C __VISetRevolutionModeSimple 	vi.a vi3in1.o
+80241A38 UpdateOrigin 	pad.a Pad.o
+80242090 PADReset 	pad.a Pad.o
+80242198 PADRecalibrate 	pad.a Pad.o
+80242A3C OnShutdown 	pad.a Pad.o
+80242B64 __PADDisableRecalibration 	pad.a Pad.o
+80242C04 AIInitDMA 	ai.a ai.o
+80242C80 AIStartDMA 	ai.a ai.o
+80242C94 AIStopDMA 	ai.a ai.o
+80242CE8 AIInit 	ai.a ai.o
+80242F1C __AICallbackStackSwitch 	ai.a ai.o
+80242F80 __AI_SRC_INIT 	ai.a ai.o
+80246DA0 __AllocDelayLine 	axfx.a AXFXReverbHiExp.o
+80246F14 __BzeroDelayLines 	axfx.a AXFXReverbHiExp.o
+80247038 __FreeDelayLine 	axfx.a AXFXReverbHiExp.o
+8024714C __InitParams 	axfx.a AXFXReverbHiExp.o
+8024CBB4 DSPReadMailFromDSP 	dsp.a dsp.o
+8024CBC8 DSPSendMailToDSP
+8024CBDC DSPInit 	dsp.a dsp.o
+8024D294 __DSP_exec_task 	dsp.a dsp_task.o
+8024D438 __DSP_boot_task 	dsp.a dsp_task.o
+8024D5C4 __DSP_insert_task 	dsp.a dsp_task.o
+8024D660 __DSP_remove_task 	dsp.a dsp_task.o
+8024D80C __GXShutdown 	gx.a GXInit.o
+8024D978 __GXInitRevisionBits 	gx.a GXInit.o
+8024DAA8 GXInit 	gx.a GXInit.o
+8024EA20 GXInitFifoBase 	gx.a GXFifo.o
+8024EAAC CPGPLinkCheck 	gx.a GXFifo.o
+8024EBA4 GXSetCPUFifo 	gx.a GXFifo.o
+8024ED84 GXSetGPFifo 	gx.a GXFifo.o
+8024F060 __GXFifoInit 	gx.a GXFifo.o
+8024F0DC __GXCleanGPFifo 	gx.a GXFifo.o
+8024F27C GXSetVtxDesc 	gx.a GXAttr.o
+8024F4E0 __GXSetVCD 	gx.a GXAttr.o
+8024F590 __GXCalculateVLim 	gx.a GXAttr.o
+8024F870 GXClearVtxDesc 	gx.a GXAttr.o
+8024F8A4 GXSetVtxAttrFmt 	gx.a GXAttr.o
+8024FA44 GXSetVtxAttrFmtv 	gx.a GXAttr.o
+8024FC08 __GXSetVAT 	gx.a GXAttr.o
+8024FEF4 GXSetArray 	gx.a GXAttr.o
+8024FF34 GXInvalidateVtxCache
+8024FF44 GXSetTexCoordGen2 	gx.a GXAttr.o
+8025021C __GXAbort 	gx.a GXMisc.o
+80250380 GXAbortFrame 	gx.a GXMisc.o
+80250534 GXDrawDone 	gx.a GXMisc.o
+80250618 GXPokeAlphaMode 	gx.a GXMisc.o
+80250628 GXPokeAlphaRead 	gx.a GXMisc.o
+80250654 GXPokeBlendMode 	gx.a GXMisc.o
+802506C4 GXPokeDstAlpha 	gx.a GXMisc.o
+802506F0 GXPokeZMode 	gx.a GXMisc.o
+80250898 __GXPEInit 	gx.a GXMisc.o
+802508FC __GXSetDirtyState 	gx.a GXGeometry.o
+80250B74 GXBegin 	gx.a GXGeometry.o
+80250CC0 __GXSendFlushPrim 	gx.a GXGeometry.o
+80250E3C GXSetCullMode 	gx.a GXGeometry.o
+80250E64 GXSetCoPlanar 	gx.a GXGeometry.o
+80250FF4 GXSetTexCopySrc 	gx.a GXFrameBuf.o
+80251074 GXSetDispCopyDst 	gx.a GXFrameBuf.o
+802511B4 GXSetDispCopyFrame2Field 	gx.a GXFrameBuf.o
+802511D4 GXSetCopyClamp 	gx.a GXFrameBuf.o
+802511FC GXGetYScaleFactor 	gx.a GXFrameBuf.o
+8025142C GXSetDispCopyYScale 	gx.a GXFrameBuf.o
+802514F8 GXSetCopyClear 	gx.a GXFrameBuf.o
+80251570 GXSetCopyFilter 	gx.a GXFrameBuf.o
+80251754 GXSetDispCopyGamma
+80251768 GXCopyDisp 	gx.a GXFrameBuf.o
+802518A4 GXCopyTex 	gx.a GXFrameBuf.o
+802519FC GXClearBoundingBox 	gx.a GXFrameBuf.o
+80251A34 GXInitLightAttn
+80251A50 GXInitLightDistAttn 	gx.a GXLight.o
+80251B30 GXInitLightDir 	gx.a GXLight.o
+80251C64 GXLoadLightObjImm 	gx.a GXLight.o
+80251EB4 GXSetChanCtrl 	gx.a GXLight.o
+8025207C __GetImageTileCount 	gx.a GXTexture.o
+8025213C GXInitTexObj 	gx.a GXTexture.o
+80252348 GXInitTexObjCI 	gx.a GXTexture.o
+80252390 GXInitTexObjLOD 	gx.a GXTexture.o
+802525BC GXLoadTexObjPreLoaded 	gx.a GXTexture.o
+80252720 GXLoadTexObj 	gx.a GXTexture.o
+80252774 GXInitTlutObj 	gx.a GXTexture.o
+8025279C GXLoadTlut 	gx.a GXTexture.o
+80252830 GXInitTexCacheRegion 	gx.a GXTexture.o
+802528E4 GXInitTlutRegion 	gx.a GXTexture.o
+80252904 GXInvalidateTexAll 	gx.a GXTexture.o
+80252974 __SetSURegs 	gx.a GXTexture.o
+80252A04 __GXSetSUTexRegs 	gx.a GXTexture.o
+80252B6C __GXSetTmemConfig 	gx.a GXTexture.o
+80252EC0 GXSetTevIndirect 	gx.a GXBump.o
+80252F28 GXSetIndTexMtx 	gx.a GXBump.o
+8025307C GXSetIndTexCoordScale 	gx.a GXBump.o
+80253180 GXSetIndTexOrder 	gx.a GXBump.o
+8025324C GXSetNumIndStages 	gx.a GXBump.o
+8025326C GXSetTevDirect 	gx.a GXBump.o
+80253360 GXSetTevOp 	gx.a GXTev.o
+80253524 GXSetTevColor 	gx.a GXTev.o
+80253584 GXSetTevColorS10 	gx.a GXTev.o
+802535E8 GXSetTevKColor 	gx.a GXTev.o
+80253720 GXSetTevSwapModeTable 	gx.a GXTev.o
+8025379C GXSetAlphaCompare 	gx.a GXTev.o
+802537D4 GXSetZTexture 	gx.a GXTev.o
+80253860 GXSetTevOrder 	gx.a GXTev.o
+802539BC GXSetNumTevStages 	gx.a GXTev.o
+80253D98 GXSetFogRangeAdj 	gx.a GXPixel.o
+80253EBC GXSetBlendMode 	gx.a GXPixel.o
+80253F64 GXSetZMode 	gx.a GXPixel.o
+80253FC8 GXSetPixelFmt 	gx.a GXPixel.o
+8025409C GXSetDstAlpha 	gx.a GXPixel.o
+802540CC GXSetFieldMask 	gx.a GXPixel.o
+80254100 GXSetFieldMode 	gx.a GXPixel.o
+80254170 GXCallDisplayList 	gx.a GXDisplayList.o
+802541E4 GXProject 	gx.a GXTransform.o
+8025436C __GXSetProjection 	gx.a GXTransform.o
+802543B0 GXSetProjection 	gx.a GXTransform.o
+80254414 GXSetProjectionv 	gx.a GXTransform.o
+80254460 GXGetProjectionv 	gx.a GXTransform.o
+802544A0 GXLoadPosMtxImm
+802544F0 GXLoadNrmMtxImm 	gx.a GXTransform.o
+80254548 GXSetCurrentMtx 	gx.a GXTransform.o
+80254568 GXLoadTexMtxImm 	gx.a GXTransform.o
+8025461C __GXSetViewport 	gx.a GXTransform.o
+802546E8 GXSetViewport 	gx.a GXTransform.o
+80254744 GXSetScissor 	gx.a GXTransform.o
+802547AC GXSetScissorBoxOffset 	gx.a GXTransform.o
+802547E8 GXSetClipMode 	gx.a GXTransform.o
+80254810 __GXSetMatrixIndex 	gx.a GXTransform.o
+80254898 GXSetGPMetric 	gx.a GXPerf.o
+802550C4 GXClearGPMetric
+802550D4 strlen 	Runtime.PPCEABI.H.a __mem.o
+802550F0 __va_arg 	Runtime.PPCEABI.H.a __va_arg.o
+802551B8 __register_global_object
+802551D0 __destroy_global_chain 	Runtime.PPCEABI.H.a global_destructor_chain.o
+80255464 __construct_new_array 	Runtime.PPCEABI.H.a NMWException.o
+80255568 __partial_array_destructor::~__partial_array_destructor(void) 	Runtime.PPCEABI.H.a NMWException.o
+80255624 __construct_array 	Runtime.PPCEABI.H.a NMWException.o
+8025571C __destroy_arr 	Runtime.PPCEABI.H.a NMWException.o
+80255850 __ptmf_test
+80255880 __ptmf_cmpr 	Runtime.PPCEABI.H.a ptmf.o
+802558E4 __cvt_fp2unsigned 	Runtime.PPCEABI.H.a runtime.o
+802559D8 __save_gpr
+80255A24 __restore_gpr
+80255A70 __div2u
+80255B5C __div2i
+80255C94 __mod2u 	Runtime.PPCEABI.H.a runtime.o
+80255D78 __mod2i 	Runtime.PPCEABI.H.a runtime.o
+80255E84 __shl2i
+80255EA8 __cvt_dbl_ull 	Runtime.PPCEABI.H.a runtime.o
+80255F50 __init_cpp_exceptions 	Runtime.PPCEABI.H.a __init_cpp_exceptions.o
+80255F8C __fini_cpp_exceptions
+80255FC0 __register_fragment
+80255FF4 __unregister_fragment 	Runtime.PPCEABI.H.a Gecko_ExceptionPPC.o
+802574D8 __sys_free 	Runtime.PPCEABI.H.a GCN_mem_alloc.o
+80257590 Block_link 	MSL_C.PPCEABI.bare.H.a alloc.o
+802576E0 SubBlock_merge_next 	MSL_C.PPCEABI.bare.H.a alloc.o
+80257788 deallocate_from_fixed_pools 	MSL_C.PPCEABI.bare.H.a alloc.o
+80257974 free 	MSL_C.PPCEABI.bare.H.a alloc.o
+80257AA4 __close_all 	MSL_C.PPCEABI.bare.H.a ansi_files.o
+80257B48 __flush_all 	MSL_C.PPCEABI.bare.H.a ansi_files.o
+80257BB4 __ull2dec 	MSL_C.PPCEABI.bare.H.a ansi_fp.o
+80257C90 __timesdec 	MSL_C.PPCEABI.bare.H.a ansi_fp.o
+80257F18 __str2dec 	MSL_C.PPCEABI.bare.H.a ansi_fp.o
+80258004 __two_exp 	MSL_C.PPCEABI.bare.H.a ansi_fp.o
+80258370 __num2dec_internal 	MSL_C.PPCEABI.bare.H.a ansi_fp.o
+802584D4 __num2dec 	MSL_C.PPCEABI.bare.H.a ansi_fp.o
+80258674 abs
+80258774 __prep_buffer 	MSL_C.PPCEABI.bare.H.a buffer_io.o
+8025879C __flush_buffer 	MSL_C.PPCEABI.bare.H.a buffer_io.o
+80258854 __fwrite 	MSL_C.PPCEABI.bare.H.a direct_io.o
+80258B5C fclose 	MSL_C.PPCEABI.bare.H.a file_io.o
+80258C18 fflush 	MSL_C.PPCEABI.bare.H.a file_io.o
+80258D4C _ftell 	MSL_C.PPCEABI.bare.H.a FILE_POS.o
+80258DF8 _fseek 	MSL_C.PPCEABI.bare.H.a FILE_POS.o
+80259020 __wctomb_noconv 	MSL_C.PPCEABI.bare.H.a mbstring.o
+802590FC wcstombs 	MSL_C.PPCEABI.bare.H.a mbstring.o
+802591B4 memmove 	MSL_C.PPCEABI.bare.H.a mem.o
+80259280 memchr
+802592AC __memrchr 	MSL_C.PPCEABI.bare.H.a mem.o
+802592D8 memcmp 	MSL_C.PPCEABI.bare.H.a mem.o
+80259324 __copy_longs_aligned
+802593E0 __copy_longs_rev_aligned
+80259488 __copy_longs_unaligned
+80259548 __copy_longs_rev_unaligned
+802595F4 __signbitd 	MSL_C.PPCEABI.bare.H.a math_api.o
+8025960C __fpclassifyd 	MSL_C.PPCEABI.bare.H.a math_api.o
+8025969C parse_format 	MSL_C.PPCEABI.bare.H.a printf.o
+80259C98 long2str 	MSL_C.PPCEABI.bare.H.a printf.o
+80259EC0 longlong2str 	MSL_C.PPCEABI.bare.H.a printf.o
+8025A160 double2hex 	MSL_C.PPCEABI.bare.H.a printf.o
+8025A650 float2str 	MSL_C.PPCEABI.bare.H.a printf.o
+8025AE20 __pformatter 	MSL_C.PPCEABI.bare.H.a printf.o
+8025B67C __FileWrite 	MSL_C.PPCEABI.bare.H.a printf.o
+8025B6D4 __StringWrite 	MSL_C.PPCEABI.bare.H.a printf.o
+8025B740 vprintf 	MSL_C.PPCEABI.bare.H.a printf.o
+8025B7B8 vsnprintf 	MSL_C.PPCEABI.bare.H.a printf.o
+8025B83C vsprintf 	MSL_C.PPCEABI.bare.H.a printf.o
+8025B8BC snprintf 	MSL_C.PPCEABI.bare.H.a printf.o
+8025B994 sprintf 	MSL_C.PPCEABI.bare.H.a printf.o
+8025BC84 raise 	MSL_C.PPCEABI.bare.H.a signal.o
+8025BD34 strcpy 	MSL_C.PPCEABI.bare.H.a string.o
+8025BDF4 strncpy 	MSL_C.PPCEABI.bare.H.a string.o
+8025BE38 strcat 	MSL_C.PPCEABI.bare.H.a string.o
+8025BEB0 strcmp 	MSL_C.PPCEABI.bare.H.a string.o
+8025BFCC strncmp 	MSL_C.PPCEABI.bare.H.a string.o
+8025C00C strchr 	MSL_C.PPCEABI.bare.H.a string.o
+8025C03C __strtoul 	MSL_C.PPCEABI.bare.H.a strtoul.o
+8025E7A4 wcslen 	MSL_C.PPCEABI.bare.H.a wstring.o
+8025E7DC wcsncpy 	MSL_C.PPCEABI.bare.H.a wstring.o
+8025EB08 fwide 	MSL_C.PPCEABI.bare.H.a wchar_io.o
+8025EB8C __write_console
+8025EC64 abort 	MSL_C.PPCEABI.bare.H.a abort_exit_ppc_eabi.o
+8025EC98 scalbn 	MSL_C.PPCEABI.bare.H.a math_sun.o
+8025ECD8 stricmp 	MSL_C.PPCEABI.bare.H.a extras.o
+8026048C __ieee754_rem_pio2 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Dou
+80260824 __kernel_cos 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_pr
+80260934 __kernel_rem_pio2 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Doub
+80262040 __kernel_sin 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_pr
+80262100 __kernel_tan 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_pr
+80262358 atan 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_precision\
+80262598 ceil 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_precision\
+802626D8 copysign 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_precis
+80262704 cos 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_precision\s
+802627D8 floor 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_precision
+8026291C frexp 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_precision
+802629A4 ldexp 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_precision
+80262B10 sin 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_precision\s
+80262BE8 tan 	MSL_C.PPCEABI.bare.H.a D:\layout\RVL_1.0\Layout\PowerPC_EABI_Support\MSL\MSL_C\MSL_Common_Embedded\Math\Double_precision\s
+80262EC4 SetExiInterruptMask 	exi.a EXIBios.o
+80262FB4 EXIImm 	exi.a EXIBios.o
+80263230 EXIImmEx 	exi.a EXIBios.o
+802632D4 EXIDma 	exi.a EXIBios.o
+802633CC EXISync 	exi.a EXIBios.o
+80263648 EXISetExiCallback 	exi.a EXIBios.o
+802636CC __EXIProbe 	exi.a EXIBios.o
+8026384C EXIAttach 	exi.a EXIBios.o
+80263964 EXIDetach 	exi.a EXIBios.o
+80263A1C EXISelect 	exi.a EXIBios.o
+80263B4C EXIDeselect 	exi.a EXIBios.o
+80263FEC EXIInit 	exi.a EXIBios.o
+802641B0 EXILock 	exi.a EXIBios.o
+802642AC EXIUnlock 	exi.a EXIBios.o
+802643AC EXIGetID 	exi.a EXIBios.o
+80264758 ProbeBarnacle 	exi.a EXIUart.o
+802648D0 __OSEnableBarnacle 	exi.a EXIUart.o
+80264A8C EXIWriteReg 	exi.a EXICommon.o
+80264C18 SIBusy 	si.a SIBios.o
+80264C34 CompleteTransfer 	si.a SIBios.o
+80265314 SIEnablePollingInterrupt 	si.a SIBios.o
+8026538C SIUnregisterPollingHandler 	si.a SIBios.o
+80265474 SIInit 	si.a SIBios.o
+80265534 __SITransfer 	si.a SIBios.o
+802656E4 SISetCommand 	si.a SIBios.o
+802656F8 SISetXY 	si.a SIBios.o
+80265754 SIEnablePolling 	si.a SIBios.o
+802657DC SIDisablePolling 	si.a SIBios.o
+80265848 SIGetResponse 	si.a SIBios.o
+802659F8 SITransfer 	si.a SIBios.o
+80265E14 SIGetType 	si.a SIBios.o
+80265FC8 SIGetTypeAsync 	si.a SIBios.o
+802660D8 SISetSamplingRate 	si.a SISamplingRate.o
+802661B8 TRKNubMainLoop
+802662D4 TRKConstructEvent
+802662EC TRKPostEvent
+802663CC TRKGetNextEvent
+80266480 TRKInitializeEventQueue
+802664D8 TRKNubWelcome
+80266524 TRKInitializeNub 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\nubinit.o
+8026665C TRKMessageSend 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msg.o
+80266688 TRKReadBuffer_ui32
+80266778 TRKReadBuffer_ui8
+80266810 TRKReadBuffer1_ui64
+802668F8 TRKAppendBuffer_ui32
+802669F4 TRKAppendBuffer_ui8
+80266A5C TRKAppendBuffer1_ui64
+80266B58 TRKReadBuffer
+80266BE4 TRKAppendBuffer
+80266C88 TRKSetBufferPosition
+80266CB8 TRKResetBuffer
+80266CF8 TRKReleaseBuffer
+80266D5C TRKGetBuffer
+80266D88 TRKGetFreeBuffer
+80266E50 TRKInitializeMessageBuffers
+80266ECC TRKInitializeSerialHandler 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\serpoll
+80266EF0 TRKProcessInput
+80266F40 TRKGetInput
+80266FA0 TRKTestForPacket 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\serpoll.o
+80267074 usr_puts_serial
+802670FC TRKDispatchMessage 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\dispatch.o
+80267244 TRKDoSetOption 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+80267310 TRKDoStop 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+802673DC TRKDoStep 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+802676B0 TRKDoContinue 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+80267794 TRKDoWriteRegisters 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+80267A50 TRKDoReadRegisters 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+80267C74 TRKDoWriteMemory 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+80267E90 TRKDoReadMemory 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+802681E0 TRKDoDisconnect 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+8026827C TRKDoConnect 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\msghndlr.o
+80268320 HandlePositionFileSupportRequest
+80268430 HandleCloseFileSupportRequest
+80268518 HandleOpenFileSupportRequest
+80268634 TRKRequestSend 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Portable\support.o
+802687B4 TRKSuppAccessFile
+802689EC TRKDoNotifyStopped
+80268A84 TRK_flush_cache
+80268ABC TRK_fill_mem
+80268B74 strlen
+80268BA0 TRK_ppc_memcpy
+80268F24 ReadFPSCR
+80268F48 WriteFPSCR
+80268F7C TRKTargetStop
+80268FB4 TRKTargetSupportRequest
+802691C4 TRKTargetStepOutOfRange 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Processor\ppc\Gener
+80269240 TRKTargetSingleStep 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Processor\ppc\Generic\t
+802692AC TRKTargetAddExceptionInfo
+80269330 TRKTargetAddStopInfo
+802693BC TRKTargetInterrupt 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Processor\ppc\Generic\ta
+802695C4 TRKTargetAccessExtended2
+802699FC TRKTargetAccessExtended1
+80269B6C TRKTargetAccessFP
+8026A078 TRKTargetAccessDefault
+8026A16C TRKTargetReadInstruction
+8026A1B8 TRKTargetAccessMemory
+8026A304 TRKValidMemory32
+8026A788 TRKRestoreExtended1Block
+8026AB50 InitMetroTRK_BBA
+8026ABE4 TRKInitializeTarget
+8026AC30 __TRK_copy_vectors
+8026AD5C TRKTargetTranslate
+8026AEA4 InitializeProgramEndTrap
+8026AEFC TRK_board_display
+8026B034 EnableEXI2Interrupts
+8026B07C TRKInitializeIntDrivenUART
+8026B0CC InitMetroTRKCommTable 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\debugger\embedded\MetroTRK\Os\dolphin\dolphin_tr
+8026B2D8 TRKTargetContinue
+8026B5E4 OutputData 	TRK_Hollywood_Revolution.a C:\products\RVL\runtime_libs\gamedev\cust_connection\cc\exi2\GCN\EXI2_GDEV_GCN\main.o
+8026B630 CircleBufferReadBytes
+8026B738 CircleBufferWriteBytes
+8026B840 CircleBufferInitialize
+8026B8BC MWEnterCriticalSection
+8026B938 DBInitComm 	NdevExi2A.a DebuggerDriver.o
+8026B994 DBInitInterrupts 	NdevExi2A.a DebuggerDriver.o
+8026B9E8 DBQueryData 	NdevExi2A.a DebuggerDriver.o
+8026BA8C DBRead 	NdevExi2A.a DebuggerDriver.o
+8026BB0C DBWrite 	NdevExi2A.a DebuggerDriver.o
+8026BC24 __EXI2Imm 	NdevExi2A.a exi2.o
+8026BF0C __DBEXIInit 	NdevExi2A.a exi2.o
+8026BFC8 __DBEXIReadReg 	NdevExi2A.a exi2.o
+8026C0EC __DBEXIWriteReg 	NdevExi2A.a exi2.o
+8026C1F0 __DBEXIReadRam 	NdevExi2A.a exi2.o
+8026C2D0 __DBEXIWriteRam 	NdevExi2A.a exi2.o
+8026C3B0 FindContainHeap_ 	mem.a mem_heapCommon.o
+8026C4F0 MEMiInitHeapHead 	mem.a mem_heapCommon.o
+8026C81C AllocUsedBlockFromFreeBlock_ 	mem.a mem_expHeap.o
+8026CA20 AllocFromHead_ 	mem.a mem_expHeap.o
+8026CAFC AllocFromTail_ 	mem.a mem_expHeap.o
+8026CBC4 RecycleRegion_ 	mem.a mem_expHeap.o
+8026CD2C MEMCreateExpHeapEx 	mem.a mem_expHeap.o
+8026CE0C MEMAllocFromExpHeapEx 	mem.a mem_expHeap.o
+8026D4B0 MEMInitAllocatorForExpHeap 	mem.a mem_allocator.o
+8026D5E0 EUARTInit 	euart.a euart.o
+8026D6DC InitializeUART 	euart.a euart.o
+8026D724 WriteUARTN 	euart.a euart.o
+8026DDE0 ISFS_ReadDir 	fs.a fs.o
+8026DF34 ISFS_ReadDirAsync 	fs.a fs.o
+8026E07C ISFS_GetAttr 	fs.a fs.o
+8026E1D4 ISFS_GetAttrAsync 	fs.a fs.o
+8026E308 ISFS_Delete 	fs.a fs.o
+8026E3E0 ISFS_DeleteAsync 	fs.a fs.o
+8026E4B0 ISFS_GetUsage 	fs.a fs.o
+8026E7D0 ISFS_Open 	fs.a fs.o
+8026E898 ISFS_OpenAsync 	fs.a fs.o
+8026E950 ISFS_SeekAsync 	fs.a fs.o
+8026EB68 ISFS_CloseAsync 	fs.a fs.o
+8026EC7C IPCInit 	ipc.a ipcMain.o
+8026ED10 IPCReadReg 	ipc.a ipcMain.o
+8026ED20 IPCWriteReg 	ipc.a ipcMain.o
+8026ED48 strnlen 	ipc.a ipcclt.o
+8026ED74 IpcReplyHandler 	ipc.a ipcclt.o
+8026F178 IPCCltInit 	ipc.a ipcclt.o
+8026F4E0 IOS_OpenAsync 	ipc.a ipcclt.o
+8026F5F8 IOS_Open 	ipc.a ipcclt.o
+8026F718 IOS_CloseAsync 	ipc.a ipcclt.o
+8026F7D8 IOS_Close 	ipc.a ipcclt.o
+8026F880 IOS_ReadAsync 	ipc.a ipcclt.o
+8026FA88 IOS_WriteAsync 	ipc.a ipcclt.o
+8026FC90 IOS_SeekAsync 	ipc.a ipcclt.o
+8026FD70 IOS_IoctlAsync 	ipc.a ipcclt.o
+8026FEA8 IOS_Ioctl 	ipc.a ipcclt.o
+8026FFD8 __ios_Ioctlv 	ipc.a ipcclt.o
+80270114 IOS_IoctlvAsync 	ipc.a ipcclt.o
+802701F8 IOS_Ioctlv 	ipc.a ipcclt.o
+802705D0 iosCreateHeap 	ipc.a memory.o
+80270908 iosFree 	ipc.a memory.o
+80270AF4 IPCiProfInit 	ipc.a ipcProfile.o
+80270BAC IPCiProfQueueReq 	ipc.a ipcProfile.o
+80270C2C cCameraManager::PushWorldUpVector(void)
+80270C3C IPCiProfReply 	ipc.a ipcProfile.o
+80270F40 NANDDelete 	nand.a nand.o
+80271088 NANDPrivateDeleteAsync 	nand.a nand.o
+80271308 NANDSeekAsync 	nand.a nand.o
+8027155C nandComposePerm 	nand.a nand.o
+802715B0 nandSplitPerm 	nand.a nand.o
+8027163C nandGetStatus 	nand.a nand.o
+802718CC NANDPrivateGetStatusAsync 	nand.a nand.o
+80271950 nandOpen 	nand.a NANDOpenClose.o
+80271E34 nandRemoveTailToken 	nand.a NANDCore.o
+80271F08 nandGetHeadToken 	nand.a NANDCore.o
+80271FDC nandConvertPath 	nand.a NANDCore.o
+80272118 nandIsPrivatePath 	nand.a NANDCore.o
+8027214C nandIsUnderPrivatePath 	nand.a NANDCore.o
+8027231C nandGenerateAbsPath 	nand.a NANDCore.o
+802729CC nandGetType 	nand.a NANDCore.o
+80272F00 nandCalcUsage 	nand.a NANDCheck.o
+80272FBC NANDCheck 	nand.a NANDCheck.o
+80273694 SCInit 	sc.a scsystem.o
+80273850 SCReloadConfFileAsync 	sc.a scsystem.o
+80273CE8 ParseConfBuf 	sc.a scsystem.o
+80273F34 UnpackItem 	sc.a scsystem.o
+802740CC DeleteItemByID 	sc.a scsystem.o
+8027425C CreateItemByID 	sc.a scsystem.o
+802746D8 SCReplaceIntegerItem 	sc.a scsystem.o
+80274AA4 SCFlushAsync 	sc.a scsystem.o
+8027504C SCGetDisplayOffsetH 	sc.a scapi.o
+802750CC SCGetLanguage 	sc.a scapi.o
+802751E0 SCGetSoundMode 	sc.a scapi.o
+802752B4 SCGetBtDpdSensibility 	sc.a scapi.o
+80275428 __SCF1 	sc.a scapi_prdinfo.o
+8027569C WENCGetEncodeData 	wenc.a wenc.o
+80275974 ARCInitHandle 	arc.a arc.o
+80275CB8 ARCFastOpen 	arc.a arc.o
+80275D08 ARCConvertPathToEntrynum 	arc.a arc.o
+80276134 ARCGetStartAddrInMem 	arc.a arc.o
+80276158 ARCChangeDir 	arc.a arc.o
+802761B0 ARCOpenDir 	arc.a arc.o
+8027622C ARCReadDir 	arc.a arc.o
+802772D8 WPADiRadioSensitivity 	wpad.a WPAD.o
+802773DC IsControllerDataChanged 	wpad.a WPAD.o
+80278EBC WPADGetRadioSensitivity 	wpad.a WPAD.o
+802799D4 WPADiRetrieveChannel 	wpad.a WPAD.o
+80279FB4 WPADGetAccGravityUnit 	wpad.a WPAD.o
+8027A174 WPADProbe 	wpad.a WPAD.o
+8027A740 WPADControlMotor 	wpad.a WPAD.o
+8027A80C WPADEnableMotor 	wpad.a WPAD.o
+8027A840 WPADIsMotorEnabled 	wpad.a WPAD.o
+8027AA5C WPADSaveConfig 	wpad.a WPAD.o
+8027ACA8 WPADSetAutoSamplingBuf 	wpad.a WPAD.o
+8027AE24 WPADiExcludeButton 	wpad.a WPAD.o
+8027C74C IsBusyStream 	wpad.a WPAD.o
+8027C884 WPADCanSendStreamData 	wpad.a WPAD.o
+8027E57C WPADiClearQueue 	wpad.a WPAD.o
+8027F9F0 getGameInfo 	wpad.a WPADHIDParser.o
+8027FB80 WPADiHIDParser 	wpad.a WPADHIDParser.o
+80280458 __a1_22_ack 	wpad.a WPADHIDParser.o
+80284864 WPADiDecode 	wpad.a WPADEncrypt.o
+80284B74 App_MEMfree 	wud.a WUD.o
+80285AB8 WUDiTerminateDevice 	wud.a WUD.o
+80285B50 WUDiDeleteDevice 	wud.a WUD.o
+80285D80 WUDiClearUnregisteredDevice 	wud.a WUD.o
+80286AB0 WUDRegisterAllocator 	wud.a WUD.o
+80286D1C WUDGetStatus 	wud.a WUD.o
+80286D58 WUDGetBufferStatus 	wud.a WUD.o
+80286DA0 WUDSetSniffMode 	wud.a WUD.o
+8028712C WUDSetDisableChannel 	wud.a WUD.o
+802872D0 WUDSetVisibility 	wud.a WUD.o
+80287BC4 WUDiGetDevInfo 	wud.a WUD.o
+80287C9C WUDiGetNewDevInfo 	wud.a WUD.o
+802893E0 _WUDGetDevAddr 	wud.a WUD.o
+8028956C _WUDGetLinkNumber 	wud.a WUD.o
+80289B40 bta_hh_co_data 	wud.a WUDHidHost.o
+80289BF4 gki_init_free_queue 	bte.a gki_buffer.o
+80289E14 gki_buffer_init 	bte.a gki_buffer.o
+8028A0C0 GKI_init_q 	bte.a gki_buffer.o
+8028A0D4 GKI_getbuf 	bte.a gki_buffer.o
+8028A274 GKI_getpoolbuf 	bte.a gki_buffer.o
+8028A35C GKI_freebuf 	bte.a gki_buffer.o
+8028A4CC GKI_get_buf_size 	bte.a gki_buffer.o
+8028A510 GKI_send_msg 	bte.a gki_buffer.o
+8028A6CC GKI_read_mbox 	bte.a gki_buffer.o
+8028A77C GKI_enqueue 	bte.a gki_buffer.o
+8028A8B8 GKI_enqueue_head 	bte.a gki_buffer.o
+8028A9F8 GKI_dequeue 	bte.a gki_buffer.o
+8028AA98 GKI_remove_from_queue 	bte.a gki_buffer.o
+8028AB64 GKI_getnext 	bte.a gki_buffer.o
+8028AB80 GKI_queue_is_empty 	bte.a gki_buffer.o
+8028AB90 GKI_create_pool 	bte.a gki_buffer.o
+8028AED8 GKI_delete_pool 	bte.a gki_buffer.o
+8028B038 gki_timers_init 	bte.a gki_time.o
+8028B0F4 GKI_get_tick_count 	bte.a gki_time.o
+8028B108 GKI_start_timer 	bte.a gki_time.o
+8028B258 GKI_stop_timer 	bte.a gki_time.o
+8028B2F4 GKI_update_timer_list 	bte.a gki_time.o
+8028B380 GKI_add_to_timer_list 	bte.a gki_time.o
+8028B46C GKI_remove_from_timer_list 	bte.a gki_time.o
+8028B590 GKI_init 	bte.a gki_ppc.o
+8028B620 GKI_shutdown 	bte.a gki_ppc.o
+8028B6D8 GKI_send_event 	bte.a gki_ppc.o
+8028B7A8 GKI_disable 	bte.a gki_ppc.o
+8028B7F0 GKI_os_malloc 	bte.a gki_ppc.o
+8028B844 hcisu_h2_receive_msg 	bte.a hcisu_h2.o
+8028BBDC hcisu_h2_send_msg_now 	bte.a hcisu_h2.o
+8028BD88 hcisu_h2_init 	bte.a hcisu_h2.o
+8028BDB4 hcisu_h2_open 	bte.a hcisu_h2.o
+8028BE1C hcisu_h2_close 	bte.a hcisu_h2.o
+8028BE50 hcisu_h2_send 	bte.a hcisu_h2.o
+8028BE80 hcisu_h2_handle_event 	bte.a hcisu_h2.o
+8028C9C4 UUSB_Close 	bte.a uusb_ppc.o
+8028CA70 UUSB_Unregister 	bte.a uusb_ppc.o
+8028CAD4 bte_hcisu_task 	bte.a bte_hcisu.o
+8028CB38 bte_hcisu_close 	bte.a bte_hcisu.o
+8028CDF0 BTA_CleanUp 	bte.a bte_main.o
+8028CE54 btu_task_init 	bte.a btu_task1.o
+8028D220 btu_start_timer 	bte.a btu_task1.o
+8028D2A4 bdcpy 	bte.a bd.o
+8028D2D8 bdcmp 	bte.a bd.o
+8028D5CC bta_sys_init 	bte.a bta_sys_main.o
+8028D630 bta_sys_event 	bte.a bta_sys_main.o
+8028D71C bta_sys_timer_update 	bte.a bta_sys_main.o
+8028D73C bta_sys_register 	bte.a bta_sys_main.o
+8028D7A0 bta_sys_disable 	bte.a bta_sys_main.o
+8028D810 ptim_init 	bte.a ptim.o
+8028DA34 bta_dm_enable 	bte.a bta_dm_act.o
+8028DB44 bta_dm_disable 	bte.a bta_dm_act.o
+8028DD00 bta_dm_bond 	bte.a bta_dm_act.o
+8028DD70 bta_dm_pin_reply 	bte.a bta_dm_act.o
+8028DE0C bta_dm_auth_reply 	bte.a bta_dm_act.o
+8028DEE0 bta_dm_search_start 	bte.a bta_dm_act.o
+8028DF40 bta_dm_search_cancel 	bte.a bta_dm_act.o
+8028DFC4 bta_dm_discover 	bte.a bta_dm_act.o
+8028E0D8 bta_dm_inq_cmpl 	bte.a bta_dm_act.o
+8028E2FC bta_dm_rmt_name 	bte.a bta_dm_act.o
+8028E468 bta_dm_disc_rmt_name 	bte.a bta_dm_act.o
+8028E4CC bta_dm_sdp_result 	bte.a bta_dm_act.o
+8028E79C bta_dm_search_result 	bte.a bta_dm_act.o
+8028E9CC bta_dm_search_cancel_transac_cmpl 	bte.a bta_dm_act.o
+8028EA40 bta_dm_find_services 	bte.a bta_dm_act.o
+8028EBE0 bta_dm_discover_next_device 	bte.a bta_dm_act.o
+8028F0C4 bta_dm_pin_cback 	bte.a bta_dm_act.o
+8028F1FC bta_dm_new_link_key_cback 	bte.a bta_dm_act.o
+8028F298 bta_dm_authentication_complete_cback 	bte.a bta_dm_act.o
+8028F4E4 bta_dm_acl_change 	bte.a bta_dm_act.o
+8028FC7C bta_dm_keep_acl 	bte.a bta_dm_act.o
+8028FD20 bta_dm_send_hci_reset 	bte.a bta_dm_act.o
+8028FD70 BTA_EnableBluetooth 	bte.a bta_dm_api.o
+8028FE30 BTA_DmIsDeviceUp 	bte.a bta_dm_api.o
+8028FE68 BTA_DmSetDeviceName 	bte.a bta_dm_api.o
+8028FECC BTA_DmSetVisibility 	bte.a bta_dm_api.o
+8028FF24 BTA_DmSearch 	bte.a bta_dm_api.o
+8028FFE0 BTA_DmPinReply 	bte.a bta_dm_api.o
+8029006C BTA_DmAddDevice 	bte.a bta_dm_api.o
+8029015C BTA_DmRemoveDevice 	bte.a bta_dm_api.o
+802901DC bta_dm_sm_execute 	bte.a bta_dm_main.o
+80290274 bta_dm_search_sm_execute 	bte.a bta_dm_main.o
+8029033C bta_dm_init_pm 	bte.a bta_dm_pm.o
+8029073C bta_dm_pm_set_mode 	bte.a bta_dm_pm.o
+80290C2C bta_dm_pm_btm_status 	bte.a bta_dm_pm.o
+80290D58 bta_hh_api_enable 	bte.a bta_hh_act.o
+80290ECC bta_hh_api_disable 	bte.a bta_hh_act.o
+80290FD0 bta_hh_disc_cmpl 	bte.a bta_hh_act.o
+802911A8 bta_hh_start_sdp 	bte.a bta_hh_act.o
+8029133C bta_hh_sdp_cmpl 	bte.a bta_hh_act.o
+802914A4 bta_hh_api_disc_act 	bte.a bta_hh_act.o
+8029150C bta_hh_open_cmpl_act 	bte.a bta_hh_act.o
+80291634 bta_hh_open_act 	bte.a bta_hh_act.o
+802916EC bta_hh_data_act 	bte.a bta_hh_act.o
+80291744 bta_hh_handsk_act 	bte.a bta_hh_act.o
+802919AC bta_hh_ctrl_dat_act 	bte.a bta_hh_act.o
+80291BA4 bta_hh_close_act 	bte.a bta_hh_act.o
+80291F24 bta_hh_get_acl_q_info 	bte.a bta_hh_act.o
+80292040 bta_hh_write_dev_act 	bte.a bta_hh_act.o
+802924A0 BTA_HhEnable 	bte.a bta_hh_api.o
+802925C4 BTA_HhOpen 	bte.a bta_hh_api.o
+80292678 BTA_HhSendData 	bte.a bta_hh_api.o
+80292708 BTA_HhAddDev 	bte.a bta_hh_api.o
+802927B0 BTA_HhRemoveDev 	bte.a bta_hh_api.o
+8029281C BTA_HhGetAclQueueInfo 	bte.a bta_hh_api.o
+80292870 bta_hh_sm_execute 	bte.a bta_hh_main.o
+80292BC4 bta_hh_hdl_event 	bte.a bta_hh_main.o
+80292D10 bta_hh_evt_code 	bte.a bta_hh_main.o
+80292DC4 bta_hh_find_cb 	bte.a bta_hh_utils.o
+80292F00 bta_hh_clean_up_kdev 	bte.a bta_hh_utils.o
+80292F80 bta_hh_add_device_to_list 	bte.a bta_hh_utils.o
+8029303C bta_hh_tod_spt 	bte.a bta_hh_utils.o
+80293090 bta_hh_trace_dev_db 	bte.a bta_hh_utils.o
+80293170 btm_acl_init 	bte.a btm_acl.o
+8029318C btm_handle_to_acl_index 	bte.a btm_acl.o
+80293524 btm_acl_removed 	bte.a btm_acl.o
+802935E8 btm_acl_device_down 	bte.a btm_acl.o
+80293868 btm_acl_encrypt_change 	bte.a btm_acl.o
+802939D8 BTM_SetLinkPolicy 	bte.a btm_acl.o
+80293CDC btm_read_remote_version_complete 	bte.a btm_acl.o
+80293D68 btm_read_remote_features_complete 	bte.a btm_acl.o
+80293FA4 BTM_IsAclConnectionUp 	bte.a btm_acl.o
+8029407C BTM_GetNumAclLinks 	bte.a btm_acl.o
+802940E8 BTM_GetHCIConnHandle 	bte.a btm_acl.o
+80294184 btm_process_clk_off_comp_evt 	bte.a btm_acl.o
+80294220 btm_acl_role_changed 	bte.a btm_acl.o
+80294414 btm_acl_timeout 	bte.a btm_acl.o
+80294470 btm_get_max_packet_size 	bte.a btm_acl.o
+80294610 BTM_AclRegisterForChanges 	bte.a btm_acl.o
+80294654 btm_qos_setup_complete 	bte.a btm_acl.o
+8029472C BTM_ReadRSSI 	bte.a btm_acl.o
+80294868 BTM_ReadLinkQuality 	bte.a btm_acl.o
+80294BD8 btm_remove_acl 	bte.a btm_acl.o
+80294C94 btm_chg_all_acl_pkt_types 	bte.a btm_acl.o
+80294EB4 BTM_SecAddDevice 	bte.a btm_dev.o
+8029503C BTM_SecDeleteDevice 	bte.a btm_dev.o
+802950E8 BTM_SecReadDevName 	bte.a btm_dev.o
+80295188 btm_sec_alloc_dev 	bte.a btm_dev.o
+802952A8 btm_find_dev_by_handle 	bte.a btm_dev.o
+80295360 btm_find_dev 	bte.a btm_dev.o
+802953E8 btm_find_oldest_dev 	bte.a btm_dev.o
+80295580 btm_dev_init 	bte.a btm_devctl.o
+80295620 btm_db_reset 	bte.a btm_devctl.o
+802956D0 BTM_DeviceReset 	bte.a btm_devctl.o
+8029576C BTM_SendHciReset 	bte.a btm_devctl.o
+80295814 BTM_IsDeviceUp 	bte.a btm_devctl.o
+80295830 BTM_SetAfhChannels 	bte.a btm_devctl.o
+80295920 btm_dev_timeout 	bte.a btm_devctl.o
+80296540 BTM_ReadLocalDeviceAddr 	bte.a btm_devctl.o
+802965C8 BTM_ReadLocalVersion 	bte.a btm_devctl.o
+80296614 BTM_SetDeviceClass 	bte.a btm_devctl.o
+802966B4 BTM_RegisterForDeviceStatusNotif 	bte.a btm_devctl.o
+802966CC BTM_VendorSpecificCommand 	bte.a btm_devctl.o
+802967C8 btm_vsc_complete 	bte.a btm_devctl.o
+80296834 BTM_RegisterForVSEvents 	bte.a btm_devctl.o
+8029686C btm_vendor_specific_evt 	bte.a btm_devctl.o
+80296904 BTM_WritePageTimeout 	bte.a btm_devctl.o
+802969A4 BTM_ReadStoredLinkKey 	bte.a btm_devctl.o
+80296A7C BTM_WriteStoredLinkKey 	bte.a btm_devctl.o
+80296B4C BTM_DeleteStoredLinkKey 	bte.a btm_devctl.o
+80296D5C btm_return_link_keys_evt 	bte.a btm_devctl.o
+80296EE8 btm_report_device_status 	bte.a btm_devctl.o
+80296F08 btm_discovery_db_init 	bte.a btm_discovery.o
+80296F80 btm_discovery_db_reset 	bte.a btm_discovery.o
+8029703C BTM_SetDiscoverability 	bte.a btm_inq.o
+80297420 BTM_SetInquiryMode 	bte.a btm_inq.o
+802974B8 BTM_SetConnectability 	bte.a btm_inq.o
+80297650 BTM_CancelInquiry 	bte.a btm_inq.o
+80297758 BTM_StartInquiry 	bte.a btm_inq.o
+8029790C BTM_ReadRemoteDeviceName 	bte.a btm_inq.o
+802979F4 BTM_CancelRemoteDeviceName 	bte.a btm_inq.o
+80297A6C BTM_InqDbRead 	bte.a btm_inq.o
+80297B2C BTM_InqDbFirst 	bte.a btm_inq.o
+80297BE4 BTM_InqDbNext 	bte.a btm_inq.o
+80297D20 BTM_ClearInqDb 	bte.a btm_inq.o
+80297DF0 btm_inq_db_reset 	bte.a btm_inq.o
+80297F8C btm_inq_find_bdaddr 	bte.a btm_inq.o
+80298068 btm_inq_db_new 	bte.a btm_inq.o
+8029816C btm_set_inq_event_filter 	bte.a btm_inq.o
+80298470 btm_process_inq_results 	bte.a btm_inq.o
+802986E8 btm_process_inq_complete 	bte.a btm_inq.o
+802987EC btm_initiate_rem_name 	bte.a btm_inq.o
+8029893C btm_process_remote_name 	bte.a btm_inq.o
+80298A94 btm_inq_rmt_name_failed 	bte.a btm_inq.o
+80298AD4 btm_init 	bte.a btm_main.o
+80298B30 BTM_PmRegister 	bte.a btm_pm.o
+80298BEC BTM_SetPowerMode 	bte.a btm_pm.o
+80298DBC BTM_ReadPowerMode 	bte.a btm_pm.o
+80298E74 btm_pm_reset 	bte.a btm_pm.o
+80298EEC btm_pm_sm_alloc 	bte.a btm_pm.o
+80298F3C btm_pm_compare_modes 	bte.a btm_pm.o
+80299158 btm_pm_get_set_mode 	bte.a btm_pm.o
+802992B8 btm_pm_snd_md_req 	bte.a btm_pm.o
+802994EC btm_pm_proc_cmd_status 	bte.a btm_pm.o
+8029959C btm_pm_proc_mode_change 	bte.a btm_pm.o
+802997C4 btm_sco_init 	bte.a btm_sco.o
+80299808 btm_esco_conn_rsp 	bte.a btm_sco.o
+802999E4 btm_sco_chk_pend_unpark 	bte.a btm_sco.o
+80299B70 btm_sco_conn_req 	bte.a btm_sco.o
+80299D50 btm_sco_connected 	bte.a btm_sco.o
+80299EF0 BTM_RemoveSco 	bte.a btm_sco.o
+80299FA8 btm_remove_sco_links 	bte.a btm_sco.o
+8029A02C btm_sco_removed 	bte.a btm_sco.o
+8029A140 btm_sco_acl_removed 	bte.a btm_sco.o
+8029A1F8 BTM_ChangeEScoLinkParms 	bte.a btm_sco.o
+8029A3A0 btm_esco_proc_conn_chg 	bte.a btm_sco.o
+8029A4A4 btm_is_sco_active 	bte.a btm_sco.o
+8029A514 btm_num_sco_links_active 	bte.a btm_sco.o
+8029A574 btm_is_sco_active_by_bdaddr 	bte.a btm_sco.o
+8029A5FC BTM_SecRegister 	bte.a btm_sec.o
+8029A674 BTM_SecAddRmtNameNotifyCallback 	bte.a btm_sec.o
+8029A6C4 BTM_SecDeleteRmtNameNotifyCallback 	bte.a btm_sec.o
+8029A718 BTM_SetPinType 	bte.a btm_sec.o
+8029A7C8 BTM_SetSecurityLevel 	bte.a btm_sec.o
+8029A9F0 BTM_PINCodeReply 	bte.a btm_sec.o
+8029AAB4 BTM_DeviceAuthorized 	bte.a btm_sec.o
+8029AC90 BTM_SecBond 	bte.a btm_sec.o
+8029B05C btm_sec_l2cap_access_req 	bte.a btm_sec.o
+8029B4C0 btm_sec_mx_access_request 	bte.a btm_sec.o
+8029B75C btm_sec_conn_req 	bte.a btm_sec.o
+8029B8A4 btm_sec_dev_reset 	bte.a btm_sec.o
+8029B8E4 btm_sec_abort_access_req 	bte.a btm_sec.o
+8029B998 btm_sec_rmt_name_request_complete 	bte.a btm_sec.o
+8029BC80 btm_sec_auth_complete 	bte.a btm_sec.o
+8029BFC4 btm_sec_mkey_comp_event 	bte.a btm_sec.o
+8029C0C0 btm_sec_encrypt_change 	bte.a btm_sec.o
+8029C1FC btm_sec_is_bonding 	bte.a btm_sec.o
+8029C23C btm_sec_connected 	bte.a btm_sec.o
+8029C6BC btm_sec_disconnect 	bte.a btm_sec.o
+8029C778 btm_sec_disconnected 	bte.a btm_sec.o
+8029C8B4 btm_sec_link_key_notification 	bte.a btm_sec.o
+8029CA60 btm_sec_link_key_request 	bte.a btm_sec.o
+8029CC04 btm_sec_pin_code_request 	bte.a btm_sec.o
+8029CF60 btm_sec_update_clock_offset 	bte.a btm_sec.o
+8029CFB0 btm_sec_execute_procedure 	bte.a btm_sec.o
+8029D390 btm_sec_start_authorization 	bte.a btm_sec.o
+8029D58C btm_read_trusted_mask 	bte.a btm_sec.o
+8029D5C0 btu_hcif_process_event 	bte.a btu_hcif.o
+8029DB78 btu_hcif_send_cmd 	bte.a btu_hcif.o
+8029DD04 btu_hcif_connection_comp_evt 	bte.a btu_hcif.o
+8029DDE0 btu_hcif_connection_request_evt 	bte.a btu_hcif.o
+8029DE6C btu_hcif_qos_setup_comp_evt 	bte.a btu_hcif.o
+8029DF6C btu_hcif_esco_connection_comp_evt 	bte.a btu_hcif.o
+8029E04C btu_hcif_hdl_command_complete 	bte.a btu_hcif.o
+8029E1A4 btu_hcif_command_complete_evt 	bte.a btu_hcif.o
+8029E2BC btu_hcif_hdl_command_status 	bte.a btu_hcif.o
+8029E4BC btu_hcif_command_status_evt 	bte.a btu_hcif.o
+8029E5E4 btu_hcif_cmd_timeout 	bte.a btu_hcif.o
+8029E73C btu_hcif_link_key_notification_evt 	bte.a btu_hcif.o
+8029E848 BTE_Init 	bte.a btu_init.o
+8029E894 WBT_ExtCreateRecord 	bte.a wbt_ext.o
+8029E974 GAP_Init 	bte.a gap_api.o
+8029E9D4 gap_conn_init 	bte.a gap_conn.o
+8029FB2C btsnd_hcic_inquiry 	bte.a hcicmds.o
+8029FC34 btsnd_hcic_per_inq_mode 	bte.a hcicmds.o
+8029FCF4 btsnd_hcic_create_conn 	bte.a hcicmds.o
+8029FDD4 btsnd_hcic_disconnect 	bte.a hcicmds.o
+8029FE5C btsnd_hcic_add_SCO_conn 	bte.a hcicmds.o
+8029FFA4 btsnd_hcic_link_key_req_reply 	bte.a hcicmds.o
+802A01E4 btsnd_hcic_pin_code_req_reply 	bte.a hcicmds.o
+802A0468 btsnd_hcic_change_conn_type 	bte.a hcicmds.o
+802A0574 btsnd_hcic_set_conn_encrypt 	bte.a hcicmds.o
+802A0600 btsnd_hcic_rmt_name_req 	bte.a hcicmds.o
+802A08EC btsnd_hcic_setup_esco_conn 	bte.a hcicmds.o
+802A09E8 btsnd_hcic_accept_esco_conn 	bte.a hcicmds.o
+802A0BE4 btsnd_hcic_sniff_mode 	bte.a hcicmds.o
+802A129C btsnd_hcic_write_stored_key 	bte.a hcicmds.o
+802A150C btsnd_hcic_change_name 	bte.a hcicmds.o
+802A18AC btsnd_hcic_set_host_buf_size 	bte.a hcicmds.o
+802A1C2C btsnd_hcic_read_rssi 	bte.a hcicmds.o
+802A1CA4 btsnd_hcic_set_afh_channels 	bte.a hcicmds.o
+802A2248 HID_DevInit 	bte.a hidd_api.o
+802A22B0 hidd_conn_initiate 	bte.a hidd_conn.o
+802A2438 hidd_pm_set_now 	bte.a hidd_pm.o
+802A2610 hidd_pm_proc_mode_change 	bte.a hidd_pm.o
+802A27B4 HID_HostGetSDPRecord 	bte.a hidh_api.o
+802A2CCC HID_HostInit 	bte.a hidh_api.o
+802A2D10 HID_HostRegister 	bte.a hidh_api.o
+802A2D8C HID_HostDeregister 	bte.a hidh_api.o
+802A2E70 HID_HostAddDev 	bte.a hidh_api.o
+802A3000 HID_HostRemoveDev 	bte.a hidh_api.o
+802A30C8 HID_HostOpenDev 	bte.a hidh_api.o
+802A312C HID_HostWriteDev 	bte.a hidh_api.o
+802A326C HID_HostCloseDev 	bte.a hidh_api.o
+802A330C HID_HostSetSecurityLevel 	bte.a hidh_api.o
+802A3534 hidh_conn_reg 	bte.a hidh_conn.o
+802A368C hidh_conn_disconnect 	bte.a hidh_conn.o
+802A3860 hidh_l2cif_connect_ind 	bte.a hidh_conn.o
+802A3AB8 hidh_proc_repage_timeout 	bte.a hidh_conn.o
+802A3E18 hidh_l2cif_connect_cfm 	bte.a hidh_conn.o
+802A4160 hidh_l2cif_config_ind 	bte.a hidh_conn.o
+802A4408 hidh_l2cif_config_cfm 	bte.a hidh_conn.o
+802A4714 hidh_l2cif_disconnect_ind 	bte.a hidh_conn.o
+802A49D8 hidh_l2cif_disconnect_cfm 	bte.a hidh_conn.o
+802A4C20 hidh_l2cif_cong_ind 	bte.a hidh_conn.o
+802A4E18 hidh_l2cif_data_ind 	bte.a hidh_conn.o
+802A51B0 hidh_conn_snd_data 	bte.a hidh_conn.o
+802A5548 hidh_conn_dereg 	bte.a hidh_conn.o
+802A5574 L2CA_Register 	bte.a l2c_api.o
+802A5710 L2CA_Deregister 	bte.a l2c_api.o
+802A57A0 L2CA_ConnectReq 	bte.a l2c_api.o
+802A59D4 L2CA_ConnectRsp 	bte.a l2c_api.o
+802A5B64 L2CA_ConfigReq 	bte.a l2c_api.o
+802A5C1C L2CA_ConfigRsp 	bte.a l2c_api.o
+802A5E34 L2CA_DataWrite 	bte.a l2c_api.o
+802A5F58 L2CA_SetIdleTimeout 	bte.a l2c_api.o
+802A6020 L2CA_SetIdleTimeoutByBdAddr 	bte.a l2c_api.o
+802A6120 L2CA_SetTraceLevel 	bte.a l2c_api.o
+802A6140 l2c_csm_execute 	bte.a l2c_csm.o
+802A7478 forward_peer_data 	bte.a l2c_csm.o
+802A761C l2c_link_hci_conn_req 	bte.a l2c_link.o
+802A7770 l2c_link_hci_conn_comp 	bte.a l2c_link.o
+802A7A5C l2c_link_hci_disc_comp 	bte.a l2c_link.o
+802A7B18 l2c_link_hci_qos_violation 	bte.a l2c_link.o
+802A7CFC l2c_link_send_to_lower 	bte.a l2c_link.o
+802A7E04 l2c_link_check_send_pkts 	bte.a l2c_link.o
+802A80D0 l2c_link_adjust_allocation 	bte.a l2c_link.o
+802A8268 l2c_link_process_num_completed_pkts 	bte.a l2c_link.o
+802A834C l2c_link_processs_num_bufs 	bte.a l2c_link.o
+802A8360 l2cap_link_chk_pkt_start 	bte.a l2c_link.o
+802A8530 l2cap_link_chk_pkt_end 	bte.a l2c_link.o
+802A859C l2c_link_role_changed 	bte.a l2c_link.o
+802A861C l2c_link_role_change_failed 	bte.a l2c_link.o
+802A8688 l2c_link_segments_xmitted 	bte.a l2c_link.o
+802A8764 l2c_pin_code_request 	bte.a l2c_link.o
+802A87A8 l2c_init 	bte.a l2c_main.o
+802A88BC l2c_rcv_acl_data 	bte.a l2c_main.o
+802A8BEC process_l2cap_cmd 	bte.a l2c_main.o
+802A965C l2c_process_timeout 	bte.a l2c_main.o
+802A96AC l2c_process_held_packets 	bte.a l2c_main.o
+802A97D8 l2cu_allocate_lcb 	bte.a l2c_utils.o
+802A98AC l2cu_release_lcb 	bte.a l2c_utils.o
+802A99AC l2cu_find_lcb_by_bd_addr 	bte.a l2c_utils.o
+802A9AD4 l2cu_build_header 	bte.a l2c_utils.o
+802A9B98 l2cu_send_peer_cmd_reject 	bte.a l2c_utils.o
+802A9C94 l2cu_send_peer_connect_req 	bte.a l2c_utils.o
+802A9D58 l2cu_send_peer_connect_rsp 	bte.a l2c_utils.o
+802A9E30 l2cu_reject_connection 	bte.a l2c_utils.o
+802A9EF0 l2cu_send_peer_config_req 	bte.a l2c_utils.o
+802AA1E8 l2cu_send_peer_config_rsp 	bte.a l2c_utils.o
+802AA4E0 l2cu_send_peer_config_rej 	bte.a l2c_utils.o
+802AA694 l2cu_send_peer_disc_req 	bte.a l2c_utils.o
+802AA768 l2cu_send_peer_disc_rsp 	bte.a l2c_utils.o
+802AA828 l2cu_send_peer_echo_req 	bte.a l2c_utils.o
+802AA998 l2cu_send_peer_echo_rsp 	bte.a l2c_utils.o
+802AAB34 l2cu_send_peer_info_rsp 	bte.a l2c_utils.o
+802AABD8 l2cu_allocate_ccb 	bte.a l2c_utils.o
+802AACE4 l2cu_release_ccb 	bte.a l2c_utils.o
+802AAE88 l2cu_find_ccb_by_cid 	bte.a l2c_utils.o
+802AAEE4 l2cu_allocate_rcb 	bte.a l2c_utils.o
+802AAF30 l2cu_release_rcb 	bte.a l2c_utils.o
+802AAF40 l2cu_find_rcb_by_psm 	bte.a l2c_utils.o
+802AAFF8 l2cu_process_peer_cfg_req 	bte.a l2c_utils.o
+802AB180 l2cu_process_our_cfg_req 	bte.a l2c_utils.o
+802AB2D0 l2cu_device_reset 	bte.a l2c_utils.o
+802AB33C l2cu_create_conn 	bte.a l2c_utils.o
+802AB454 l2cu_create_conn_after_switch 	bte.a l2c_utils.o
+802AB5B4 l2cu_lcb_disconnecting 	bte.a l2c_utils.o
+802AB69C RFCOMM_Init 	bte.a port_api.o
+802AB6EC PORT_StartCnf 	bte.a port_rfc.o
+802AB84C PORT_StartInd 	bte.a port_rfc.o
+802AB8E8 PORT_ParNegInd 	bte.a port_rfc.o
+802ABA98 PORT_ParNegCnf 	bte.a port_rfc.o
+802ABB9C PORT_DlcEstablishInd 	bte.a port_rfc.o
+802ABCDC PORT_DlcEstablishCnf 	bte.a port_rfc.o
+802ABE20 PORT_PortNegInd 	bte.a port_rfc.o
+802ABF70 PORT_PortNegCnf 	bte.a port_rfc.o
+802AC088 PORT_ControlInd 	bte.a port_rfc.o
+802AC200 PORT_ControlCnf 	bte.a port_rfc.o
+802AC2C4 PORT_LineStatusInd 	bte.a port_rfc.o
+802AC38C PORT_DlcReleaseInd 	bte.a port_rfc.o
+802AC3F4 PORT_CloseInd 	bte.a port_rfc.o
+802AC494 Port_TimeOutCloseMux 	bte.a port_rfc.o
+802AC52C PORT_DataInd 	bte.a port_rfc.o
+802AC72C PORT_FlowInd 	bte.a port_rfc.o
+802AC85C port_rfc_send_tx_data 	bte.a port_rfc.o
+802AC954 port_rfc_closed 	bte.a port_rfc.o
+802ACAE8 port_select_mtu 	bte.a port_utils.o
+802ACC64 port_release_port 	bte.a port_utils.o
+802ACD40 port_find_mcb_dlci_port 	bte.a port_utils.o
+802ACD94 port_find_dlci_port 	bte.a port_utils.o
+802ACE1C port_flow_control_user 	bte.a port_utils.o
+802ACE8C port_get_signal_changes 	bte.a port_utils.o
+802ACEF4 port_flow_control_peer 	bte.a port_utils.o
+802AD9D8 rfc_save_lcid_mcb 	bte.a rfc_l2cap_if.o
+802AD9F4 rfc_mx_sm_execute 	bte.a rfc_mx_fsm.o
+802AE454 rfc_mx_conf_cnf 	bte.a rfc_mx_fsm.o
+802AE548 rfc_mx_conf_ind 	bte.a rfc_mx_fsm.o
+802AE638 rfc_port_sm_execute 	bte.a rfc_port_fsm.o
+802AEFEC rfc_process_pn 	bte.a rfc_port_fsm.o
+802AF0D4 rfc_process_rpn 	bte.a rfc_port_fsm.o
+802AF3E0 rfc_process_msc 	bte.a rfc_port_fsm.o
+802AF54C rfc_process_rls 	bte.a rfc_port_fsm.o
+802AF5E4 rfc_process_fcon 	bte.a rfc_port_fsm.o
+802AF648 rfc_process_fcoff 	bte.a rfc_port_fsm.o
+802AF6AC rfc_process_l2cap_congestion 	bte.a rfc_port_fsm.o
+802AF734 rfc_set_port_state 	bte.a rfc_port_fsm.o
+802AF7D8 RFCOMM_StartRsp 	bte.a rfc_port_if.o
+802AF804 RFCOMM_DlcEstablishReq 	bte.a rfc_port_if.o
+802AF86C RFCOMM_DlcEstablishRsp 	bte.a rfc_port_if.o
+802AF8DC RFCOMM_ParNegReq 	bte.a rfc_port_if.o
+802AF9BC RFCOMM_ParNegRsp 	bte.a rfc_port_if.o
+802AF9E4 RFCOMM_PortNegReq 	bte.a rfc_port_if.o
+802AFAA0 RFCOMM_PortNegRsp 	bte.a rfc_port_if.o
+802AFAC0 RFCOMM_ControlReq 	bte.a rfc_port_if.o
+802AFB64 RFCOMM_FlowReq 	bte.a rfc_port_if.o
+802AFC08 RFCOMM_LineStatusReq 	bte.a rfc_port_if.o
+802AFCA0 RFCOMM_DlcReleaseReq 	bte.a rfc_port_if.o
+802AFE64 rfc_send_dm 	bte.a rfc_ts_frames.o
+802AFFD8 rfc_send_buf_uih 	bte.a rfc_ts_frames.o
+802B0170 rfc_send_pn 	bte.a rfc_ts_frames.o
+802B0360 rfc_send_msc 	bte.a rfc_ts_frames.o
+802B0480 rfc_send_rls 	bte.a rfc_ts_frames.o
+802B0530 rfc_send_rpn 	bte.a rfc_ts_frames.o
+802B06F4 rfc_send_credit 	bte.a rfc_ts_frames.o
+802B07B4 rfc_parse_data 	bte.a rfc_ts_frames.o
+802B0D28 rfc_process_mx_message 	bte.a rfc_ts_frames.o
+802B134C rfc_calc_fcs 	bte.a rfc_utils.o
+802B1384 rfc_check_fcs 	bte.a rfc_utils.o
+802B13D0 rfc_alloc_multiplexer_channel 	bte.a rfc_utils.o
+802B1528 rfc_release_multiplexer_channel 	bte.a rfc_utils.o
+802B15B0 rfc_timer_start 	bte.a rfc_utils.o
+802B1624 rfc_timer_stop 	bte.a rfc_utils.o
+802B167C rfc_port_timer_start 	bte.a rfc_utils.o
+802B16FC rfc_port_timer_stop 	bte.a rfc_utils.o
+802B1754 rfc_check_mcb_active 	bte.a rfc_utils.o
+802B1818 rfcomm_process_timeout 	bte.a rfc_utils.o
+802B18A8 rfc_port_closed 	bte.a rfc_utils.o
+802B1A00 rfc_inc_credit 	bte.a rfc_utils.o
+802B1A8C rfc_dec_credit 	bte.a rfc_utils.o
+802B1AC8 rfc_check_send_cmd 	bte.a rfc_utils.o
+802B1B2C SDP_InitDiscoveryDb 	bte.a sdp_api.o
+802B1EA4 SDP_ServiceSearchRequest 	bte.a sdp_api.o
+802B1F00 SDP_ServiceSearchAttributeRequest 	bte.a sdp_api.o
+802B1F64 SDP_FindAttributeInRec 	bte.a sdp_api.o
+802B1F8C SDP_FindServiceInDb 	bte.a sdp_api.o
+802B2058 SDP_FindServiceUUIDInDb 	bte.a sdp_api.o
+802B2160 SDP_SetLocalDiRecord 	bte.a sdp_api.o
+802B24C0 SDP_GetLocalDiRecord 	bte.a sdp_api.o
+802B2970 SDP_SetTraceLevel 	bte.a sdp_api.o
+802B2994 sdp_db_service_search 	bte.a sdp_db.o
+802B2AD0 find_uuid_in_seq 	bte.a sdp_db.o
+802B2BA8 sdp_db_find_record 	bte.a sdp_db.o
+802B2C04 sdp_db_find_attr_in_rec 	bte.a sdp_db.o
+802B2C44 SDP_CreateRecord 	bte.a sdp_db.o
+802B2D24 SDP_DeleteRecord 	bte.a sdp_db.o
+802B2E38 SDP_AddAttribute 	bte.a sdp_db.o
+802B31D0 SDP_AddUuidSequence 	bte.a sdp_db.o
+802B32A8 SDP_AddServiceClassIdList 	bte.a sdp_db.o
+802B3424 SDP_DeleteAttribute 	bte.a sdp_db.o
+802B3660 sdpu_build_uuid_seq 	bte.a sdp_discovery.o
+802B374C sdp_snd_service_search_req 	bte.a sdp_discovery.o
+802B38B0 sdp_disc_server_rsp 	bte.a sdp_discovery.o
+802B39F0 process_service_search_rsp 	bte.a sdp_discovery.o
+802B3B38 process_service_attr_rsp 	bte.a sdp_discovery.o
+802B3DE0 process_service_search_attr_rsp 	bte.a sdp_discovery.o
+802B40B4 save_attr_seq 	bte.a sdp_discovery.o
+802B42A0 add_record 	bte.a sdp_discovery.o
+802B4340 add_attr 	bte.a sdp_discovery.o
+802B48D8 sdp_init 	bte.a sdp_main.o
+802B5150 sdp_conn_originate 	bte.a sdp_main.o
+802B5264 sdp_disconnect 	bte.a sdp_main.o
+802B53BC sdp_conn_timeout 	bte.a sdp_main.o
+802B5444 sdp_server_handle_client_req 	bte.a sdp_server.o
+802B5598 process_service_search 	bte.a sdp_server.o
+802B59A8 process_service_attr_req 	bte.a sdp_server.o
+802B5D38 process_service_search_attr_req 	bte.a sdp_server.o
+802B61E4 sdpu_allocate_ccb 	bte.a sdp_utils.o
+802B6258 sdpu_release_ccb 	bte.a sdp_utils.o
+802B6290 sdpu_build_attrib_seq 	bte.a sdp_utils.o
+802B6460 sdpu_build_attrib_entry 	bte.a sdp_utils.o
+802B65B4 sdpu_build_n_send_error 	bte.a sdp_utils.o
+802B6C90 sdpu_get_len_from_type 	bte.a sdp_utils.o
+802B6D60 sdpu_is_base_uuid 	bte.a sdp_utils.o
+802B6E40 sdpu_compare_uuid_arrays 	bte.a sdp_utils.o
+802B70B4 sdpu_compare_uuid_with_attr 	bte.a sdp_utils.o
+802B7144 sdpu_sort_attr_list 	bte.a sdp_utils.o
+802B7194 USB_LOG 	usb.a usb.o
+802B723C USB_ERR 	usb.a usb.o
+802B72E8 IUSB_OpenLib 	usb.a usb.o
+802B8234 IUSB_WriteCtrlMsgAsync 	usb.a usb.o
+802B94E0 select_1obj_continue 	kpad.a KPAD.o
+802BECEC homebutton::FrameController::init(int, float, float, float) 	homebuttonLib.a HBMFrameController.o
+802BED24 homebutton::FrameController::initFrame(void) 	homebuttonLib.a HBMFrameController.o
+802BEE94 homebutton::GroupAnmController::GroupAnmController(void) 	homebuttonLib.a HBMAnmController.o
+802BEEF0 homebutton::GroupAnmController::do_calc(void) 	homebuttonLib.a HBMAnmController.o
+802BF164 homebutton::gui::Component::update(int, float, float, unsigned long, unsigned long, unsigned long, void *) 	homebuttonLib.a HBM
+802BF3C4 homebutton::gui::Manager::~Manager(void) 	homebuttonLib.a HBMGUIManager.o
+802BF4E8 homebutton::gui::Component::init(void) 	homebuttonLib.a HBMGUIManager.o
+802BF514 homebutton::gui::Manager::addComponent(homebutton::gui::Component *) 	homebuttonLib.a HBMGUIManager.o
+802BF680 homebutton::gui::Manager::getComponent(unsigned long) 	homebuttonLib.a HBMGUIManager.o
+802BF6AC homebutton::gui::Manager::update(int, float, float, unsigned long, unsigned long, unsigned long, void *) 	homebuttonLib.a HBMGU
+802BF858 homebutton::gui::Component::onTrig(unsigned long, Vec &) 	homebuttonLib.a HBMGUIManager.o
+802BF960 homebutton::gui::Manager::setAllComponentTriggerTarget(bool) 	homebuttonLib.a HBMGUIManager.o
+802BF9E0 homebutton::gui::PaneManager::~PaneManager(void) 	homebuttonLib.a HBMGUIManager.o
+802BFFC8 homebutton::gui::PaneManager::getPaneComponentByPane(nw4hbm::lyt::Pane *) 	homebuttonLib.a HBMGUIManager.o
+802C03E4 homebutton::gui::is_visible(nw4hbm::lyt::Pane *) 	homebuttonLib.a HBMGUIManager.o
+802C04F8 homebutton::gui::PaneComponent::isVisible(void) 	homebuttonLib.a HBMGUIManager.o
+802C05F0 homebutton::gui::Manager::setEventHandler(homebutton::gui::EventHandler *) 	homebuttonLib.a HBMGUIManager.o
+802C0CDC homebutton::Controller::isPlayingSoundId(int) const 	homebuttonLib.a HBMController.o
+802C0D3C cGameSFX::Init(void)
+802C0FFC homebutton::Controller::stopMotor(void) 	homebuttonLib.a HBMController.o
+802C102C homebutton::Controller::getInfoAsync(WPADInfo *) 	homebuttonLib.a HBMController.o
+802C18E4 homebutton::RemoteSpk::Play(long, int, signed char) 	homebuttonLib.a HBMRemoteSpk.o
+802C1998 homebutton::RemoteSpk::isPlayingId(long, int) const 	homebuttonLib.a HBMRemoteSpk.o
+802C5BD8 homebutton::HomeButton::calc_battery(int) 	homebuttonLib.a HBMBase.o
+802C731C homebutton::HomeButton::updateTrigPane(void) 	homebuttonLib.a HBMBase.o
+802C8414 homebutton::HomeButton::startLeftEvent(char const *) 	homebuttonLib.a HBMBase.o
+802CA110 homebutton::HomeButton::reset_btn(void) 	homebuttonLib.a HBMBase.o
+802CA420 GameInfoManager::GetCustomPowerups( (void))
+802CAB3C nw4hbm::lyt::AnimTransformBasic::Bind(nw4hbm::lyt::Pane *, bool) 	homebuttonLib.a lyt_animation.o
+802CAC3C nw4hbm::lyt::AnimTransformBasic::Bind(nw4hbm::lyt::Material *) 	homebuttonLib.a lyt_animation.o
+802CB1D8 nw4hbm::lyt::detail::FindAnimationLink(nw4hbm::ut::LinkList<Q36nw4hbm3lyt13AnimationLink,0> *, nw4hbm::lyt::AnimTransform *) 	h
+802CB62C nw4hbm::lyt::Bounding::DrawSelf(nw4hbm::lyt::DrawInfo const &) 	homebuttonLib.a lyt_bounding.o
+802CB754 nw4hbm::lyt::detail::TestFileHeader(nw4hbm::lyt::res::BinaryFileHeader const &) 	homebuttonLib.a lyt_common.o
+802CB77C nw4hbm::lyt::detail::TestFileHeader(nw4hbm::lyt::res::BinaryFileHeader const &, unsigned long) 	homebuttonLib.a lyt_common.o
+802CC220 nw4hbm::lyt::detail::DrawLine(nw4hbm::math::VEC2 const &, nw4hbm::lyt::Size const &, nw4hbm::ut::Color) 	homebuttonLib.a lyt_co
+802CF340 nw4hbm::lyt::Material::GetTexSRTAry(void) 	homebuttonLib.a lyt_material.o
+802CF354 nw4hbm::lyt::Material::GetTexCoordGenAry(void) 	homebuttonLib.a lyt_material.o
+802CF374 nw4hbm::lyt::Material::GetIndTexSRTAry(void) 	homebuttonLib.a lyt_material.o
+802CF3CC nw4hbm::lyt::Material::SetTextureNum(unsigned char) 	homebuttonLib.a lyt_material.o
+802CF45C nw4hbm::lyt::Material::SetTexCoordGenNum(unsigned char) 	homebuttonLib.a lyt_material.o
+802CF5B0 nw4hbm::lyt::Material::SetTextureNoWrap(unsigned char, TPLPalette *) 	homebuttonLib.a lyt_material.o
+802D0DC0 nw4hbm::lyt::Pane::FindPaneByName(char const *, bool) 	homebuttonLib.a lyt_pane.o
+802D0E6C nw4hbm::lyt::Pane::FindMaterialByName(char const *, bool) 	homebuttonLib.a lyt_pane.o
+802D12A8 nw4hbm::lyt::Pane::DrawSelf(nw4hbm::lyt::DrawInfo const &) 	homebuttonLib.a lyt_pane.o
+802D1528 nw4hbm::lyt::Pane::UnbindAnimationSelf(nw4hbm::lyt::AnimTransform *) 	homebuttonLib.a lyt_pane.o
+802D15FC nw4hbm::lyt::Pane::FindAnimationLink(nw4hbm::lyt::AnimTransform *) 	homebuttonLib.a lyt_pane.o
+802D1674 nw4hbm::lyt::Pane::SetAnimationEnable(nw4hbm::lyt::AnimTransform *, bool, bool) 	homebuttonLib.a lyt_pane.o
+802D1B44 nw4hbm::lyt::Picture::Append(TPLPalette *) 	homebuttonLib.a lyt_picture.o
+802D2F40 nw4hbm::lyt::TextBox::SetString(wchar_t const *, unsigned short) 	homebuttonLib.a lyt_textBox.o
+802D2FA8 nw4hbm::lyt::TextBox::SetString(wchar_t const *, unsigned short, unsigned short) 	homebuttonLib.a lyt_textBox.o
+802D38C4 nw4hbm::lyt::Window::FindMaterialByName(char const *, bool) 	homebuttonLib.a lyt_window.o
+802D39C0 nw4hbm::lyt::Window::FindAnimationLink(nw4hbm::lyt::AnimTransform *) 	homebuttonLib.a lyt_window.o
+802D3A64 nw4hbm::lyt::Window::SetAnimationEnable(nw4hbm::lyt::AnimTransform *, bool, bool) 	homebuttonLib.a lyt_window.o
+802D3DE0 nw4hbm::lyt::Window::DrawContent(nw4hbm::math::VEC2 const &, nw4hbm::lyt::WindowFrameSize const &, unsigned char) 	homebuttonLi
+802D59C8 nw4hbm::lyt::Window::GetFrameMaterial(unsigned long) const 	homebuttonLib.a lyt_window.o
+802D6B60 nw4hbm::ut::CharWriter::SetGradationMode(nw4hbm::ut::CharWriter::GradationMode) 	homebuttonLib.a ut_CharWriter.o
+802D6E10 nw4hbm::ut::CharWriter::SetTextColor(nw4hbm::ut::Color, nw4hbm::ut::Color) 	homebuttonLib.a ut_CharWriter.o
+802D7BCC nw4hbm::ut::List_GetNth(nw4hbm::ut::List const *, unsigned short) 	homebuttonLib.a ut_list.o
+802D7F1C nw4hbm::ut::detail::ResFontBase::ResFontBase(void) 	homebuttonLib.a ut_ResFontBase.o
+802D8088 nw4hbm::ut::detail::ResFontBase::SetAlternateChar(unsigned short) 	homebuttonLib.a ut_ResFontBase.o
+802D8178 nw4hbm::ut::detail::ResFontBase::GetCharWidths(unsigned short) const 	homebuttonLib.a ut_ResFontBase.o
+802D8264 nw4hbm::ut::detail::ResFontBase::GetGlyph(nw4hbm::ut::Glyph *, unsigned short) const 	homebuttonLib.a ut_ResFontBase.o
+802D83E8 nw4hbm::ut::detail::ResFontBase::GetGlyphFromIndex(nw4hbm::ut::Glyph *, unsigned short) const 	homebuttonLib.a ut_ResFontBase.o
+802D8EC0 nw4hbm::ut::TextWriterBase<w>::Print(wchar_t const *, int) 	homebuttonLib.a ut_TextWriterBase.o
+802D90DC nw4hbm::ut::TextWriterBase<w>::Print(wchar_t const *) 	homebuttonLib.a ut_TextWriterBase.o
+802DDFB4 TPLBind 	tpl.a TPL.o
+802DE0C8 TPLGet 	tpl.a TPL.o
+802DFCF0 cPlayer::PreUpdate(float)
+802E0A3C nw4hbm::ut::CharWriter::CharWriter(void) 	homebuttonLib.a ut_CharWriter.o
+802E0E40 nw4hbm::ut::CharWriter::SetupGX(void) 	homebuttonLib.a ut_CharWriter.o
+802E1898 nw4hbm::ut::CharWriter::SetFontSize(float, float) 	homebuttonLib.a ut_CharWriter.o
+802E1A7C nw4hbm::ut::CharWriter::Print(unsigned short) 	homebuttonLib.a ut_CharWriter.o
+802E1BAC nw4hbm::ut::CharWriter::PrintGlyph(float, float, float, nw4hbm::ut::Glyph const &) 	homebuttonLib.a ut_CharWriter.o
+802E1F78 nw4hbm::ut::CharWriter::SetupGXWithColorMapping(nw4hbm::ut::Color, nw4hbm::ut::Color) 	homebuttonLib.a ut_CharWriter.o
+802E3E20 __sinit_\ut_TextWriterBase_cpp 	homebuttonLib.a ut_TextWriterBase.o
+802E47F4 nw4hbm::lyt::Pane::CalculateMtx(nw4hbm::lyt::DrawInfo const &) 	homebuttonLib.a lyt_pane.o
+802E6118 nw4hbm::lyt::Layout::SetAnimationEnable(nw4hbm::lyt::AnimTransform *, bool) 	homebuttonLib.a lyt_layout.o
+802E6384 nw4hbm::lyt::Layout::BuildPaneObj(long, void const *, nw4hbm::lyt::ResBlockSet const &) 	homebuttonLib.a lyt_layout.o
+802EAA00 CalcTextureMtx__26@unnamed@lyt_material_cpp@FPQ36nw4hbm4math5MTX34RCQ36nw4hbm3lyt6TexSRT 	homebuttonLib.a lyt_material.o
+802EAB08 SetIndTexMtx__26@unnamed@lyt_material_cpp@F14_GXIndTexMtxIDPA3_Cf 	homebuttonLib.a lyt_material.o
+802EAD04 set<f>__Q29JGeometry8TVec2<f>FRCQ29JGeometry8TVec2<f>_v 	J2DGraph.a J2DWindowEx.o
+802EB39C J3DGXColorS10::operator=(J3DGXColorS10 const &) 	J3DGraphBase.a J3DMatBlock.o
+802EB754 nw4hbm::lyt::Material::~Material(void) 	homebuttonLib.a lyt_material.o
+802ED6EC nw4hbm::lyt::Material::SetAnimationEnable(nw4hbm::lyt::AnimTransform *, bool) 	homebuttonLib.a lyt_material.o
+802ED980 nw4hbm::lyt::DrawInfo::DrawInfo(void) 	homebuttonLib.a lyt_drawInfo.o
+802EDA34 GetStepCurveValue__27@unnamed@lyt_animation_cpp@FfPCQ46nw4hbm3lyt3res7StepKeyUl 	homebuttonLib.a lyt_animation.o
+802EDB1C GetHermiteCurveValue__27@unnamed@lyt_animation_cpp@FfPCQ46nw4hbm3lyt3res10HermiteKeyUl 	homebuttonLib.a lyt_animation.o
+802EDCFC nw4hbm::lyt::AnimTransformBasic::AnimTransformBasic(void) 	homebuttonLib.a lyt_animation.o
+802EDD30 nw4hbm::lyt::AnimTransformBasic::~AnimTransformBasic(void) 	homebuttonLib.a lyt_animation.o
+802EE208 nw4hbm::lyt::AnimTransformBasic::Animate(unsigned long, nw4hbm::lyt::Pane *) 	homebuttonLib.a lyt_animation.o
+802EEFB8 FindNameResource__37@unnamed@lyt_arcResourceAccessor_cpp@FP9ARCHandlePCc 	homebuttonLib.a lyt_arcResourceAccessor.o
+802EF4B8 nw4hbm::lyt::detail::TexCoordAry::SetSize(unsigned char) 	homebuttonLib.a lyt_common.o
+8030571C nw4hbm::snd::SoundHandle::DetachSound(void) 	homebuttonLib.a snd_SoundHandle.o
+8032B2DC JGeometry::TVec3<f>::dot(JGeometry::TVec3<f> const &) const 	J3DU.a J3DUShadow.o
