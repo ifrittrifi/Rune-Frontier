@@ -4,21 +4,35 @@
 # INCREMENTAL=1: objek di cache dipakai ulang bila isi sumber + header + flag + compiler sama.
 set -euo pipefail
 SRC=$1 INC=$2 OUT=$3 CACHE=$4
-CXX=${CXX:-/opt/devkitpro/devkitA64/bin/aarch64-none-elf-g++}
-AR=${AR:-/opt/devkitpro/devkitA64/bin/aarch64-none-elf-gcc-ar}
-ARCH=${ARCH:--march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -D__SWITCH__}
-FLAGS="$ARCH -std=gnu++17 -O2 -fno-fast-math -ffp-contract=off -fno-strict-aliasing -w -I$INC -I$SRC"
+# Header WiiCompiled butuh Clang (GCC tidak bisa), jadi: clang dengan sysroot devkitA64
+# (meniru scripts/build_recomp_aarch64.sh di Gundam3-Switch).
+DKA=${DEVKITPRO:-/opt/devkitpro}/devkitA64
+if [ -z "${CXX:-}" ]; then
+  command -v clang++ >/dev/null || { apt-get update -qq && apt-get install -y -qq clang >/dev/null; }
+  CXX=clang++
+  inc=""
+  while read -r d; do inc="$inc -isystem $d"; done < <("$DKA/bin/aarch64-none-elf-g++" -E -x c++ - -v </dev/null 2>&1 \
+    | sed -n '/#include <...> search starts here:/,/End of search list./p' | grep '^ ' | sed 's/^ //' \
+    | grep -vE '/gcc/aarch64-none-elf/[0-9.]+/include(-fixed)?$')
+  ARCH="--target=aarch64-none-elf --sysroot=$DKA/aarch64-none-elf -mcpu=cortex-a57+crypto -fPIE -ffunction-sections -D__SWITCH__ -D_GNU_SOURCE $inc"
+fi
+AR=${AR:-$DKA/bin/aarch64-none-elf-ar}
+ARCH=${ARCH:--fPIE}
+FLAGS="$ARCH -std=c++20 -O1 -fno-fast-math -ffp-contract=off -fno-strict-aliasing -w -I$INC -I$SRC"
 BUDGET=${BUDGET:-19200}
 INCREMENTAL=${INCREMENTAL:-0}
 mkdir -p "$OUT/obj" "$OUT/log" "$CACHE"
-GLOBAL=$( { "$CXX" --version | head -1; echo "$ARCH -O2"; sha256sum "$0" | cut -d' ' -f1
+GLOBAL=$( { "$CXX" --version | head -1; echo "$ARCH -O1 -std=c++20"; sha256sum "$0" | cut -d' ' -f1
   cd "$INC" && find . -type f -print0 | sort -z | xargs -0 sha256sum; cd "$SRC" && find . -name '*.h' -print0 | sort -z | xargs -0 -r sha256sum; } | sha256sum | cut -d' ' -f1)
 # precompiled header: mempercepat ribuan file yang memakai header yang sama
 if [ -f "$INC/guest_abi/guest_abi.h" ]; then
-  mkdir -p "$OUT/pch/guest_abi"
-  if $CXX $FLAGS -x c++-header "$INC/guest_abi/guest_abi.h" -o "$OUT/pch/guest_abi/guest_abi.h.gch" 2> "$OUT/log/pch.log"; then
-    FLAGS="-I$OUT/pch $FLAGS -include guest_abi/guest_abi.h"
-  else echo "header utama gagal dikompilasi:"; head -n 30 "$OUT/log/pch.log"; cp "$OUT/log/pch.log" "$OUT/report.txt"; exit 1; fi
+  mkdir -p "$OUT/pch"
+  printf '#include "guest_abi/guest_abi.h"\n' > "$OUT/pch/rff_pch.h"
+  if $CXX $FLAGS -x c++-header "$OUT/pch/rff_pch.h" -o "$OUT/pch/rff.pch" 2> "$OUT/log/pch.log"; then
+    FLAGS="$FLAGS -include-pch $OUT/pch/rff.pch"
+  else
+    { echo "summary header utama gagal dikompilasi"; head -n 40 "$OUT/log/pch.log"; } | tee "$OUT/report.txt"; exit 1
+  fi
 fi
 export CXX FLAGS OUT CACHE GLOBAL INCREMENTAL
 one() {
