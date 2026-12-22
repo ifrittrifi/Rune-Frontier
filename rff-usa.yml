@@ -18,8 +18,9 @@ inputs:
     path: "%RECOMP_GENERIC_DOL%"
 
 translation:
-  # hanya untuk tahap analisis; build final harus false
-  allow_unsupported_instructions: true
+  function_map:
+    path: projects/rff/rff-map.txt
+  allow_unsupported_instructions: false
 
 runtime:
   native_abi_directories: []
