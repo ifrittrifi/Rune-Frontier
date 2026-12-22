@@ -1,0 +1,353 @@
+# Fungsi SDK Wii yang menyentuh hardware, urut prioritas. Cocok sidik jari belum diverifikasi satu per satu.
+
+## 1. Boot, memori, thread (83 dikenali)
+802252B4 __OSFPRInit
+802261EC OSExceptionInit 	os.a OS.o
+802265AC __OSPSInit 	os.a OS.o
+802266A4 OSGetAppType 	os.a OS.o
+802266C4 __OSInitAlarm 	os.a OSAlarm.o
+8022697C OSSetAlarm 	os.a OSAlarm.o
+802269EC OSSetPeriodicAlarm 	os.a OSAlarm.o
+80226A70 OSCancelAlarm 	os.a OSAlarm.o
+8022704C OSFreeToHeap 	os.a OSAlloc.o
+802270D4 OSInitAlloc 	os.a OSAlloc.o
+80227144 OSCreateHeap 	os.a OSAlloc.o
+80227210 OSAllocFromMEM1ArenaLo 	os.a OSArena.o
+80227464 __OSInitAudioSystem 	os.a OSAudioSystem.o
+8022762C __OSStopAudioSystem 	os.a OSAudioSystem.o
+80227B94 __OSCacheInit 	os.a OSCache.o
+80227CCC __OSLoadFPUContext
+80227DF0 __OSSaveFPUContext
+80227F20 OSSetCurrentContext
+80227F88 OSSaveContext
+802280E8 OSSwitchFiber 	os.a OSContext.o
+80228118 OSSwitchFiberEx 	os.a OSContext.o
+80228148 OSClearContext 	os.a OSContext.o
+80228228 OSDumpContext 	os.a OSContext.o
+8022850C __OSContextInit 	os.a OSContext.o
+802285E4 OSPanic
+80228710 OSSetErrorHandler 	os.a OSError.o
+80229174 __OSGetExecParams 	os.a OSExec.o
+8022A118 __OSBootDol
+8022B208 OSGetFontEncode 	os.a OSFont.o
+8022B25C OSSetFontEncode 	os.a OSFont.o
+8022B5DC OSLoadFont 	os.a OSFont.o
+8022B9BC OSGetFontTexel 	os.a OSFont.o
+8022C2B0 OSDisableInterrupts
+8022C2C4 OSEnableInterrupts
+8022C2D8 OSRestoreInterrupts
+8022C320 __OSInterruptInit 	os.a OSInterrupt.o
+8022C640 __OSMaskInterrupts 	os.a OSInterrupt.o
+8022C6C0 __OSUnmaskInterrupts 	os.a OSInterrupt.o
+8022CA34 __OSModuleInit 	os.a OSLink.o
+8022CA4C OSInitMessageQueue 	os.a OSMessage.o
+8022CAAC OSSendMessage 	os.a OSMessage.o
+8022CB74 OSReceiveMessage 	os.a OSMessage.o
+8022CC50 OSJamMessage 	os.a OSMessage.o
+8022D484 __OSInitMemoryProtection 	os.a OSMemory.o
+8022D534 OSInitMutex 	os.a OSMutex.o
+8022D56C OSLockMutex 	os.a OSMutex.o
+8022D648 OSUnlockMutex 	os.a OSMutex.o
+8022D710 __OSUnlockAllMutex 	os.a OSMutex.o
+8022D77C OSTryLockMutex 	os.a OSMutex.o
+8022D8B8 OSRegisterShutdownFunction 	os.a OSReset.o
+8022D940 __OSCallShutdownFunctions 	os.a OSReset.o
+8022D9F0 __OSShutdownDevices 	os.a OSReset.o
+8022E1F4 OSGetResetCode
+8022E378 __OSInitSram 	os.a OSRtc.o
+8022E868 __OSReadROM 	os.a OSRtc.o
+8022E98C OSGetWirelessID 	os.a OSRtc.o
+8022EA04 OSSetWirelessID 	os.a OSRtc.o
+8022EAA0 __OSGetRTCFlags 	os.a OSRtc.o
+8022EBBC __OSClearRTCFlags 	os.a OSRtc.o
+8022ECEC __OSInitSystemCall 	os.a OSSync.o
+8022ED50 __OSThreadInit 	os.a OSThread.o
+8022F0D0 __OSGetEffectivePriority 	os.a OSThread.o
+8022F2C0 __OSPromoteThread 	os.a OSThread.o
+8022F538 __OSReschedule 	os.a OSThread.o
+8022F550 OSCreateThread 	os.a OSThread.o
+8022F8A0 OSCancelThread 	os.a OSThread.o
+8022FBB8 OSResumeThread 	os.a OSThread.o
+8022FE50 OSSuspendThread 	os.a OSThread.o
+8022FFE4 OSSleepThread 	os.a OSThread.o
+802300D0 OSWakeupThread 	os.a OSThread.o
+8023029C OSGetTime
+802302BC __OSGetSystemTime 	os.a OSTime.o
+80230320 __OSTimeToSystemTime 	os.a OSTime.o
+802304E8 OSTicksToCalendarTime 	os.a OSTime.o
+80230830 OSUTF32toANSI 	os.a OSUtf.o
+802308A8 OSUTF32toSJIS 	os.a OSUtf.o
+802308F8 __OSInitIPCBuffer 	os.a OSIpc.o
+80230AE8 __OSInitSTM 	os.a OSStateTM.o
+80230CE8 __OSSetVIForceDimming 	os.a OSStateTM.o
+80230DE0 __OSUnRegisterStateEvent 	os.a OSStateTM.o
+80231480 __OSStartPlayRecord 	os.a OSPlayRecord.o
+802317A0 __OSReadStateFlags 	os.a OSStateFlags.o
+802648D0 __OSEnableBarnacle 	exi.a EXIUart.o
+80225AC8 ??? kandidat inisialisasi OS (merujuk penanda versi)
+80225D74 ??? kandidat inisialisasi OS (merujuk penanda versi)
+
+## 2. Baca disc (35 dikenali)
+8023453C __DVDFSInit 	dvd.a dvdfs.o
+8023456C DVDConvertPathToEntrynum 	dvd.a dvdfs.o
+80234874 DVDFastOpen 	dvd.a dvdfs.o
+802348DC DVDOpen 	dvd.a dvdfs.o
+80234D6C DVDChangeDir 	dvd.a dvdfs.o
+80234DB8 DVDReadAsyncPrio 	dvd.a dvdfs.o
+80234EA0 DVDReadPrio 	dvd.a dvdfs.o
+80238F38 DVDReadAbsAsyncPrio 	dvd.a dvd.o
+8023901C DVDInquiryAsync 	dvd.a dvd.o
+802390F4 DVDGetCommandBlockStatus 	dvd.a dvd.o
+802391BC DVDGetDriveStatus 	dvd.a dvd.o
+80239258 DVDSetAutoInvalidation 	dvd.a dvd.o
+80239268 DVDResume 	dvd.a dvd.o
+80239710 __DVDGetCoverStatus 	dvd.a dvd.o
+8023981C __DVDPrepareResetAsync 	dvd.a dvd.o
+80239944 __DVDPrepareReset 	dvd.a dvd.o
+80239A78 __DVDTestAlarm 	dvd.a dvd.o
+80239AA4 __DVDClearWaitingQueue 	dvd.a dvdqueue.o
+80239ADC __DVDPushWaitingQueue 	dvd.a dvdqueue.o
+80239B44 __DVDPopWaitingQueue 	dvd.a dvdqueue.o
+80239BE4 __DVDCheckWaitingQueue 	dvd.a dvdqueue.o
+80239C3C __DVDGetNextWaitingQueue 	dvd.a dvdqueue.o
+80239C9C __DVDDequeueWaitingQueue 	dvd.a dvdqueue.o
+8023A600 DVDCompareDiskID 	dvd.a dvdidutils.o
+8023A7C0 DVDSetAutoFatalMessaging 	dvd.a dvdFatal.o
+8023ACA4 DVDLowInit 	dvd.a dvd_broadway.o
+8023AF08 DVDLowReadDiskID 	dvd.a dvd_broadway.o
+8023B090 DVDLowOpenPartition 	dvd.a dvd_broadway.o
+8023BB64 DVDLowUnencryptedRead 	dvd.a dvd_broadway.o
+8023BE8C DVDLowInquiry 	dvd.a dvd_broadway.o
+8023BFF4 DVDLowRequestError 	dvd.a dvd_broadway.o
+8023C168 DVDLowReset 	dvd.a dvd_broadway.o
+8023C60C DVDLowSetMaximumRotation 	dvd.a dvd_broadway.o
+8023C78C DVDLowRead 	dvd.a dvd_broadway.o
+8023C93C DVDLowSeek 	dvd.a dvd_broadway.o
+80235088 ??? kandidat inisialisasi DVD (merujuk penanda versi)
+
+## 3. Video dan grafis (126 dikenali)
+8023DA70 __VIInit 	vi.a vi.o
+8023E1C8 VIWaitForRetrace 	vi.a vi.o
+8023EE2C VIConfigurePan 	vi.a vi.o
+8023F180 VIFlush 	vi.a vi.o
+8023F294 VISetNextFrameBuffer 	vi.a vi.o
+8023F300 VISetBlack 	vi.a vi.o
+8023F380 VIGetNextField 	vi.a vi.o
+8023F41C VIGetCurrentLine 	vi.a vi.o
+8023F4AC VIGetTvFormat 	vi.a vi.o
+8023F56C VIGetDTVStatus 	vi.a vi.o
+8023F5A8 __VIDisplayPositionToXY 	vi.a vi.o
+8023F948 __VIResetSIIdle 	vi.a vi.o
+8023FDA4 __VISendI2CData 	vi.a i2c.o
+80240374 __VISetYUVSEL 	vi.a vi3in1.o
+80240418 __VISetFilter4EURGB60 	vi.a vi3in1.o
+80240458 __VISetCGMS 	vi.a vi3in1.o
+802404B0 __VISetWSS 	vi.a vi3in1.o
+80240514 __VISetClosedCaption 	vi.a vi3in1.o
+80240580 __VISetMacrovision 	vi.a vi3in1.o
+80241308 __VISetGammaImm 	vi.a vi3in1.o
+802414B4 __VISetTrapFilter 	vi.a vi3in1.o
+80241510 VISetTrapFilter 	vi.a vi3in1.o
+80241530 __VISetRGBOverDrive 	vi.a vi3in1.o
+802415C4 __VISetRGBModeImm 	vi.a vi3in1.o
+8024160C __VISetRevolutionModeSimple 	vi.a vi3in1.o
+8024D80C __GXShutdown 	gx.a GXInit.o
+8024D978 __GXInitRevisionBits 	gx.a GXInit.o
+8024DAA8 GXInit 	gx.a GXInit.o
+8024EA20 GXInitFifoBase 	gx.a GXFifo.o
+8024EBA4 GXSetCPUFifo 	gx.a GXFifo.o
+8024ED84 GXSetGPFifo 	gx.a GXFifo.o
+8024F060 __GXFifoInit 	gx.a GXFifo.o
+8024F0DC __GXCleanGPFifo 	gx.a GXFifo.o
+8024F27C GXSetVtxDesc 	gx.a GXAttr.o
+8024F4E0 __GXSetVCD 	gx.a GXAttr.o
+8024F590 __GXCalculateVLim 	gx.a GXAttr.o
+8024F870 GXClearVtxDesc 	gx.a GXAttr.o
+8024F8A4 GXSetVtxAttrFmt 	gx.a GXAttr.o
+8024FA44 GXSetVtxAttrFmtv 	gx.a GXAttr.o
+8024FC08 __GXSetVAT 	gx.a GXAttr.o
+8024FEF4 GXSetArray 	gx.a GXAttr.o
+8024FF34 GXInvalidateVtxCache
+8024FF44 GXSetTexCoordGen2 	gx.a GXAttr.o
+8025021C __GXAbort 	gx.a GXMisc.o
+80250380 GXAbortFrame 	gx.a GXMisc.o
+80250534 GXDrawDone 	gx.a GXMisc.o
+80250618 GXPokeAlphaMode 	gx.a GXMisc.o
+80250628 GXPokeAlphaRead 	gx.a GXMisc.o
+80250654 GXPokeBlendMode 	gx.a GXMisc.o
+802506C4 GXPokeDstAlpha 	gx.a GXMisc.o
+802506F0 GXPokeZMode 	gx.a GXMisc.o
+80250898 __GXPEInit 	gx.a GXMisc.o
+802508FC __GXSetDirtyState 	gx.a GXGeometry.o
+80250B74 GXBegin 	gx.a GXGeometry.o
+80250CC0 __GXSendFlushPrim 	gx.a GXGeometry.o
+80250E3C GXSetCullMode 	gx.a GXGeometry.o
+80250E64 GXSetCoPlanar 	gx.a GXGeometry.o
+80250FF4 GXSetTexCopySrc 	gx.a GXFrameBuf.o
+80251074 GXSetDispCopyDst 	gx.a GXFrameBuf.o
+802511B4 GXSetDispCopyFrame2Field 	gx.a GXFrameBuf.o
+802511D4 GXSetCopyClamp 	gx.a GXFrameBuf.o
+802511FC GXGetYScaleFactor 	gx.a GXFrameBuf.o
+8025142C GXSetDispCopyYScale 	gx.a GXFrameBuf.o
+802514F8 GXSetCopyClear 	gx.a GXFrameBuf.o
+80251570 GXSetCopyFilter 	gx.a GXFrameBuf.o
+80251754 GXSetDispCopyGamma
+80251768 GXCopyDisp 	gx.a GXFrameBuf.o
+802518A4 GXCopyTex 	gx.a GXFrameBuf.o
+802519FC GXClearBoundingBox 	gx.a GXFrameBuf.o
+80251A34 GXInitLightAttn
+80251A50 GXInitLightDistAttn 	gx.a GXLight.o
+80251B30 GXInitLightDir 	gx.a GXLight.o
+80251C64 GXLoadLightObjImm 	gx.a GXLight.o
+80251EB4 GXSetChanCtrl 	gx.a GXLight.o
+8025213C GXInitTexObj 	gx.a GXTexture.o
+80252348 GXInitTexObjCI 	gx.a GXTexture.o
+80252390 GXInitTexObjLOD 	gx.a GXTexture.o
+802525BC GXLoadTexObjPreLoaded 	gx.a GXTexture.o
+80252720 GXLoadTexObj 	gx.a GXTexture.o
+80252774 GXInitTlutObj 	gx.a GXTexture.o
+8025279C GXLoadTlut 	gx.a GXTexture.o
+80252830 GXInitTexCacheRegion 	gx.a GXTexture.o
+802528E4 GXInitTlutRegion 	gx.a GXTexture.o
+80252904 GXInvalidateTexAll 	gx.a GXTexture.o
+80252A04 __GXSetSUTexRegs 	gx.a GXTexture.o
+80252B6C __GXSetTmemConfig 	gx.a GXTexture.o
+80252EC0 GXSetTevIndirect 	gx.a GXBump.o
+80252F28 GXSetIndTexMtx 	gx.a GXBump.o
+8025307C GXSetIndTexCoordScale 	gx.a GXBump.o
+80253180 GXSetIndTexOrder 	gx.a GXBump.o
+8025324C GXSetNumIndStages 	gx.a GXBump.o
+8025326C GXSetTevDirect 	gx.a GXBump.o
+80253360 GXSetTevOp 	gx.a GXTev.o
+80253524 GXSetTevColor 	gx.a GXTev.o
+80253584 GXSetTevColorS10 	gx.a GXTev.o
+802535E8 GXSetTevKColor 	gx.a GXTev.o
+80253720 GXSetTevSwapModeTable 	gx.a GXTev.o
+8025379C GXSetAlphaCompare 	gx.a GXTev.o
+802537D4 GXSetZTexture 	gx.a GXTev.o
+80253860 GXSetTevOrder 	gx.a GXTev.o
+802539BC GXSetNumTevStages 	gx.a GXTev.o
+80253D98 GXSetFogRangeAdj 	gx.a GXPixel.o
+80253EBC GXSetBlendMode 	gx.a GXPixel.o
+80253F64 GXSetZMode 	gx.a GXPixel.o
+80253FC8 GXSetPixelFmt 	gx.a GXPixel.o
+8025409C GXSetDstAlpha 	gx.a GXPixel.o
+802540CC GXSetFieldMask 	gx.a GXPixel.o
+80254100 GXSetFieldMode 	gx.a GXPixel.o
+80254170 GXCallDisplayList 	gx.a GXDisplayList.o
+802541E4 GXProject 	gx.a GXTransform.o
+8025436C __GXSetProjection 	gx.a GXTransform.o
+802543B0 GXSetProjection 	gx.a GXTransform.o
+80254414 GXSetProjectionv 	gx.a GXTransform.o
+80254460 GXGetProjectionv 	gx.a GXTransform.o
+802544A0 GXLoadPosMtxImm
+802544F0 GXLoadNrmMtxImm 	gx.a GXTransform.o
+80254548 GXSetCurrentMtx 	gx.a GXTransform.o
+80254568 GXLoadTexMtxImm 	gx.a GXTransform.o
+8025461C __GXSetViewport 	gx.a GXTransform.o
+802546E8 GXSetViewport 	gx.a GXTransform.o
+80254744 GXSetScissor 	gx.a GXTransform.o
+802547AC GXSetScissorBoxOffset 	gx.a GXTransform.o
+802547E8 GXSetClipMode 	gx.a GXTransform.o
+80254810 __GXSetMatrixIndex 	gx.a GXTransform.o
+80254898 GXSetGPMetric 	gx.a GXPerf.o
+802550C4 GXClearGPMetric
+8023DC80 ??? kandidat inisialisasi VI (merujuk penanda versi)
+8023E748 ??? kandidat inisialisasi VI (merujuk penanda versi)
+
+## 4. Controller (43 dikenali)
+80242090 PADReset 	pad.a Pad.o
+80242198 PADRecalibrate 	pad.a Pad.o
+80242B64 __PADDisableRecalibration 	pad.a Pad.o
+80264C18 SIBusy 	si.a SIBios.o
+80265314 SIEnablePollingInterrupt 	si.a SIBios.o
+8026538C SIUnregisterPollingHandler 	si.a SIBios.o
+80265474 SIInit 	si.a SIBios.o
+80265534 __SITransfer 	si.a SIBios.o
+802656E4 SISetCommand 	si.a SIBios.o
+802656F8 SISetXY 	si.a SIBios.o
+80265754 SIEnablePolling 	si.a SIBios.o
+802657DC SIDisablePolling 	si.a SIBios.o
+80265848 SIGetResponse 	si.a SIBios.o
+802659F8 SITransfer 	si.a SIBios.o
+80265E14 SIGetType 	si.a SIBios.o
+80265FC8 SIGetTypeAsync 	si.a SIBios.o
+802660D8 SISetSamplingRate 	si.a SISamplingRate.o
+802772D8 WPADiRadioSensitivity 	wpad.a WPAD.o
+80278EBC WPADGetRadioSensitivity 	wpad.a WPAD.o
+802799D4 WPADiRetrieveChannel 	wpad.a WPAD.o
+80279FB4 WPADGetAccGravityUnit 	wpad.a WPAD.o
+8027A174 WPADProbe 	wpad.a WPAD.o
+8027A740 WPADControlMotor 	wpad.a WPAD.o
+8027A80C WPADEnableMotor 	wpad.a WPAD.o
+8027A840 WPADIsMotorEnabled 	wpad.a WPAD.o
+8027AA5C WPADSaveConfig 	wpad.a WPAD.o
+8027ACA8 WPADSetAutoSamplingBuf 	wpad.a WPAD.o
+8027AE24 WPADiExcludeButton 	wpad.a WPAD.o
+8027C884 WPADCanSendStreamData 	wpad.a WPAD.o
+8027E57C WPADiClearQueue 	wpad.a WPAD.o
+8027FB80 WPADiHIDParser 	wpad.a WPADHIDParser.o
+80284864 WPADiDecode 	wpad.a WPADEncrypt.o
+80285AB8 WUDiTerminateDevice 	wud.a WUD.o
+80285B50 WUDiDeleteDevice 	wud.a WUD.o
+80285D80 WUDiClearUnregisteredDevice 	wud.a WUD.o
+80286AB0 WUDRegisterAllocator 	wud.a WUD.o
+80286D1C WUDGetStatus 	wud.a WUD.o
+80286D58 WUDGetBufferStatus 	wud.a WUD.o
+80286DA0 WUDSetSniffMode 	wud.a WUD.o
+8028712C WUDSetDisableChannel 	wud.a WUD.o
+802872D0 WUDSetVisibility 	wud.a WUD.o
+80287BC4 WUDiGetDevInfo 	wud.a WUD.o
+80287C9C WUDiGetNewDevInfo 	wud.a WUD.o
+802422A4 ??? kandidat inisialisasi PAD (merujuk penanda versi)
+80278094 ??? kandidat inisialisasi WPAD (merujuk penanda versi)
+80278C28 ??? kandidat inisialisasi WPAD (merujuk penanda versi)
+802BAD68 ??? kandidat inisialisasi KPAD (merujuk penanda versi)
+
+## 5. Audio (15 dikenali)
+80226600 AIGetStreamPlayState
+80227244 __AIClockInit 	os.a OSAudioSystem.o
+80242C04 AIInitDMA 	ai.a ai.o
+80242C80 AIStartDMA 	ai.a ai.o
+80242C94 AIStopDMA 	ai.a ai.o
+80242CE8 AIInit 	ai.a ai.o
+80242F1C __AICallbackStackSwitch 	ai.a ai.o
+80242F80 __AI_SRC_INIT 	ai.a ai.o
+8024CBB4 DSPReadMailFromDSP 	dsp.a dsp.o
+8024CBC8 DSPSendMailToDSP
+8024CBDC DSPInit 	dsp.a dsp.o
+8024D294 __DSP_exec_task 	dsp.a dsp_task.o
+8024D438 __DSP_boot_task 	dsp.a dsp_task.o
+8024D5C4 __DSP_insert_task 	dsp.a dsp_task.o
+8024D660 __DSP_remove_task 	dsp.a dsp_task.o
+80243144 ??? kandidat inisialisasi AX (merujuk penanda versi)
+
+## 6. Save dan setelan (26 dikenali)
+80270F40 NANDDelete 	nand.a nand.o
+80271088 NANDPrivateDeleteAsync 	nand.a nand.o
+80271308 NANDSeekAsync 	nand.a nand.o
+8027155C nandComposePerm 	nand.a nand.o
+802715B0 nandSplitPerm 	nand.a nand.o
+8027163C nandGetStatus 	nand.a nand.o
+802718CC NANDPrivateGetStatusAsync 	nand.a nand.o
+80271950 nandOpen 	nand.a NANDOpenClose.o
+80271E34 nandRemoveTailToken 	nand.a NANDCore.o
+80271F08 nandGetHeadToken 	nand.a NANDCore.o
+80271FDC nandConvertPath 	nand.a NANDCore.o
+80272118 nandIsPrivatePath 	nand.a NANDCore.o
+8027214C nandIsUnderPrivatePath 	nand.a NANDCore.o
+8027231C nandGenerateAbsPath 	nand.a NANDCore.o
+802729CC nandGetType 	nand.a NANDCore.o
+80272F00 nandCalcUsage 	nand.a NANDCheck.o
+80272FBC NANDCheck 	nand.a NANDCheck.o
+80273694 SCInit 	sc.a scsystem.o
+80273850 SCReloadConfFileAsync 	sc.a scsystem.o
+802746D8 SCReplaceIntegerItem 	sc.a scsystem.o
+80274AA4 SCFlushAsync 	sc.a scsystem.o
+8027504C SCGetDisplayOffsetH 	sc.a scapi.o
+802750CC SCGetLanguage 	sc.a scapi.o
+802751E0 SCGetSoundMode 	sc.a scapi.o
+802752B4 SCGetBtDpdSensibility 	sc.a scapi.o
+80275428 __SCF1 	sc.a scapi_prdinfo.o
+802721BC ??? kandidat inisialisasi NAND (merujuk penanda versi)
+802723E4 ??? kandidat inisialisasi NAND (merujuk penanda versi)
