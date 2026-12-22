@@ -20,4 +20,16 @@ MesaBO2-Switch (Vulkan NVK) — https://github.com/ifrittrifi/MesaBO2-Switch
 - **full-build**: kompilasi semua dari nol, simpan cache objek.
 - **no-cache-build**: pakai cache objek, hanya kompilasi yang berubah.
 
-Keduanya belum menghasilkan `.nro`; hasilnya `librff_recomp.a` dan `report.txt`.
+Hasil: `rff.nro` (uji boot), `librff_recomp.a`, `report.txt`, `link.log`.
+
+## Menjalankan uji boot di Switch
+
+1. Salin `rff.nro` dan `main.dol` ke `sdmc:/switch/rff/`.
+2. Buka hbmenu lewat title takeover (tahan R saat membuka game), bukan dari Album.
+3. Tunggu 1-2 menit, tekan + untuk keluar, lalu ambil `sdmc:/switch/rff/log.txt`.
+
+Warna layar: biru = guest berjalan, merah = guest berhenti, warna lain = sudah ada frame GX.
+
+Batasan: grafis baru tahap 1 (perintah GX dibaca, geometri belum digambar); belum ada disc, audio,
+controller, interupsi, maupun thread game. `rff.map.gz` dipakai untuk membaca alamat crash.
+Kode di `runtime/` di-link dengan sumber WiiCompiled (GPL-3.0).

@@ -1,0 +1,101 @@
+// Konteks CPU, tabel fungsi untuk panggilan tidak langsung, dan hook pelacak fungsi SDK.
+#include "guest_abi/memory_access.h"
+#include "guest_abi/dispatch.h"
+#include "host.h"
+#include <algorithm>
+#include <string_view>
+#include <vector>
+
+struct RegEntry { uint32_t address; void (*fn)(CpuContext *); };
+extern const RegEntry g_regTable[];       // dibuat saat build (reg_table.cpp), urut alamat
+extern const uint32_t g_regCount;
+extern "C" void guest_mmio_status(void);
+
+extern "C" const uint8_t kMkwGuestRegion = 1;
+uint32_t FilterScnRendererPathMaskOption(uint32_t v) noexcept { return v; }
+
+namespace {
+CpuContext g_cpu{};
+std::vector<TranslatedFunctionInfo> g_info;
+const char *g_last = "-";
+uint32_t g_lastIndirect;
+uint64_t g_hooks, g_retrace;
+}
+
+CpuContext &GetPersistentCpuContext() { return g_cpu; }
+
+const TranslatedFunctionInfo *TranslatedFunctionRegistry::FindByAddressPtrSlow(uint32_t address) {
+    g_lastIndirect = address;
+    auto it = std::lower_bound(g_info.begin(), g_info.end(), address,
+                               [](const TranslatedFunctionInfo &i, uint32_t a) { return i.address < a; });
+    return it != g_info.end() && it->address == address ? &*it : nullptr;
+}
+
+[[noreturn]] static void missing(const char *what, uint32_t target, CpuContext *cpu) {
+    host_log("[fatal] %s ke 0x%08X (lr=0x%08X ctr=0x%08X r1=0x%08X r3=0x%08X)", what, target,
+             cpu ? cpu->lr : 0, cpu ? cpu->ctr : 0, cpu ? cpu->gpr[1] : 0, cpu ? cpu->gpr[3] : 0);
+    guest_status();
+    host_guest_halt();
+}
+void RuntimeCrash::FatalMissingGuestTarget(uint32_t t, CpuContext *cpu) noexcept { missing("fungsi tidak ada: panggilan", t, cpu); }
+void ReportMissingIndirectJumpTarget(uint32_t t, CpuContext *cpu) { missing("target lompatan tidak ada: lompatan", t, cpu); }
+
+void ShowRuntimeFatalPopup(std::string_view what, std::string_view details) noexcept {
+    host_log("[fatal] %.*s: %.*s", (int)what.size(), what.data(), (int)details.size(), details.data());
+    guest_status();
+    host_guest_halt();
+}
+
+extern "C" void GX_HLE_FIFO_Write8(uint8_t v) { gx_write(&v, 1); }
+extern "C" void GX_HLE_FIFO_Write16(uint16_t v) { v = __builtin_bswap16(v); gx_write(reinterpret_cast<uint8_t *>(&v), 2); }
+extern "C" void GX_HLE_FIFO_Write32(uint32_t v) { v = __builtin_bswap32(v); gx_write(reinterpret_cast<uint8_t *>(&v), 4); }
+extern "C" void GX_HLE_FIFO_WriteFloat(float f) { uint32_t v; __builtin_memcpy(&v, &f, 4); GX_HLE_FIFO_Write32(v); }
+extern "C" void GX_HLE_FIFO_WriteCommand(uint8_t c, uint32_t a, uint32_t b) { GX_HLE_FIFO_Write8(c); GX_HLE_FIFO_Write32(a); GX_HLE_FIFO_Write32(b); }
+extern "C" void GX_HLE_FIFO_WriteBurst(const uint8_t *d, uint32_t n) { gx_write(d, n); }
+
+extern "C" void guest_status(void) {
+    GxStats s; gx_get_stats(&s);
+    host_log("[status] fungsi SDK terakhir=%s panggilan_tak_langsung=0x%08X hook=%llu retrace=%llu", g_last, g_lastIndirect,
+             (unsigned long long)g_hooks, (unsigned long long)g_retrace);
+    host_log("[status] gx byte=%llu draw=%llu vertex=%llu dl=%llu frame=%llu error=%llu", (unsigned long long)s.bytes,
+             (unsigned long long)s.draws, (unsigned long long)s.vertices, (unsigned long long)s.display_lists,
+             (unsigned long long)s.frames, (unsigned long long)s.errors);
+    guest_mmio_status();
+}
+
+static void trace(const char *name, CpuContext *c) {
+    static const char *seen[64]; static uint32_t count[64];
+    g_last = name; g_hooks++;
+    for (int i = 0; i < 64; i++) {
+        if (!seen[i]) seen[i] = name;
+        if (seen[i] == name) {
+            if (count[i]++ < 5) host_log("[sdk] %s(r3=0x%08X r4=0x%08X r5=0x%08X) lr=0x%08X", name, c->gpr[3], c->gpr[4], c->gpr[5], c->lr);
+            return;
+        }
+    }
+}
+
+// Hook lewat linker: -Wl,--wrap=func_XXXXXXXX (daftar di hooks.txt).
+#define TRACE(addr, name) extern "C" void __real_func_##addr(CpuContext *); \
+    extern "C" void __wrap_func_##addr(CpuContext *c) { trace(name, c); __real_func_##addr(c); }
+#define SKIP(addr, name, body) extern "C" void __wrap_func_##addr(CpuContext *c) { trace(name, c); body; }
+#include "hooks.inc"
+
+extern "C" void guest_run(void) {
+    g_info.resize(g_regCount);
+    for (uint32_t i = 0; i < g_regCount; i++) {
+        g_info[i].address = g_regTable[i].address;
+        g_info[i].entryPoint = reinterpret_cast<void *>(g_regTable[i].fn);
+        g_info[i].rawCpuInvoker = g_regTable[i].fn;
+    }
+    const TranslatedFunctionInfo *start = TranslatedFunctionRegistry::FindByAddressPtr(0x8000403C);
+    if (!start) { host_log("fungsi awal 0x8000403C tidak ada"); return; }
+    g_cpu.msr = 0x2000;                 // FPU aktif
+    g_cpu.hid2 = 0xE0000000;            // paired single aktif
+    g_cpu.gpr[1] = 0x80587D40;
+    CpuContextScope scope(&g_cpu);
+    host_log("masuk ke 0x8000403C (%u fungsi terdaftar)", g_regCount);
+    start->rawCpuInvoker(&g_cpu);
+    host_log("fungsi awal kembali (r3=0x%08X)", g_cpu.gpr[3]);
+    guest_status();
+}

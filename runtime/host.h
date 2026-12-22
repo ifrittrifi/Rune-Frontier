@@ -1,0 +1,24 @@
+// Antarmuka C antara kode guest (clang) dan sisi Switch (devkitA64 GCC).
+#pragma once
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+void host_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+/* Menghentikan thread guest setelah kesalahan fatal; tidak pernah kembali. */
+void host_guest_halt(void) __attribute__((noreturn));
+const uint8_t *guest_ptr(uint32_t addr, uint32_t len);   /* NULL bila di luar RAM */
+int guest_load_dol(const char *path);
+void guest_run(void);
+void guest_status(void);                                  /* tulis posisi terakhir ke log */
+
+void gx_write(const uint8_t *data, uint32_t len);         /* byte FIFO, urutan big-endian */
+typedef struct {
+    uint64_t bytes, draws, vertices, xf_loads, bp_loads, cp_loads, display_lists, frames, errors;
+    uint32_t clear_rgba;                                  /* 0xRRGGBBAA dari BP 0x4F/0x50 */
+} GxStats;
+void gx_get_stats(GxStats *out);
+void gx_reset(void);
+#ifdef __cplusplus
+}
+#endif

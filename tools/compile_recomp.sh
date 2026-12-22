@@ -14,7 +14,7 @@ if [ -z "${CXX:-}" ]; then
   while read -r d; do inc="$inc -isystem $d"; done < <("$DKA/bin/aarch64-none-elf-g++" -E -x c++ - -v </dev/null 2>&1 \
     | sed -n '/#include <...> search starts here:/,/End of search list./p' | grep '^ ' | sed 's/^ //' \
     | grep -vE '/gcc/aarch64-none-elf/[0-9.]+/include(-fixed)?$')
-  ARCH="--target=aarch64-none-elf --sysroot=$DKA/aarch64-none-elf -mcpu=cortex-a57+crypto -fPIE -ffunction-sections -D__SWITCH__ -D_GNU_SOURCE $inc"
+  ARCH="--target=aarch64-none-elf --sysroot=$DKA/aarch64-none-elf -mcpu=cortex-a57+crypto -fPIE -ffunction-sections -femulated-tls -D__SWITCH__ -D_GNU_SOURCE $inc"
 fi
 AR=${AR:-$DKA/bin/aarch64-none-elf-ar}
 ARCH=${ARCH:--fPIE}
