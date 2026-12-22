@@ -25,6 +25,8 @@ Hasil: `Rune-Frontier.nro` (uji boot), `librff_recomp.a`, `report.txt`, `link.lo
 ## Menjalankan uji boot di Switch
 
 1. Salin `Rune-Frontier.nro` dan `main.dol` ke `sdmc:/switch/Rune-Frontier/`.
+   Asset disc (folder `files` hasil ekstraksi) diganti nama menjadi `game` dan ditaruh di
+   `sdmc:/switch/Rune-Frontier/game/` (belum dibaca oleh uji boot).
 2. Buka hbmenu lewat title takeover (tahan R saat membuka game), bukan dari Album.
 3. Tunggu 1-2 menit, tekan + untuk keluar, lalu ambil `sdmc:/switch/Rune-Frontier/log.txt`.
 
