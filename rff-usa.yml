@@ -1,0 +1,32 @@
+schema_version: 1
+workspace_root: ../..
+
+project:
+  id: rune-factory-frontier-usa
+  display_name: Rune Factory Frontier (USA)
+
+memory:
+  base: 0x80000000
+  size: 0x01800000
+  sda_base: 0x80578640   # r13
+  sda2_base: 0x80579e40  # r2
+
+inputs:
+  # main.dol dari disc sendiri
+  # sha256: 6257218c1bd7c86c648999d0510fed5c7b5ac341f9805fade5505013c99cae11
+  dol:
+    path: "%RECOMP_GENERIC_DOL%"
+
+translation:
+  # hanya untuk tahap analisis; build final harus false
+  allow_unsupported_instructions: true
+
+runtime:
+  native_abi_directories: []
+
+output:
+  root: build/rff-usa
+  functions: functions
+  runtime_config: RuntimeConfig.h
+  data_initializer: data_sections_init.cpp
+  base_manifest: base/base_manifest.json

@@ -1,0 +1,50 @@
+name: Terjemahkan DOL
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Ambil repo sendiri
+        uses: actions/checkout@v4
+        with:
+          path: mine
+
+      - name: Ambil WiiCompiled
+        uses: actions/checkout@v4
+        with:
+          repository: patchzyy/Wiicompiled
+          ref: 77b333e271fe48c5ae5d3037e72730fd24bb9250
+          path: wc
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build translator
+        run: dotnet build wc/translator/src/Translator.Cli/Translator.Cli.csproj -c Release
+
+      - name: Terjemahkan main.dol
+        shell: bash
+        env:
+          RECOMP_GENERIC_DOL: ${{ github.workspace }}/mine/main.dol
+        run: |
+          mkdir -p wc/projects/rff
+          cp mine/rff-usa.yml wc/projects/rff/
+          cd wc
+          dotnet translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
+            translate-recursive 0x8000403C --project projects/rff/rff-usa.yml \
+            2>&1 | tee "$GITHUB_WORKSPACE/translate.log"
+
+      - name: Simpan log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: translate-log
+          path: translate.log
