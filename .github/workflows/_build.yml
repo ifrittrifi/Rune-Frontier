@@ -1,0 +1,106 @@
+# Job bersama untuk full-build.yml dan no-cache-build.yml (tidak dijalankan sendiri).
+#  incremental=false: semua dikompilasi dari nol, lalu objeknya disimpan ke cache.
+#  incremental=true : objek dipulihkan dari cache; hanya sumber yang berubah dikompilasi ulang.
+# Belum menghasilkan .nro (runtime Switch dan renderer belum ada). Hasil: librff_recomp.a + report.txt
+name: _build
+
+on:
+  workflow_call:
+    inputs:
+      incremental:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  recomp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Ambil repo sendiri
+        uses: actions/checkout@v4
+        with:
+          path: mine
+          persist-credentials: false
+
+      - name: Ambil WiiCompiled (dipin)
+        uses: actions/checkout@v4
+        with:
+          repository: patchzyy/Wiicompiled
+          ref: 77b333e271fe48c5ae5d3037e72730fd24bb9250
+          path: wc
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Rekompilasi main.dol
+        shell: bash
+        env:
+          RECOMP_GENERIC_DOL: ${{ github.workspace }}/mine/main.dol
+        run: |
+          set -euo pipefail
+          mkdir -p wc/projects/rff
+          cp mine/rff-usa.yml mine/rff-map.txt wc/projects/rff/
+          cd wc
+          dotnet build translator/src/Translator.Cli/Translator.Cli.csproj -c Release
+          dotnet translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
+            translate-recursive 0x8000403C --project projects/rff/rff-usa.yml \
+            2>&1 | tee "$GITHUB_WORKSPACE/translate.log"
+
+      - name: Versi image devkitA64
+        id: image
+        run: |
+          docker pull devkitpro/devkita64:latest
+          echo "id=$(docker image inspect --format '{{.Id}}' devkitpro/devkita64:latest)" >> "$GITHUB_OUTPUT"
+
+      - name: Pulihkan cache objek
+        if: ${{ inputs.incremental }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/objcache
+          key: rff-obj-${{ steps.image.outputs.id }}-${{ github.run_id }}
+          restore-keys: |
+            rff-obj-${{ steps.image.outputs.id }}-
+
+      - name: Kompilasi (devkitA64)
+        env:
+          INCREMENTAL: ${{ inputs.incremental && '1' || '0' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/objcache" "$RUNNER_TEMP/out"
+          docker run --rm -e INCREMENTAL -e BUDGET=19200 \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/objcache:/objcache" -v "$RUNNER_TEMP/out:/out" \
+            devkitpro/devkita64:latest bash /src/mine/tools/compile_recomp.sh \
+            /src/wc/build/rff-usa/functions /src/wc/runtime/include /out /objcache
+
+      - name: Simpan cache objek
+        if: always() && steps.image.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/objcache
+          key: rff-obj-${{ steps.image.outputs.id }}-${{ github.run_id }}
+
+      - name: Ringkasan
+        if: always()
+        run: cat "$RUNNER_TEMP/out/report.txt" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Unggah laporan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rff-report
+          path: |
+            translate.log
+            ${{ runner.temp }}/out/report.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Unggah library
+        uses: actions/upload-artifact@v4
+        with:
+          name: rff-recomp-lib
+          path: ${{ runner.temp }}/out/librff_recomp.a
+          retention-days: 3

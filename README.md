@@ -14,3 +14,10 @@ Workflow hanya berjalan kalau dipicu manual.
 ## Rencana renderer
 
 MesaBO2-Switch (Vulkan NVK) — https://github.com/ifrittrifi/MesaBO2-Switch
+
+## Workflow build (manual)
+
+- **full-build**: kompilasi semua dari nol, simpan cache objek.
+- **no-cache-build**: pakai cache objek, hanya kompilasi yang berubah.
+
+Keduanya belum menghasilkan `.nro`; hasilnya `librff_recomp.a` dan `report.txt`.

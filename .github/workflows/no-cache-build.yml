@@ -1,0 +1,11 @@
+# Hanya yang berubah dikompilasi ulang (objek lama diambil dari cache). Nama mengikuti Gundam3-Switch.
+name: no-cache-build
+on:
+  workflow_dispatch:   # hanya manual
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/_build.yml
+    with:
+      incremental: true
