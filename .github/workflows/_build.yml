@@ -33,6 +33,9 @@ jobs:
           path: wc
           persist-credentials: false
 
+      - name: Tambal akses memori WiiCompiled
+        run: python3 mine/tools/patch_wc.py wc
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
