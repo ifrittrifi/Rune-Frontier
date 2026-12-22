@@ -1,6 +1,6 @@
 // Sisi Switch: log ke SD, thread guest, dan tampilan status lewat MesaBO2.
 // Warna layar: biru = guest berjalan, merah = guest berhenti, warna game = sudah ada frame GX.
-// Tekan + untuk keluar. Log: sdmc:/switch/Rune-Frontier/log.txt
+// Tekan + untuk keluar. Log: sdmc:/switch/Rune-Frontier/Rune-Frontier.log
 #include "host.h"
 #include <mesabo2/mesabo2.h>
 #include <switch.h>
@@ -34,7 +34,7 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
 static void guest_thread(void *) { guest_run(); g_halted = 1; }
 
 int main(int, char **) {
-    g_log = fopen("sdmc:/switch/Rune-Frontier/log.txt", "w");
+    g_log = fopen("sdmc:/switch/Rune-Frontier/Rune-Frontier.log", "w");
     host_log("Rune Frontier: uji boot");
     MesaBo2Config cfg{};
     cfg.app_name = "Rune Factory Frontier";
