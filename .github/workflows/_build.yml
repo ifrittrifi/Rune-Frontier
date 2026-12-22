@@ -88,6 +88,7 @@ jobs:
             devkitpro/devkita64:latest bash /src/mine/tools/switch_build.sh runtime
 
       - name: Kompilasi (devkitA64)
+        id: compile
         env:
           INCREMENTAL: ${{ inputs.incremental && '1' || '0' }}
         run: |
@@ -98,7 +99,7 @@ jobs:
             /src/wc/build/rff-usa/functions /src/wc/runtime/include /out /objcache
 
       - name: Simpan cache objek
-        if: always() && steps.image.outcome == 'success'
+        if: always() && steps.compile.outcome != 'skipped'   # jangan simpan cache kosong
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/objcache
