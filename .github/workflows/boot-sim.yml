@@ -1,0 +1,88 @@
+# Simulasi boot di server (x86-64, tanpa layar): menjalankan kode rekompilasi main.dol
+# dan mencatat sampai mana. Tidak menghasilkan NRO dan tidak menguji hal khusus Switch.
+name: boot-sim
+
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: lama simulasi (detik)
+        default: "60"
+
+permissions:
+  contents: read
+
+jobs:
+  sim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mine
+          persist-credentials: false
+
+      - name: Ambil WiiCompiled (dipin)
+        uses: actions/checkout@v4
+        with:
+          repository: patchzyy/Wiicompiled
+          ref: 77b333e271fe48c5ae5d3037e72730fd24bb9250
+          path: wc
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Rekompilasi main.dol
+        shell: bash
+        env:
+          RECOMP_GENERIC_DOL: ${{ github.workspace }}/mine/main.dol
+        run: |
+          set -euo pipefail
+          mkdir -p wc/projects/rff
+          cp mine/rff-usa.yml mine/rff-map.txt wc/projects/rff/
+          cd wc
+          dotnet build translator/src/Translator.Cli/Translator.Cli.csproj -c Release > "$RUNNER_TEMP/dotnet.log" || { cat "$RUNNER_TEMP/dotnet.log"; exit 1; }
+          dotnet translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
+            translate-recursive 0x8000403C --project projects/rff/rff-usa.yml > "$RUNNER_TEMP/translate.log" 2>&1 || { tail -n 50 "$RUNNER_TEMP/translate.log"; exit 1; }
+
+      - name: Pulihkan cache objek
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/objcache
+          key: rff-sim-obj-${{ github.run_id }}
+          restore-keys: rff-sim-obj-
+
+      - name: Kompilasi (x86-64)
+        id: compile
+        run: |
+          mkdir -p "$RUNNER_TEMP/objcache" "$RUNNER_TEMP/out"
+          CXX=clang++ AR=ar ARCH="-march=x86-64-v3" INCREMENTAL=1 bash mine/tools/compile_recomp.sh \
+            "$GITHUB_WORKSPACE/wc/build/rff-usa/functions" "$GITHUB_WORKSPACE/wc/runtime/include" \
+            "$RUNNER_TEMP/out" "$RUNNER_TEMP/objcache"
+
+      - name: Simpan cache objek
+        if: always() && steps.compile.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/objcache
+          key: rff-sim-obj-${{ github.run_id }}
+
+      - name: Bangun simulasi
+        run: MINE="$GITHUB_WORKSPACE/mine" WC="$GITHUB_WORKSPACE/wc" OUT="$RUNNER_TEMP/out" bash mine/tools/sim_build.sh
+
+      - name: Jalankan simulasi
+        env:
+          SECONDS_LIMIT: ${{ inputs.seconds }}
+        run: |
+          "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
+          head -c 200000 sim.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-log
+          path: sim.log
+          if-no-files-found: ignore
+          retention-days: 7
