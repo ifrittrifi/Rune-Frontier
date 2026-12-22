@@ -1,6 +1,6 @@
 // Sisi Switch: log ke SD, thread guest, dan tampilan status lewat MesaBO2.
 // Warna layar: biru = guest berjalan, merah = guest berhenti, warna game = sudah ada frame GX.
-// Tekan + untuk keluar. Log: sdmc:/switch/rff/log.txt
+// Tekan + untuk keluar. Log: sdmc:/switch/Rune-Frontier/log.txt
 #include "host.h"
 #include <mesabo2/mesabo2.h>
 #include <switch.h>
@@ -34,10 +34,10 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
 static void guest_thread(void *) { guest_run(); g_halted = 1; }
 
 int main(int, char **) {
-    g_log = fopen("sdmc:/switch/rff/log.txt", "w");
+    g_log = fopen("sdmc:/switch/Rune-Frontier/log.txt", "w");
     host_log("Rune Frontier: uji boot");
     MesaBo2Config cfg{};
-    cfg.app_name = "Rune Frontier";
+    cfg.app_name = "Rune Factory Frontier";
     cfg.width = 1280; cfg.height = 720;
     cfg.fps_counter = 1;
     MesaBo2Context vk{};
@@ -51,7 +51,7 @@ int main(int, char **) {
     Thread t;
     int started = 0;
     gx_reset();
-    if (guest_load_dol("sdmc:/switch/rff/main.dol") == 0) {
+    if (guest_load_dol("sdmc:/switch/Rune-Frontier/main.dol") == 0) {
         Result rc = threadCreate(&t, guest_thread, NULL, NULL, 8 << 20, 0x2C, -2);
         if (R_SUCCEEDED(rc) && R_SUCCEEDED(threadStart(&t))) started = 1;
         else host_log("thread guest gagal: 0x%X", rc);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dijalankan di image devkitpro/devkita64.
 #   switch_build.sh runtime   : kompilasi runtime + MesaBO2 (cepat, dijalankan lebih dulu)
-#   switch_build.sh link      : gabungkan dengan librff_recomp.a menjadi rff.nro
+#   switch_build.sh link      : gabungkan dengan librff_recomp.a menjadi Rune-Frontier.nro
 # Lingkungan: MINE (repo ini), WC (WiiCompiled), MB (MesaBO2-Switch), MESA_SDK, OUT
 set -euo pipefail
 : "${MINE:?}" "${WC:?}" "${MB:?}" "${MESA_SDK:?}" "${OUT:?}"
@@ -57,10 +57,10 @@ link)
   done
   CHAIN="$MESA_SDK/lib/libvulkan.a $DEVKITPRO/portlibs/switch/lib/libexpat.a $MESA_SDK/lib/libzstd.a $DEVKITPRO/portlibs/switch/lib/libz.a $DEVKITPRO/libnx/lib/libnx.a"
   $GXX -specs=$DEVKITPRO/libnx/switch.specs $ARCH -pthread -Wl,-z,notext -Wl,-u,vkGetInstanceProcAddr $WRAP \
-    "$O"/*.o "$LIB" $CHAIN $CHAIN -lstdc++ -lm -o "$OUT/rff.elf"
-  "$DEVKITPRO/tools/bin/nacptool" --create "Rune Frontier (uji boot)" ifrittrifi 0.1 "$OUT/rff.nacp"
-  "$DEVKITPRO/tools/bin/elf2nro" "$OUT/rff.elf" "$OUT/rff.nro" --nacp="$OUT/rff.nacp"
-  "$NM" -n -C --defined-only "$OUT/rff.elf" | gzip > "$OUT/rff.map.gz"
-  ls -lh "$OUT/rff.nro"
+    "$O"/*.o "$LIB" $CHAIN $CHAIN -lstdc++ -lm -o "$OUT/Rune-Frontier.elf"
+  "$DEVKITPRO/tools/bin/nacptool" --create "Rune Factory Frontier" ifrittrifi 0.1 "$OUT/Rune-Frontier.nacp"
+  "$DEVKITPRO/tools/bin/elf2nro" "$OUT/Rune-Frontier.elf" "$OUT/Rune-Frontier.nro" --nacp="$OUT/Rune-Frontier.nacp"
+  "$NM" -n -C --defined-only "$OUT/Rune-Frontier.elf" | gzip > "$OUT/Rune-Frontier.map.gz"
+  ls -lh "$OUT/Rune-Frontier.nro"
   ;;
 esac

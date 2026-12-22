@@ -1,7 +1,7 @@
 # Job bersama untuk full-build.yml dan no-cache-build.yml (tidak dijalankan sendiri).
 #  incremental=false: semua dikompilasi dari nol, lalu objeknya disimpan ke cache.
 #  incremental=true : objek dipulihkan dari cache; hanya sumber yang berubah dikompilasi ulang.
-# Hasil: rff.nro (uji boot; grafis tahap 1, belum menggambar geometri), librff_recomp.a, report.txt
+# Hasil: Rune-Frontier.nro (uji boot; grafis tahap 1, belum menggambar geometri), librff_recomp.a, report.txt
 name: _build
 
 on:
@@ -105,7 +105,7 @@ jobs:
           path: ${{ runner.temp }}/objcache
           key: rff-obj-${{ steps.image.outputs.id }}-${{ github.run_id }}
 
-      - name: Link rff.nro
+      - name: Link Rune-Frontier.nro
         shell: bash
         run: |
           docker run --rm -e MINE=/src/mine -e WC=/src/wc -e MB=/src/mb -e MESA_SDK=/mesa-sdk -e OUT=/out \
@@ -132,10 +132,10 @@ jobs:
       - name: Unggah NRO
         uses: actions/upload-artifact@v4
         with:
-          name: rff-nro
+          name: Rune-Frontier-nro
           path: |
-            ${{ runner.temp }}/out/rff.nro
-            ${{ runner.temp }}/out/rff.map.gz
+            ${{ runner.temp }}/out/Rune-Frontier.nro
+            ${{ runner.temp }}/out/Rune-Frontier.map.gz
           if-no-files-found: error
           retention-days: 7
 
