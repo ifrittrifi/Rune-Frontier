@@ -46,8 +46,16 @@ static uint32_t dvd_read(uint32_t info, uint32_t dst, uint32_t len, uint32_t off
     for (const DiscFile &e : g_disc) {
         if (e.start != start) continue;
         static int n;
-        if (n++ < 2500) host_log("[dvd] baca %s offset=0x%X len=0x%X -> 0x%08X", e.path.c_str(), offset, len, dst);
-        FILE *f = std::fopen((g_gameDir + e.path).c_str(), "rb");
+        if (e.path.rfind("/Sound/stream/", 0) != 0 && n++ < 2500) host_log("[dvd] baca %s offset=0x%X len=0x%X -> 0x%08X", e.path.c_str(), offset, len, dst);
+        // file dibiarkan terbuka: membuka ulang di SD lambat, dan musik membaca potongan terus-menerus
+        static std::vector<std::pair<uint32_t, FILE *>> open;
+        FILE *f = nullptr;
+        for (auto &o : open)
+            if (o.first == start) f = o.second;
+        if (!f && (f = std::fopen((g_gameDir + e.path).c_str(), "rb"))) {
+            if (open.size() >= 8) { std::fclose(open.front().second); open.erase(open.begin()); }
+            open.push_back({start, f});
+        }
         if (!f) host_log("[dvd] file tidak ada: %s (diisi nol)", e.path.c_str());
         else std::fseek(f, offset, SEEK_SET);
         const uint64_t t0 = host_us();
@@ -59,7 +67,6 @@ static uint32_t dvd_read(uint32_t info, uint32_t dst, uint32_t len, uint32_t off
             for (uint32_t i = 0; i < want; i++) MemoryInline::Write8Slow(dst + done + i, buf[i]);
             done += want;
         }
-        if (f) std::fclose(f);
         g_perf[PERF_DISC] += host_us() - t0;
         return len;
     }

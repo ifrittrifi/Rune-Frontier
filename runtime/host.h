@@ -15,12 +15,13 @@ void guest_idle_tick(void);                               /* retrace saat penjad
 void guest_status(void);                                  /* tulis posisi terakhir ke log */
 
 /* pengukur waktu (mikrodetik, akumulasi): siapkan vertex/tekstur, rekam perintah GPU, baca disc, menunggu retrace */
-enum { PERF_DRAW, PERF_SHOW, PERF_DISC, PERF_WAIT, PERF_N };
+enum { PERF_DRAW, PERF_SHOW, PERF_DISC, PERF_WAIT, PERF_AUDIO, PERF_N };
 extern uint64_t g_perf[PERF_N];
 uint64_t host_us(void);
 
 /* keluaran suara: stereo 16-bit 32 kHz */
 void host_audio(const int16_t *lr, int frames);
+int host_audio_level(void);   /* sampel yang masih mengantre untuk diputar */
 
 /* keadaan gamepad sebagai tombol/stik Classic Controller (stik -1..1, atas positif) */
 typedef struct { uint32_t buttons; float lx, ly, rx, ry; } HostPad;

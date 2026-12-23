@@ -75,7 +75,11 @@ static void ax_voice(uint8_t *pb, int32_t *left, int32_t *right) {
 
 static bool ax_ready() { return MemoryInline::Read32Slow(0x80578640u - 28256) == 1; }   // AXInit selesai
 
+static uint32_t g_axFrames;
+
 static void ax_frame(CpuContext *c) {
+    const uint64_t t0 = host_us();
+    g_axFrames++;
     const uint32_t sda = 0x80578640u;
     ios_reply(c, 0x80244A04u, 0, 0);   // __AXOutNewFrame: callback game lalu sinkron VPB -> PB
     const uint32_t base = MemoryInline::Read32Slow(sda - 27992), count = MemoryInline::Read32Slow(sda - 27980);
@@ -90,4 +94,10 @@ static void ax_frame(CpuContext *c) {
     int16_t out[192];
     for (int i = 0; i < 96; i++) { out[i * 2] = ax_clamp(left[i]); out[i * 2 + 1] = ax_clamp(right[i]); }
     host_audio(out, 96);
+    g_perf[PERF_AUDIO] += host_us() - t0;
+}
+// frame AX = 3 ms; 5 detik lancar kira-kira 1667 frame
+static void ax_report() {
+    host_log("[suara] frame_ax=%u waktu_ax_ms=%llu cadangan=%d", g_axFrames,
+             (unsigned long long)(g_perf[PERF_AUDIO] / 1000), host_audio_level());
 }

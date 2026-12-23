@@ -40,10 +40,17 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
 static int16_t g_ring[SUARA_CINCIN][2];
 static u32 g_ringW, g_ringR;
 static Mutex g_ringLock;
+static volatile u32 g_underrun;
+extern "C" int host_audio_level(void) {
+    mutexLock(&g_ringLock);
+    const int n = (int)(g_ringW - g_ringR);
+    mutexUnlock(&g_ringLock);
+    return n;
+}
 extern "C" void host_audio(const int16_t *lr, int frames) {
     mutexLock(&g_ringLock);
     for (int i = 0; i < frames; i++) {
-        if (g_ringW - g_ringR >= 4800) g_ringR = g_ringW - 2400;   // tunda maksimal 150 ms
+        if (g_ringW - g_ringR >= 9600) g_ringR = g_ringW - 4800;   // tunda maksimal 300 ms
         g_ring[g_ringW % SUARA_CINCIN][0] = lr[i * 2];
         g_ring[g_ringW % SUARA_CINCIN][1] = lr[i * 2 + 1];
         g_ringW++;
@@ -60,6 +67,7 @@ static void audio_thread(void *) {
         audoutAppendAudioOutBuffer(&buf[i]);
     }
     u32 pos = 0;   // posisi pecahan (16.16) untuk 32 kHz -> 48 kHz
+    bool playing = false;   // sesudah kehabisan, tunggu cadangan 60 ms agar tidak putus-putus kecil
     for (;;) {
         AudioOutBuffer *done = NULL;
         u32 n = 0;
@@ -67,7 +75,9 @@ static void audio_thread(void *) {
         int16_t *out = (int16_t *)done->buffer;
         mutexLock(&g_ringLock);
         for (int i = 0; i < 1024; i++) {
-            const bool have = g_ringW - g_ringR >= 2;
+            if (!playing && g_ringW - g_ringR >= 1920) playing = true;
+            if (playing && g_ringW - g_ringR < 2) { playing = false; g_underrun++; }
+            const bool have = playing;
             for (int k = 0; k < 2; k++) {
                 const int a = have ? g_ring[g_ringR % SUARA_CINCIN][k] : 0, b = have ? g_ring[(g_ringR + 1) % SUARA_CINCIN][k] : 0;
                 out[i * 2 + k] = a + (((b - a) * (int)(pos >> 1)) >> 15);
@@ -166,7 +176,7 @@ int main(int, char **) {
         if (quit >= 60) break;
         if (++tick % 300 == 0 && tick <= 36000) {
             guest_status();
-            host_log("[layar] putaran=%llu frame_game_ditampilkan=%llu", (unsigned long long)tick, (unsigned long long)shown);
+            host_log("[layar] putaran=%llu frame_game_ditampilkan=%llu suara_putus=%u", (unsigned long long)tick, (unsigned long long)shown, (unsigned)g_underrun);
         }
         if (err) { svcSleepThread(16000000); continue; }
         MesaBo2Frame f;

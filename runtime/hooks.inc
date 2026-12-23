@@ -57,7 +57,8 @@ SKIP(801E5D2C, "cek_antrean_muat", (dvd_deliver(c), __real_func_801E5D2C(c)))
 // awal pekerjaan muat: callback disc ditahan sampai game selesai mencatatnya (lihat dvd.inc)
 extern "C" void __real_func_801E5F70(CpuContext *);
 SKIP(801E5F70, "mulai_muat", (g_dvdDefer++, __real_func_801E5F70(c), g_dvdDefer--))
-// sesudah NEW GAME, game berputar di 0x80138A94 menunggu pekerjaan muat tanpa memanggil apa pun yang
-// lain, jadi callback disc yang diantrekan harus diantar dari pemeriksaannya sendiri
-extern "C" void __real_func_801E5D18(CpuContext *);
-SKIP(801E5D18, "tunggu_muat", (dvd_deliver(c), __real_func_801E5D18(c)))
+// sesudah NEW GAME, game berputar di 0x80138A94 menunggu pekerjaan muat. Pemeriksaannya (801E5D18) sudah
+// menyatu di dalam kode pemanggil hasil terjemahan, jadi callback disc diantar di ujung fungsi yang
+// memulai pekerjaan itu (801E5B50): di titik ini pekerjaannya sudah tercatat
+extern "C" void __real_func_801E5B50(CpuContext *);
+SKIP(801E5B50, "kerjakan_muat", (__real_func_801E5B50(c), [](CpuContext *x) { while (dvd_deliver(x)) {} }(c)))

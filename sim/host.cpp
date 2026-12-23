@@ -32,6 +32,17 @@ extern "C" void host_guest_halt(void) { stack_dump("berhenti"); fflush(stdout); 
 extern "C" void host_audio(const int16_t *lr, int frames) {
     static FILE *f = getenv("SIM_SUARA") ? fopen(getenv("SIM_SUARA"), "wb") : nullptr;
     if (f) { fwrite(lr, 4, frames, f); fflush(f); }
+    if (!g_audioStart) g_audioStart = host_us();
+    g_audioIn += frames;
+}
+
+// pemutar tiruan: menghabiskan 32000 sampel per detik sejak sampel pertama
+static uint64_t g_audioIn, g_audioStart;
+extern "C" int host_audio_level(void) {
+    if (!g_audioStart) return 0;
+    const int64_t left = (int64_t)g_audioIn - (int64_t)((host_us() - g_audioStart) * 32 / 1000);
+    if (left < 0) { g_audioStart = host_us(); g_audioIn = 0; return 0; }
+    return (int)left;
 }
 
 static int now_s() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int)t.tv_sec; }
