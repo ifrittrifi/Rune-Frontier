@@ -8,6 +8,9 @@ on:
       seconds:
         description: lama simulasi (detik)
         default: "60"
+      tekan:
+        description: tombol otomatis detik:bit
+        required: false
       kunci:
         description: kunci data uji
         required: false
@@ -92,8 +95,26 @@ jobs:
         env:
           SECONDS_LIMIT: ${{ inputs.seconds }}
         run: |
+          export SIM_TEKAN="$(jq -r '.inputs.tekan // ""' "$GITHUB_EVENT_PATH")" SIM_FRAME="$RUNNER_TEMP/frame"
+          mkdir -p "$SIM_FRAME"
           "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" "$RUNNER_TEMP/disc/fst.bin" "$RUNNER_TEMP/disc/files" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
           head -c 150000 sim.log; echo; echo "----- akhir log"; tail -c 60000 sim.log
+
+      - name: Render tangkapan layar (lavapipe), hasil terenkripsi ke log
+        if: always()
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan-dev imagemagick > /dev/null
+          g++ -std=gnu++17 -O2 -w -Imine/runtime mine/sim/render.cpp mine/runtime/gpu.cpp -ldl -o "$RUNNER_TEMP/render"
+          cd "$RUNNER_TEMP/frame"
+          "$RUNNER_TEMP/render" *.bin
+          mkdir jpg
+          for f in *.ppm; do convert "$f" -resize 480x270 -quality 70 "jpg/${f%.bin.ppm}.jpg"; done
+          KUNCI=$(jq -r '.inputs.kunci // ""' "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$KUNCI"
+          echo "MULAI-LAYAR"
+          tar c -C jpg . | KUNCI="$KUNCI" openssl enc -aes-256-cbc -pbkdf2 -pass env:KUNCI | base64 -w 120
+          echo "SELESAI-LAYAR"
 
       - uses: actions/upload-artifact@v4
         if: always()
