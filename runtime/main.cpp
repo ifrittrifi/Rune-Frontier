@@ -56,8 +56,8 @@ int main(int, char **) {
     Thread t;
     int started = 0;
     gx_reset();
-    if (guest_load_dol("sdmc:/switch/Rune-Frontier/sys/main.dol") == 0) {
-        guest_load_fst("sdmc:/switch/Rune-Frontier/sys/fst.bin", "sdmc:/switch/Rune-Frontier/game");
+    if (guest_load_dol("sdmc:/switch/Rune-Frontier/game/sys/main.dol") == 0) {
+        guest_load_fst("sdmc:/switch/Rune-Frontier/game/sys/fst.bin", "sdmc:/switch/Rune-Frontier/game/files");
         Result rc = threadCreate(&t, guest_thread, NULL, NULL, 8 << 20, 0x2C, -2);
         if (R_SUCCEEDED(rc) && R_SUCCEEDED(threadStart(&t))) started = 1;
         else host_log("thread guest gagal: 0x%X", rc);
