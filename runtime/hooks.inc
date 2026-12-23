@@ -42,6 +42,7 @@ SKIP(80243144, "AXInit", (void)0)
 SKIP(8027A174, "WPADProbe", wpad_probe(c))
 SKIP(802BA63C, "KPADRead", kpad_read(c))
 // Video THP belum bisa diputar (di Switch pemutarnya macet di layar hitam), jadi dilewati:
-// "mulai" langsung berhasil tanpa membuka apa pun, dan status 0 berarti sudah selesai.
+// "mulai" langsung berhasil tanpa membuka apa pun, dan status 1 berarti video sudah selesai
+// (adegan video di 0x80060B98 baru keluar bila status == 1; status 0 membuatnya terus menunggu).
 SKIP(80209B60, "film_mulai_dilewati", c->gpr[3] = 1)
-SKIP(80209BBC, "film_status", c->gpr[3] = 0)
+SKIP(80209BBC, "film_status", c->gpr[3] = 1)
