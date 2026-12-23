@@ -35,7 +35,10 @@ Hasil: `Rune-Frontier.nro` (uji boot), `librff_recomp.a`, `report.txt`, `link.lo
        └── ...
    ```
 2. Buka hbmenu lewat title takeover (tahan R saat membuka game), bukan dari Album.
-3. Tunggu 1-2 menit, tekan + untuk keluar, lalu ambil `sdmc:/switch/Rune-Frontier/Rune-Frontier.log`.
+3. Tunggu 1-2 menit, tahan + dan - selama 1 detik untuk keluar, lalu ambil `sdmc:/switch/Rune-Frontier/Rune-Frontier.log`.
+
+Kontrol: gamepad Switch dibaca game sebagai Classic Controller (A, B, X, Y, L, R, ZL, ZR, +, -, D-pad, dua stik).
+Tombol HOME Wii tidak dipetakan. Gerakan dan pointer Wii Remote tidak ditiru.
 
 Warna layar: biru = guest berjalan, merah = guest berhenti, warna lain = sudah ada frame GX.
 

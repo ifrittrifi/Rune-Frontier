@@ -1,6 +1,6 @@
 // Sisi Switch: log ke SD, thread guest, dan tampilan status lewat MesaBO2.
 // Layar: biru = guest berjalan tanpa frame, merah = guest berhenti, selain itu gambar game.
-// Tekan + untuk keluar. Log: sdmc:/switch/Rune-Frontier/Rune-Frontier.log
+// Kontrol: gamepad Switch = Classic Controller. Tahan + dan - selama 1 detik untuk keluar. Log: sdmc:/switch/Rune-Frontier/Rune-Frontier.log
 #include "host.h"
 #include "gpu.h"
 #include <mesabo2/mesabo2.h>
@@ -33,6 +33,32 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
     guest_status();
     svcExitProcess();
 }
+}
+
+// gamepad dibaca thread utama, dipakai thread guest
+static HostPad g_padState;
+static Mutex g_padLock;
+extern "C" void host_pad_get(HostPad *out) {
+    mutexLock(&g_padLock);
+    *out = g_padState;
+    mutexUnlock(&g_padLock);
+}
+static void pad_publish(PadState *pad) {
+    // {tombol Switch, bit WPAD_CLASSIC}: posisi tombol sama dengan Classic Controller
+    static const struct { u64 sw; uint32_t wii; } MAP[] = {
+        {HidNpadButton_Up, 0x0001}, {HidNpadButton_Left, 0x0002}, {HidNpadButton_ZR, 0x0004}, {HidNpadButton_X, 0x0008},
+        {HidNpadButton_A, 0x0010}, {HidNpadButton_Y, 0x0020}, {HidNpadButton_B, 0x0040}, {HidNpadButton_ZL, 0x0080},
+        {HidNpadButton_R, 0x0200}, {HidNpadButton_Plus, 0x0400}, {HidNpadButton_Minus, 0x1000}, {HidNpadButton_L, 0x2000},
+        {HidNpadButton_Down, 0x4000}, {HidNpadButton_Right, 0x8000}};
+    const u64 held = padGetButtons(pad);
+    const HidAnalogStickState l = padGetStickPos(pad, 0), r = padGetStickPos(pad, 1);
+    HostPad p{};
+    for (const auto &m : MAP)
+        if (held & m.sw) p.buttons |= m.wii;
+    p.lx = l.x / 32767.0f; p.ly = l.y / 32767.0f; p.rx = r.x / 32767.0f; p.ry = r.y / 32767.0f;
+    mutexLock(&g_padLock);
+    g_padState = p;
+    mutexUnlock(&g_padLock);
 }
 
 // inti 1: tidak berebut dengan thread utama (inti 0) yang menampilkan layar
@@ -70,9 +96,13 @@ int main(int, char **) {
     if (!started) g_halted = 1;
 
     u64 tick = 0;
+    int quit = 0;
     while (appletMainLoop()) {
         padUpdate(&pad);
-        if (padGetButtonsDown(&pad) & HidNpadButton_Plus) break;
+        pad_publish(&pad);
+        const u64 combo = HidNpadButton_Plus | HidNpadButton_Minus;
+        quit = (padGetButtons(&pad) & combo) == combo ? quit + 1 : 0;
+        if (quit >= 60) break;
         if (++tick % 300 == 0 && tick <= 36000) {
             guest_status();
             host_log("[layar] putaran=%llu frame_game_ditampilkan=%llu", (unsigned long long)tick, (unsigned long long)shown);

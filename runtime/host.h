@@ -19,6 +19,10 @@ enum { PERF_DRAW, PERF_SHOW, PERF_DISC, PERF_WAIT, PERF_N };
 extern uint64_t g_perf[PERF_N];
 uint64_t host_us(void);
 
+/* keadaan gamepad sebagai tombol/stik Classic Controller (stik -1..1, atas positif) */
+typedef struct { uint32_t buttons; float lx, ly, rx, ry; } HostPad;
+void host_pad_get(HostPad *out);
+
 extern int g_dump_draws;      /* >0: catat rincian sekian perintah gambar berikutnya */
 
 void gx_write(const uint8_t *data, uint32_t len);         /* byte FIFO, urutan big-endian */

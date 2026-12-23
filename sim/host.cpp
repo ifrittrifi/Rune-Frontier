@@ -25,6 +25,7 @@ static void stack_dump(const char *why) {
 
 extern "C" void host_guest_halt(void) { stack_dump("berhenti"); fflush(stdout); _exit(0); }
 
+extern "C" void host_pad_get(HostPad *out) { *out = HostPad{}; }
 static volatile sig_atomic_t g_done;
 extern pthread_t g_fiberRunning;
 static void on_crash(int sig) {
