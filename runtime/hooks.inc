@@ -57,3 +57,6 @@ SKIP(801E5D2C, "cek_antrean_muat", (dvd_deliver(c), __real_func_801E5D2C(c)))
 // awal pekerjaan muat: callback disc ditahan sampai game selesai mencatatnya (lihat dvd.inc)
 extern "C" void __real_func_801E5F70(CpuContext *);
 SKIP(801E5F70, "mulai_muat", (g_dvdDefer++, __real_func_801E5F70(c), g_dvdDefer--))
+// belum ada suara (AXInit dilewati), jadi daftar voice kosong: alokasi voice mengambil "voice" dari
+// daftar kosong lalu menimpa ingatan acak. Jawab saja tidak ada voice yang tersedia.
+SKIP(8030E018, "alokasi_voice_tanpa_suara", c->gpr[3] = 0)
