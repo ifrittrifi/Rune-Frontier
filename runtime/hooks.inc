@@ -38,4 +38,3 @@ SKIP(8028CD14, "WUD_tunggu_bluetooth", c->gpr[3] = 0)
 SKIP(80242F80, "__AI_SRC_INIT", (void)0)
 // DSP belum ada: AXInit menunggu kotak surat DSP selamanya (suara menyusul)
 SKIP(80243144, "AXInit", (void)0)
-// __wrap_func_80227F20 (OSSetCurrentContext) ada di vi.inc

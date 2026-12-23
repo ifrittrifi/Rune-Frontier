@@ -11,6 +11,7 @@ const uint8_t *guest_ptr(uint32_t addr, uint32_t len);   /* NULL bila di luar RA
 int guest_load_dol(const char *path);
 int guest_load_fst(const char *fstPath, const char *gameDir);   /* sesudah load_dol */
 void guest_run(void);
+void guest_idle_tick(void);                               /* retrace saat penjadwal menganggur */
 void guest_status(void);                                  /* tulis posisi terakhir ke log */
 
 void gx_write(const uint8_t *data, uint32_t len);         /* byte FIFO, urutan big-endian */

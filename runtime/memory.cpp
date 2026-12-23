@@ -14,7 +14,7 @@ uint8_t mem1[0x01800000] __attribute__((aligned(64)));
 uint8_t mem2[0x04000000] __attribute__((aligned(64)));
 uint8_t lcache[0x4000] __attribute__((aligned(64)));
 uint64_t mmio_reads, mmio_writes, bad;
-uint32_t last_mmio;
+uint32_t last_mmio, idle_reads;
 
 uint8_t *ptr(uint32_t a, uint32_t len) {
     if (a >= 0xE0000000u) return (a - 0xE0000000u) + uint64_t(len) <= sizeof lcache ? lcache + (a - 0xE0000000u) : nullptr;
@@ -34,7 +34,16 @@ template <class T> T swap(T v) {
     else return v;
 }
 template <class T> T rd(uint32_t a) {
-    if (uint8_t *p = ptr(a, sizeof(T))) { T v; std::memcpy(&v, p, sizeof(T)); return swap(v); }
+    if (uint8_t *p = ptr(a, sizeof(T))) {
+        T v;
+        std::memcpy(&v, p, sizeof(T));
+        // loop idle penjadwal: RunQueueBits (0x80571510) dibaca terus dan tetap nol
+        if (sizeof(T) == 4 && a == 0x80571510u && !v) {
+            if (++idle_reads > 64) { idle_reads = 0; guest_idle_tick(); std::memcpy(&v, p, sizeof(T)); }
+        } else
+            idle_reads = 0;
+        return swap(v);
+    }
     if (MemoryInline::IsMmioAddress(a)) {
         last_mmio = a;
         if (mmio_reads++ < 200) host_log("[mmio] baca 0x%08X", a);
