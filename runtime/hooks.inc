@@ -12,3 +12,5 @@ TRACE(80251768, "GXCopyDisp")
 // belum ada interupsi video/GPU: kedua fungsi ini dilewati agar tidak menunggu selamanya
 SKIP(8023E1C8, "VIWaitForRetrace", g_retrace++)
 SKIP(80250534, "GXDrawDone", (void)0)
+// DSP belum ada: inisialisasi chip suara menunggu register yang tidak pernah berubah
+SKIP(80227464, "__OSInitAudioSystem", (void)0)
