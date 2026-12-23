@@ -8,6 +8,9 @@ on:
       seconds:
         description: lama simulasi (detik)
         default: "60"
+      kunci:
+        description: kunci data uji
+        required: false
 
 permissions:
   contents: read
@@ -75,12 +78,22 @@ jobs:
       - name: Bangun simulasi
         run: MINE="$GITHUB_WORKSPACE/mine" WC="$GITHUB_WORKSPACE/wc" OUT="$RUNNER_TEMP/out" bash mine/tools/sim_build.sh
 
+      - name: Buka data uji (terenkripsi)
+        run: |
+          set -euo pipefail
+          KUNCI=$(jq -r '.inputs.kunci // ""' "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$KUNCI"
+          mkdir -p "$RUNNER_TEMP/seg" "$RUNNER_TEMP/disc/files"
+          KUNCI="$KUNCI" openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KUNCI -in mine/sim/uji.enc | tar xz -C "$RUNNER_TEMP/seg"
+          python3 mine/tools/susun_disc.py "$RUNNER_TEMP/seg" "$RUNNER_TEMP/disc/files"
+          cp "$RUNNER_TEMP/seg/fst.bin" "$RUNNER_TEMP/disc/fst.bin"
+
       - name: Jalankan simulasi
         env:
           SECONDS_LIMIT: ${{ inputs.seconds }}
         run: |
-          "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" mine/sim/disc/fst.bin mine/sim/disc/files > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
-          head -c 200000 sim.log
+          "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" "$RUNNER_TEMP/disc/fst.bin" "$RUNNER_TEMP/disc/files" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
+          head -c 150000 sim.log; echo; echo "----- akhir log"; tail -c 60000 sim.log
 
       - uses: actions/upload-artifact@v4
         if: always()
