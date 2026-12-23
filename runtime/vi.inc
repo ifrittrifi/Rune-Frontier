@@ -31,6 +31,12 @@ extern "C" void guest_idle_tick(void) {
     const uint32_t count = MemoryInline::Read32Slow(sda - 28404) + 1;
     MemoryInline::Write32Slow(sda - 28404, count);
     g_retrace++;
+    // catat tiap pergantian adegan
+    static uint32_t scene = 0xFFFFFFFFu;
+    if (guest_ptr(0x805706E0u, 4) && MemoryInline::Read32Slow(0x805706E0u) != scene) {
+        scene = MemoryInline::Read32Slow(0x805706E0u);
+        host_log("[adegan] pindah ke nomor %u pada retrace %llu", scene, (unsigned long long)g_retrace);
+    }
     // tiap 5 detik (maksimal 2 menit): di mana tiap thread menunggu, dan apa yang digambar
     if (g_retrace % 300 == 0 && g_retrace <= 7200) {
         thread_report(c->gpr[1]);

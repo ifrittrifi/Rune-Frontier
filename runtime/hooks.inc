@@ -41,3 +41,7 @@ SKIP(80243144, "AXInit", (void)0)
 // Kontrol gamepad (pad.inc): Classic Controller selalu terpasang di Wii Remote 1
 SKIP(8027A174, "WPADProbe", wpad_probe(c))
 SKIP(802BA63C, "KPADRead", kpad_read(c))
+// Video THP belum bisa diputar (di Switch pemutarnya macet di layar hitam), jadi dilewati:
+// "mulai" langsung berhasil tanpa membuka apa pun, dan status 0 berarti sudah selesai.
+SKIP(80209B60, "film_mulai_dilewati", c->gpr[3] = 1)
+SKIP(80209BBC, "film_status", c->gpr[3] = 0)
