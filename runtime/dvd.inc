@@ -66,9 +66,28 @@ static uint32_t dvd_read(uint32_t info, uint32_t dst, uint32_t len, uint32_t off
     host_log("[dvd] tidak ada file dengan awal 0x%08X", start);
     return 0xFFFFFFFFu;
 }
+// Di Wii, callback pembacaan baru datang lewat interupsi setelah pemanggilnya selesai mencatat
+// pekerjaan. Bila dipanggil seketika, pengelola muat game mencatat pekerjaan SESUDAH ia selesai lalu
+// menunggunya selamanya. Jadi callback diantrekan dan diantar saat game menunggu (idle, cek muat).
+namespace {
+struct DvdDone { uint32_t cb, result, info; };
+std::deque<DvdDone> g_dvdDone;
+}
+static bool dvd_deliver(CpuContext *c) {
+    static bool delivering;   // callback tidak saling menyela, seperti interupsi
+    if (delivering || g_dvdDone.empty()) return false;
+    delivering = true;
+    const DvdDone d = g_dvdDone.front();
+    g_dvdDone.pop_front();
+    MemoryInline::Write32Slow(d.info + 0x0C, 0);    // state = selesai
+    ios_reply(c, d.cb, d.result, d.info);
+    delivering = false;
+    return true;
+}
 static void dvd_read_async(CpuContext *c) {
     const uint32_t info = c->gpr[3], cb = c->gpr[7];
     const uint32_t result = dvd_read(info, c->gpr[4], c->gpr[5], c->gpr[6]);
-    ios_reply(c, cb, result, info);
+    MemoryInline::Write32Slow(info + 0x0C, 1);      // state = sibuk sampai callback diantar
+    g_dvdDone.push_back({cb, result, info});
     c->gpr[3] = 1;
 }

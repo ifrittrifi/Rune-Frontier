@@ -22,9 +22,13 @@ extern "C" void guest_idle_tick(void) {
     if (busy) return;
     busy = true;
     CpuContext *c = &g_cpu;
+    static uint64_t next;
+    // antar callback disc dulu; bila jadwal retrace belum tiba, tidak perlu menunggu
+    int delivered = 0;
+    while (delivered < 8 && dvd_deliver(c)) delivered++;
+    if (delivered && host_us() < next) { busy = false; return; }
     const uint32_t sda = 0x80578640u;
     // tunggu sampai jadwal retrace berikutnya (60 Hz), bukan selalu 16 ms penuh
-    static uint64_t next;
     const uint64_t now = host_us();
     if (next > now) { usleep(next - now); g_perf[PERF_WAIT] += next - now; next += 16667; }
     else next = now + 16667;

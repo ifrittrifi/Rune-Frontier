@@ -49,3 +49,8 @@ SKIP(80209BBC, "film_status", c->gpr[3] = 1)
 // Pemutar video layar penuh (opening_a.thp dan lainnya). Di Switch game berhenti total setelah video
 // pembuka dilewati dengan tombol, jadi seluruh pemutarannya ditiadakan; pembungkusnya tetap berjalan.
 SKIP(800F23FC, "video_layar_penuh_dilewati", (void)0)
+// game menunggu pemuatan selesai dengan berputar di tempat: antar callback disc dari sana
+extern "C" void __real_func_80037910(CpuContext *);
+SKIP(80037910, "DVDGetDriveStatus", (dvd_deliver(c), __real_func_80037910(c)))
+extern "C" void __real_func_801E5D2C(CpuContext *);
+SKIP(801E5D2C, "cek_antrean_muat", (dvd_deliver(c), __real_func_801E5D2C(c)))
