@@ -57,7 +57,16 @@ extern "C" void GX_HLE_FIFO_WriteFloat(float f) { uint32_t v; __builtin_memcpy(&
 extern "C" void GX_HLE_FIFO_WriteCommand(uint8_t c, uint32_t a, uint32_t b) { GX_HLE_FIFO_Write8(c); GX_HLE_FIFO_Write32(a); GX_HLE_FIFO_Write32(b); }
 extern "C" void GX_HLE_FIFO_WriteBurst(const uint8_t *d, uint32_t n) { gx_write(d, n); }
 
+static void thread_chain(const char *who, uint32_t context, uint32_t sp);   // threads.inc
+
 extern "C" void guest_status(void) {
+    // retrace hanya maju bila game menganggur: kalau diam, catat di mana kode game berputar
+    static uint64_t lastRetrace;
+    if (g_retrace && g_retrace == lastRetrace) {
+        host_log("[macet] retrace tidak maju; lr=0x%08X ctr=0x%08X", g_cpu.lr, g_cpu.ctr);
+        thread_chain("macet", 0, g_cpu.gpr[1]);
+    }
+    lastRetrace = g_retrace;
     GxStats s; gx_get_stats(&s);
     host_log("[status] fungsi SDK terakhir=%s panggilan_tak_langsung=0x%08X hook=%llu retrace=%llu", g_last, g_lastIndirect,
              (unsigned long long)g_hooks, (unsigned long long)g_retrace);

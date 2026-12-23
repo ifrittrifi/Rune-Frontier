@@ -46,3 +46,6 @@ SKIP(802BA63C, "KPADRead", kpad_read(c))
 // (adegan video di 0x80060B98 baru keluar bila status == 1; status 0 membuatnya terus menunggu).
 SKIP(80209B60, "film_mulai_dilewati", c->gpr[3] = 1)
 SKIP(80209BBC, "film_status", c->gpr[3] = 1)
+// Pemutar video layar penuh (opening_a.thp dan lainnya). Di Switch game berhenti total setelah video
+// pembuka dilewati dengan tombol, jadi seluruh pemutarannya ditiadakan; pembungkusnya tetap berjalan.
+SKIP(800F23FC, "video_layar_penuh_dilewati", (void)0)

@@ -40,7 +40,7 @@ Hasil: `Rune-Frontier.nro` (uji boot), `librff_recomp.a`, `report.txt`, `link.lo
 Kontrol: gamepad Switch dibaca game sebagai Classic Controller (A, B, X, Y, L, R, ZL, ZR, +, -, D-pad, dua stik).
 Tombol HOME Wii tidak dipetakan. Gerakan dan pointer Wii Remote tidak ditiru.
 
-Video (.thp) sementara dilewati karena pemutarnya belum jalan.
+Semua video (.thp) sementara dilewati karena pemutarnya belum jalan.
 
 Warna layar: biru = guest berjalan, merah = guest berhenti, warna lain = sudah ada frame GX.
 
