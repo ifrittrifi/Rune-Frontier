@@ -4,7 +4,9 @@ TRACE(8022C320, "__OSInterruptInit")
 TRACE(8022ED50, "__OSThreadInit")
 TRACE(8022F550, "OSCreateThread")
 TRACE(8022FFE4, "OSSleepThread")
-TRACE(802348DC, "DVDOpen")
+// catat nama file yang diminta game, lalu jalankan fungsi aslinya
+extern "C" void __real_func_802348DC(CpuContext *);
+SKIP(802348DC, "DVDOpen", (host_log("[dvd] open \"%s\"", guest_str(c->gpr[3]).c_str()), __real_func_802348DC(c)))
 TRACE(80234DB8, "DVDReadAsyncPrio")
 TRACE(80234EA0, "DVDReadPrio")
 TRACE(8024DAA8, "GXInit")
@@ -28,3 +30,5 @@ SKIP(8026FA88, "IOS_WriteAsync", (ios_log("write_async", c->gpr[3], c->gpr[5]), 
 SKIP(8026FC90, "IOS_SeekAsync", (ios_log("seek_async", c->gpr[3], c->gpr[4]), ios_done(c, c->gpr[6], 0, c->gpr[7])))
 // Wii Remote belum ada: inisialisasi Bluetooth ini menunggu perangkat yang tidak pernah siap
 SKIP(8028CD14, "WUD_tunggu_bluetooth", c->gpr[3] = 0)
+// penghitung sampel audio (AI) tidak berjalan: kalibrasinya dilewati
+SKIP(80242F80, "__AI_SRC_INIT", (void)0)
