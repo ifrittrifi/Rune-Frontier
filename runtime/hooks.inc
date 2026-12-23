@@ -26,3 +26,5 @@ SKIP(80270114, "IOS_IoctlvAsync", ios_ioctlv_async(c))
 SKIP(8026F880, "IOS_ReadAsync", (ios_log("read_async", c->gpr[3], c->gpr[5]), ios_done(c, c->gpr[6], 0, c->gpr[7])))
 SKIP(8026FA88, "IOS_WriteAsync", (ios_log("write_async", c->gpr[3], c->gpr[5]), ios_done(c, c->gpr[6], c->gpr[5], c->gpr[7])))
 SKIP(8026FC90, "IOS_SeekAsync", (ios_log("seek_async", c->gpr[3], c->gpr[4]), ios_done(c, c->gpr[6], 0, c->gpr[7])))
+// Wii Remote belum ada: inisialisasi Bluetooth ini menunggu perangkat yang tidak pernah siap
+SKIP(8028CD14, "WUD_tunggu_bluetooth", c->gpr[3] = 0)
