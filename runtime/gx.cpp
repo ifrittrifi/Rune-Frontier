@@ -1,7 +1,9 @@
-// Grafis: mengurai aliran perintah GX (FIFO) milik game lalu menggambar segitiganya di CPU (gx_draw.inc).
-// Tahap 2: posisi + matriks, warna vertex/material, satu tekstur dikali warna, z, alpha blend.
-// Belum: TEV bertingkat, pencahayaan, kabut, tekstur hasil salinan EFB, clipping penuh.
+// Grafis: mengurai aliran perintah GX (FIFO) milik game, mentransformasi vertex di CPU (gx_draw.inc),
+// lalu menyerahkan daftar segitiga per frame ke GPU (gpu.cpp).
+// Belum: TEV bertingkat, alpha test, scissor, pencahayaan, kabut, tekstur hasil salinan EFB.
 #include "host.h"
+#include "gx_frame.h"
+#include <map>
 #include <algorithm>
 #include <chrono>
 #include <math.h>
@@ -138,10 +140,10 @@ extern "C" void gx_write(const uint8_t *data, uint32_t len) {
     if (buf.size() > (4u << 20)) { st.errors++; buf.clear(); }   // aliran tidak sinkron
 }
 extern "C" void gx_get_stats(GxStats *out) { *out = st; }
-extern "C" int gx_get_frame(uint32_t *out, int *w, int *h, uint64_t *seen) {
+bool gx_take_frame(GxFrame &out) {
     pthread_mutex_lock(&front_lock);
-    const int fresh = front_no != *seen;
-    if (fresh) { *seen = front_no; *w = front_w; *h = front_h; memcpy(out, front, sizeof front); }
+    const bool fresh = g_has_ready;
+    if (fresh) { out = std::move(g_ready); g_ready = GxFrame{}; g_has_ready = false; }
     pthread_mutex_unlock(&front_lock);
     return fresh;
 }

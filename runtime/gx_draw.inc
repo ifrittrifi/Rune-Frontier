@@ -1,10 +1,8 @@
-// Penggambar: vertex GX -> ruang layar -> rasterisasi ke EFB di memori. Disertakan dari gx.cpp.
+// Sisi CPU: vertex GX -> transformasi -> daftar segitiga per frame untuk GPU. Disertakan dari gx.cpp.
 uint32_t xf[0x1060], bpreg[256], bp_mask = 0xFFFFFF, matidx, arr_base[16], arr_stride[16];
 uint16_t tlut[1024 * 16];
-uint32_t efb[GX_WIDTH * GX_HEIGHT], front[GX_WIDTH * GX_HEIGHT];
-float zbuf[GX_WIDTH * GX_HEIGHT];
-int front_w = 640, front_h = 480;
-uint64_t front_no;
+GxFrame g_build, g_ready;      // sedang disusun (thread guest) / siap diambil thread tampilan
+bool g_has_ready;
 pthread_mutex_t front_lock = PTHREAD_MUTEX_INITIALIZER;
 
 float xff(uint32_t a) { float f; memcpy(&f, &xf[a], 4); return f; }
@@ -35,8 +33,7 @@ uint32_t c5a3(uint32_t v) {
     if (v & 0x8000) return rgba(((v >> 10) & 31) * 255 / 31, ((v >> 5) & 31) * 255 / 31, (v & 31) * 255 / 31, 255);
     return rgba(((v >> 8) & 15) * 17, ((v >> 4) & 15) * 17, (v & 15) * 17, ((v >> 12) & 7) * 255 / 7);
 }
-struct Texture { uint32_t addr, key; int w, h; std::vector<uint32_t> px; };
-std::vector<Texture> textures;   // dikosongkan tiap frame
+struct Texture { uint32_t addr; int w, h; std::vector<uint32_t> px; };
 
 bool decode(Texture &t, uint32_t fmt, uint32_t tlutreg) {
     int bw = 4, bh = 4, bpp = 16;
@@ -90,21 +87,44 @@ bool decode(Texture &t, uint32_t fmt, uint32_t tlutreg) {
         }
     return true;
 }
-const Texture *texture(uint32_t map) {
+// Cache tekstur: di-decode ulang (dan diunggah ulang ke GPU) hanya bila isi sumbernya berubah.
+struct Cached { uint64_t hash = 0; uint32_t checked = 0; std::shared_ptr<const GxTexture> tex; };
+std::map<uint64_t, Cached> textures;
+uint32_t frame_no = 1;
+uint64_t next_id = 1;
+
+uint64_t hash_bytes(uint64_t h, const uint8_t *p, size_t n) {
+    for (; n >= 8; p += 8, n -= 8) { uint64_t v; memcpy(&v, p, 8); h = (h ^ v) * 0x100000001B3ull; h ^= h >> 29; }
+    for (; n; p++, n--) h = (h ^ *p) * 0x100000001B3ull;
+    return h;
+}
+std::shared_ptr<const GxTexture> texture(uint32_t map) {
     const uint32_t hi = map & 3, bank = map & 4 ? 0x20 : 0;
     const uint32_t info = bpreg[0x88 + bank + hi], addr = (bpreg[0x94 + bank + hi] & 0xFFFFFF) << 5;
-    const uint32_t fmt = (info >> 20) & 15, key = (info & 0xFFFFFF) ^ (bpreg[0x98 + bank + hi] << 8);
-    for (const Texture &t : textures)
-        if (t.addr == addr && t.key == key) return t.px.empty() ? nullptr : &t;
-    Texture t{addr, key, int(info & 0x3FF) + 1, int((info >> 10) & 0x3FF) + 1, {}};
-    if (!decode(t, fmt, bpreg[0x98 + bank + hi])) t.px.clear();
-    if (textures.size() >= 256) textures.clear();
-    textures.push_back(std::move(t));
-    return textures.back().px.empty() ? nullptr : &textures.back();
+    const uint32_t fmt = (info >> 20) & 15, tl = bpreg[0x98 + bank + hi];
+    const bool indexed = fmt == 8 || fmt == 9 || fmt == 10;
+    const uint64_t key = (uint64_t(addr) << 32) ^ (info & 0xFFFFFF) ^ (indexed ? uint64_t(tl & 0xFFFFF) << 24 : 0);
+    Cached &c = textures[key];
+    if (c.checked == frame_no) return c.tex;
+    c.checked = frame_no;
+    Texture t{addr, int(info & 0x3FF) + 1, int((info >> 10) & 0x3FF) + 1, {}};
+    const uint32_t bits = (fmt == 0 || fmt == 8 || fmt == 14) ? 4 : (fmt == 1 || fmt == 2 || fmt == 9) ? 8 : fmt == 6 ? 32 : 16;
+    const uint32_t bytes = uint32_t((t.w + 7) / 8 * 8) * uint32_t((t.h + 7) / 8 * 8) * bits / 8;
+    const uint8_t *src = phys(addr, bytes);
+    uint64_t h = src ? hash_bytes(0xCBF29CE484222325ull, src, bytes) : 0;
+    if (indexed) {
+        const uint32_t at = (tl & 0x3FF) * 16, n = fmt == 8 ? 16 : fmt == 9 ? 256 : 16384;
+        h = hash_bytes(h, reinterpret_cast<const uint8_t *>(tlut + at % (1024 * 16)), 2 * std::min<uint32_t>(n, 1024 * 16 - at % (1024 * 16)));
+    }
+    if (c.tex && h == c.hash) return c.tex;
+    c.hash = h;
+    c.tex.reset();
+    if (decode(t, fmt, tl)) c.tex = std::make_shared<const GxTexture>(GxTexture{next_id++, t.w, t.h, std::move(t.px)});
+    return c.tex;
 }
 
 // ---------------- vertex ----------------
-struct Vtx { float x, y, z, iw, u, v, c[4]; bool ok; };
+struct Vtx { GxVertex g; bool ok; };
 
 float component(const uint8_t *p, uint32_t fmt, uint32_t frac) {
     const float s = 1.0f / float(1u << frac);
@@ -177,123 +197,76 @@ Vtx vertex(const uint8_t *p, uint32_t f, uint32_t texwant) {
     Vtx v{};
     v.ok = w > 1e-5f;
     if (!v.ok) return v;
-    v.iw = 1.0f / w;
-    v.x = cx * v.iw * xff(0x101A) + xff(0x101D) - 342.0f;
-    v.y = cy * v.iw * xff(0x101B) + xff(0x101E) - 342.0f;
-    v.z = cz * v.iw + 1.0f;
-    v.u = uv[0]; v.v = uv[1];
-    for (int i = 0; i < 4; i++) v.c[i] = float((col >> (8 * i)) & 255);
+    // koordinat layar EFB, lalu kembali ke clip space agar GPU menginterpolasi dengan perspektif
+    const float iw = 1.0f / w;
+    const float sx = cx * iw * xff(0x101A) + xff(0x101D) - 342.0f;
+    const float sy = cy * iw * xff(0x101B) + xff(0x101E) - 342.0f;
+    const float z = cz * iw + 1.0f;
+    v.g.pos[0] = (sx / (GX_WIDTH / 2) - 1.0f) * w;
+    v.g.pos[1] = (sy / (GX_HEIGHT / 2) - 1.0f) * w;
+    v.g.pos[2] = z * w;
+    v.g.pos[3] = w;
+    v.g.uv[0] = uv[0]; v.g.uv[1] = uv[1];
+    v.g.color = col;
     return v;
 }
 
-// ---------------- rasterisasi ----------------
-float factor(uint32_t f, const float *src, const float *dst, int i) {
-    switch (f) {
-    case 0: return 0;
-    case 1: return 1;
-    case 2: return (src[i]) / 255.f;       // dipakai untuk dst: warna sumber
-    case 3: return 1 - src[i] / 255.f;
-    case 4: return src[3] / 255.f;
-    case 5: return 1 - src[3] / 255.f;
-    case 6: return dst[3] / 255.f;
-    default: return 1 - dst[3] / 255.f;
-    }
-}
-int wrap(float t, int size, uint32_t mode) {
-    int i = int(floorf(t * size));
-    if (mode == 1) { i %= size; return i < 0 ? i + size : i; }
-    if (mode == 2) { i %= 2 * size; if (i < 0) i += 2 * size; return i < size ? i : 2 * size - 1 - i; }
-    return i < 0 ? 0 : i >= size ? size - 1 : i;
-}
-void triangle(const Vtx &a, const Vtx &b, const Vtx &c, const Texture *tex, uint32_t wraps) {
-    if (!a.ok || !b.ok || !c.ok) return;
-    const float area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-    if (!(fabsf(area) > 1e-6f) || !isfinite(area)) return;
-    const float lx = fminf(a.x, fminf(b.x, c.x)), hx = fmaxf(a.x, fmaxf(b.x, c.x));
-    const float ly = fminf(a.y, fminf(b.y, c.y)), hy = fmaxf(a.y, fmaxf(b.y, c.y));
-    if (hx < 0 || hy < 0 || lx >= GX_WIDTH || ly >= GX_HEIGHT) return;
-    const int x0 = int(fmaxf(lx, 0)), x1 = int(fminf(hx + 1, GX_WIDTH)), y0 = int(fmaxf(ly, 0)), y1 = int(fminf(hy + 1, GX_HEIGHT));
-    const uint32_t zm = bpreg[0x40], bm = bpreg[0x41];
-    const bool ztest = zm & 1, zwrite = zm & 16, blend = bm & 1;
-    const uint32_t zfunc = (zm >> 1) & 7, dstf = (bm >> 5) & 7, srcf = (bm >> 8) & 7;
-    const float ia = 1.0f / area;
-    for (int y = y0; y < y1; y++) {
-        for (int x = x0; x < x1; x++) {
-            const float px = x + 0.5f, py = y + 0.5f;
-            const float w0 = ((b.x - px) * (c.y - py) - (b.y - py) * (c.x - px)) * ia;
-            const float w1 = ((c.x - px) * (a.y - py) - (c.y - py) * (a.x - px)) * ia;
-            const float w2 = 1.0f - w0 - w1;
-            if (w0 < 0 || w1 < 0 || w2 < 0) continue;
-            const int at = y * GX_WIDTH + x;
-            const float z = w0 * a.z + w1 * b.z + w2 * c.z;
-            if (ztest) {
-                const float old = zbuf[at];
-                const bool pass = zfunc == 1 ? z < old : zfunc == 2 ? z == old : zfunc == 3 ? z <= old : zfunc == 4 ? z > old
-                                : zfunc == 5 ? z != old : zfunc == 6 ? z >= old : zfunc == 7;
-                if (!pass) continue;
-            }
-            const float q0 = w0 * a.iw, q1 = w1 * b.iw, q2 = w2 * c.iw, iq = 1.0f / (q0 + q1 + q2);
-            float src[4];
-            for (int i = 0; i < 4; i++) src[i] = (q0 * a.c[i] + q1 * b.c[i] + q2 * c.c[i]) * iq;
-            if (tex) {
-                const int tx = wrap((q0 * a.u + q1 * b.u + q2 * c.u) * iq, tex->w, wraps & 3);
-                const int ty = wrap((q0 * a.v + q1 * b.v + q2 * c.v) * iq, tex->h, (wraps >> 2) & 3);
-                const uint32_t t = tex->px[size_t(ty) * tex->w + tx];
-                for (int i = 0; i < 4; i++) src[i] *= ((t >> (8 * i)) & 255) / 255.0f;
-            }
-            if (blend) {
-                if (src[3] < 1.0f && srcf == 4 && dstf == 5) continue;
-                float dst[4];
-                for (int i = 0; i < 4; i++) dst[i] = float((efb[at] >> (8 * i)) & 255);
-                float out[4];
-                for (int i = 0; i < 4; i++) {
-                    const float fs = srcf == 2 ? dst[i] / 255.f : srcf == 3 ? 1 - dst[i] / 255.f : factor(srcf, src, dst, i);
-                    out[i] = fminf(src[i] * fs + dst[i] * factor(dstf, src, dst, i), 255.f);
-                }
-                efb[at] = rgba(uint32_t(out[0]), uint32_t(out[1]), uint32_t(out[2]), uint32_t(out[3]));
-            } else
-                efb[at] = rgba(uint32_t(src[0]), uint32_t(src[1]), uint32_t(src[2]), uint32_t(src[3]));
-            if (ztest && zwrite) zbuf[at] = z;
-        }
-    }
-}
-
+// ---------------- penyusunan daftar gambar ----------------
 void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const uint32_t kind = op & 0xF8;
     if (kind >= 0xA8 || count < 3 || !size) return;   // garis/titik belum digambar
     const bool textured = (bpreg[0x00] & 15) && (bpreg[0x28] & 0x40);
     const uint32_t map = bpreg[0x28] & 7, coord = (bpreg[0x28] >> 3) & 7;
-    const Texture *tex = textured ? texture(map) : nullptr;
-    const uint32_t wraps = bpreg[0x80 + (map & 3) + (map & 4 ? 0x20 : 0)];
+    std::shared_ptr<const GxTexture> tex = textured ? texture(map) : nullptr;
+    const uint32_t tm = bpreg[0x80 + (map & 3) + (map & 4 ? 0x20 : 0)];
+    const uint32_t sampler = tex ? (tm & 15) | (tm & 16) : 0;
+    const uint32_t zm = bpreg[0x40], bm = bpreg[0x41];
+    const uint32_t state = (bm & 1) | (((bm >> 8) & 7) << 1) | (((bm >> 5) & 7) << 4) | (((bm >> 11) & 1) << 7) |
+                           ((zm & 1) << 8) | (((zm >> 4) & 1) << 9) | (((zm >> 1) & 7) << 10);
     static std::vector<Vtx> v;
     v.clear();
     for (uint32_t i = 0; i < count; i++) v.push_back(vertex(data + size_t(i) * size, op & 7, coord));
-    auto tri = [&](uint32_t a, uint32_t b, uint32_t c) { triangle(v[a], v[b], v[c], tex, wraps); };
+    auto &out = g_build.vertices;
+    const uint32_t first = uint32_t(out.size());
+    auto tri = [&](uint32_t a, uint32_t b, uint32_t c) {
+        if (v[a].ok && v[b].ok && v[c].ok) { out.push_back(v[a].g); out.push_back(v[b].g); out.push_back(v[c].g); }
+    };
     if (kind == 0x80) for (uint32_t i = 0; i + 3 < count; i += 4) { tri(i, i + 1, i + 2); tri(i, i + 2, i + 3); }
     else if (kind == 0x90) for (uint32_t i = 0; i + 2 < count; i += 3) tri(i, i + 1, i + 2);
     else if (kind == 0x98) for (uint32_t i = 0; i + 2 < count; i++) tri(i, i + 1, i + 2);
     else if (kind == 0xA0) for (uint32_t i = 1; i + 1 < count; i++) tri(0, i, i + 1);
+    const uint32_t n = uint32_t(out.size()) - first;
+    if (!n || out.size() > 600000) { out.resize(first); return; }
+    auto &b = g_build.batches;
+    if (!b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex) b.back().count += n;
+    else b.push_back({first, n, state, sampler, std::move(tex)});
 }
 
-void clear_efb() {
-    const uint32_t c = rgba(clear_ar & 255, (clear_gb >> 8) & 255, clear_gb & 255, (clear_ar >> 8) & 255);
-    std::fill(efb, efb + GX_WIDTH * GX_HEIGHT, c);
-    std::fill(zbuf, zbuf + GX_WIDTH * GX_HEIGHT, 1.0f);
-}
 void present(uint32_t copy) {
     const uint32_t br = bpreg[0x4A];
+    g_build.w = std::min<int>((br & 0x3FF) + 1, GX_WIDTH);
+    g_build.h = std::min<int>(((br >> 10) & 0x3FF) + 1, GX_HEIGHT);
+    if (g_build.w < 16 || g_build.h < 16) { g_build.w = 640; g_build.h = 480; }
+    GxFrame next;
+    next.clear = copy & (1u << 11);
+    next.clear_rgba = rgba(clear_ar & 255, (clear_gb >> 8) & 255, clear_gb & 255, (clear_ar >> 8) & 255);
     pthread_mutex_lock(&front_lock);
-    front_w = std::min<int>((br & 0x3FF) + 1, GX_WIDTH);
-    front_h = std::min<int>(((br >> 10) & 0x3FF) + 1, GX_HEIGHT);
-    if (front_w < 16 || front_h < 16) { front_w = 640; front_h = 480; }
-    memcpy(front, efb, sizeof front);
-    front_no++;
+    if (g_has_ready && !g_build.clear && g_ready.vertices.size() + g_build.vertices.size() < 600000) {
+        // frame sebelumnya belum diambil dan yang ini melanjutkannya: gabungkan
+        const uint32_t base = uint32_t(g_ready.vertices.size());
+        g_ready.vertices.insert(g_ready.vertices.end(), g_build.vertices.begin(), g_build.vertices.end());
+        for (GxBatch &b : g_build.batches) { b.first += base; g_ready.batches.push_back(std::move(b)); }
+        g_ready.w = g_build.w; g_ready.h = g_build.h;
+    } else
+        g_ready = std::move(g_build);
+    g_has_ready = true;
     pthread_mutex_unlock(&front_lock);
-    if (copy & (1u << 11)) clear_efb();
-    textures.clear();
+    g_build = std::move(next);
+    frame_no++;
+    if (textures.size() > 1024) textures.clear();
 }
 void draw_reset() {
     memset(xf, 0, sizeof xf); memset(bpreg, 0, sizeof bpreg); bp_mask = 0xFFFFFF; matidx = 0;
     memset(arr_base, 0, sizeof arr_base); memset(arr_stride, 0, sizeof arr_stride);
-    textures.clear(); front_no = 0; clear_efb();
+    textures.clear(); g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
 }

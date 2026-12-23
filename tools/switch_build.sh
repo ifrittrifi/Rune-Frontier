@@ -29,7 +29,7 @@ runtime)
     opt=; [ "$(basename "$f")" = memory.cpp ] && opt=-O3   # dipanggil pada tiap akses memori guest
     echo "clang $(basename "$f")"; $CLANG $opt -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
-  for f in "$MINE/runtime/main.cpp" "$MINE/runtime/gx.cpp" "$MINE/runtime/fiber.cpp" "$MB/src/mesabo2.cpp" "$MB/src/guard.cpp"; do
+  for f in "$MINE/runtime/main.cpp" "$MINE/runtime/gx.cpp" "$MINE/runtime/gpu.cpp" "$MINE/runtime/fiber.cpp" "$MB/src/mesabo2.cpp" "$MB/src/guard.cpp"; do
     echo "g++ $(basename "$f")"; $GXX $ARCH $HOSTINC -std=gnu++17 -O3 -DVK_NO_PROTOTYPES -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
   for f in "$MINE/runtime/emutls.c" "$MB/src/elf_stubs.c"; do

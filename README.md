@@ -1,7 +1,7 @@
 # Rune-Frontier
 
 Eksperimen port Rune Factory Frontier (Wii, USA) ke Nintendo Switch lewat rekompilasi statis.
-Status: tahap 1 (menguji terjemahan `main.dol` ke C++). Belum menghasilkan `.nro`.
+Status: game boot di Switch, membaca disc, dan menggambar. Belum sampai gameplay.
 
 ## Menjalankan (manual)
 
@@ -39,8 +39,9 @@ Hasil: `Rune-Frontier.nro` (uji boot), `librff_recomp.a`, `report.txt`, `link.lo
 
 Warna layar: biru = guest berjalan, merah = guest berhenti, warna lain = sudah ada frame GX.
 
-Batasan: grafis baru tahap 1 (perintah GX dibaca, geometri belum digambar); belum ada disc, audio,
-controller, interupsi, maupun thread game. `Rune-Frontier.map.gz` dipakai untuk membaca alamat crash.
-Kode di `runtime/` di-link dengan sumber WiiCompiled (GPL-3.0).
+Pembagian kerja: CPU menjalankan kode game dan menyiapkan vertex serta tekstur (`runtime/gx.cpp`,
+`runtime/gx_draw.inc`); GPU menggambar semua piksel dan menskalakan ke layar (`runtime/gpu.cpp`).
+Shader dirakit oleh `tools/gen_shaders.py`. Uji renderer di PC: `sim/gputest.cpp`.
 
-Grafis tahap 2: rasterizer CPU (`runtime/gx_draw.inc`) yang hasilnya ditampilkan lewat MesaBO2.
+Batasan: belum ada audio dan Wii Remote; grafis belum mendukung TEV bertingkat, alpha test,
+scissor, pencahayaan, kabut, dan tekstur hasil salinan EFB.

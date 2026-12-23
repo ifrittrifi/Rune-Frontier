@@ -1,7 +1,7 @@
 # Job bersama untuk full-build.yml dan no-cache-build.yml (tidak dijalankan sendiri).
 #  incremental=false: semua dikompilasi dari nol, lalu objeknya disimpan ke cache.
 #  incremental=true : objek dipulihkan dari cache; hanya sumber yang berubah dikompilasi ulang.
-# Hasil: Rune-Frontier.nro (uji boot; grafis tahap 1, belum menggambar geometri), librff_recomp.a, report.txt
+# Hasil: Rune-Frontier.nro (grafis digambar GPU), librff_recomp.a, report.txt
 name: _build
 
 on:

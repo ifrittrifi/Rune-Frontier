@@ -2,13 +2,14 @@
 // Layar: biru = guest berjalan tanpa frame, merah = guest berhenti, selain itu gambar game.
 // Tekan + untuk keluar. Log: sdmc:/switch/Rune-Frontier/Rune-Frontier.log
 #include "host.h"
+#include "gpu.h"
 #include <mesabo2/mesabo2.h>
 #include <switch.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
-#include "present.inc"
+static_assert(MESABO2_FRAMES_IN_FLIGHT <= GPU_SLOTS, "slot kurang");
 
 static FILE *g_log;
 static Mutex g_logLock;
@@ -48,8 +49,10 @@ int main(int, char **) {
     int err = mesabo2_init(&cfg, &vk);
     host_log("mesabo2_init=%d gpu=%s", err, err ? "-" : vk.gpu_name);
 
-    if (!err) present_init(vk);
-    host_log("tampilan=%d format=%d", g_present.ok, err ? 0 : (int)vk.format);
+    const bool gpu = !err && gpu_init({vk.instance, vk.physical_device, vk.device, vk.gipa, vk.gdpa});
+    host_log("renderer_gpu=%d format=%d", gpu, err ? 0 : (int)vk.format);
+    GxFrame frame;
+    uint64_t shown = 0;
 
     PadState pad;
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
@@ -70,12 +73,23 @@ int main(int, char **) {
     while (appletMainLoop()) {
         padUpdate(&pad);
         if (padGetButtonsDown(&pad) & HidNpadButton_Plus) break;
-        if (++tick % 300 == 0 && tick <= 36000) guest_status();
+        if (++tick % 300 == 0 && tick <= 36000) {
+            guest_status();
+            host_log("[layar] putaran=%llu frame_game_ditampilkan=%llu", (unsigned long long)tick, (unsigned long long)shown);
+        }
         if (err) { svcSleepThread(16000000); continue; }
         MesaBo2Frame f;
         if (mesabo2_begin_frame(&vk, &f) != 0) continue;
         if (g_halted) mesabo2_clear(&vk, &f, 0.5f, 0.0f, 0.0f, 1.0f);
-        else if (!present_frame(vk, f)) mesabo2_clear(&vk, &f, 0.0f, 0.0f, 0.4f, 1.0f);
+        else {
+            // CPU sudah menyiapkan daftar segitiga; di sini hanya direkam, pikselnya dikerjakan GPU
+            const bool fresh = gx_take_frame(frame);
+            const uint64_t t0 = host_us();
+            if (!gpu_record(f.cmd, f.frame_slot, f.image, vk.extent, fresh ? &frame : nullptr))
+                mesabo2_clear(&vk, &f, 0.0f, 0.0f, 0.4f, 1.0f);
+            g_perf[PERF_SHOW] += host_us() - t0;
+            shown += fresh;
+        }
         mesabo2_end_frame(&vk, &f);
     }
     guest_status();

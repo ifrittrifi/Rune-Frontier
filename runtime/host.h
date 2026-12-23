@@ -14,7 +14,7 @@ void guest_run(void);
 void guest_idle_tick(void);                               /* retrace saat penjadwal menganggur */
 void guest_status(void);                                  /* tulis posisi terakhir ke log */
 
-/* pengukur waktu (mikrodetik, akumulasi): gambar GX, salin ke layar, baca disc, menunggu retrace */
+/* pengukur waktu (mikrodetik, akumulasi): siapkan vertex/tekstur, rekam perintah GPU, baca disc, menunggu retrace */
 enum { PERF_DRAW, PERF_SHOW, PERF_DISC, PERF_WAIT, PERF_N };
 extern uint64_t g_perf[PERF_N];
 uint64_t host_us(void);
@@ -26,10 +26,9 @@ typedef struct {
 } GxStats;
 void gx_get_stats(GxStats *out);
 void gx_reset(void);
-/* Frame terakhir (RGBA, 640 x maks 528). Kembali 1 bila ada frame baru sejak *seen. */
+/* ukuran EFB; frame diambil lewat gx_take_frame (gx_frame.h) */
 #define GX_WIDTH 640
 #define GX_HEIGHT 528
-int gx_get_frame(uint32_t *rgba, int *width, int *height, uint64_t *seen);
 #ifdef __cplusplus
 }
 #endif

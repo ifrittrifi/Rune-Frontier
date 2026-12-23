@@ -1,6 +1,7 @@
 // Simulasi boot di PC (x86-64), tanpa layar: pengganti runtime/main.cpp milik Switch.
 // Pakai: sim <main.dol> [detik]. Hasil ke stdout.
 #include "host.h"
+#include "gx_frame.h"
 #include <execinfo.h>
 #include <initializer_list>
 #include <pthread.h>
@@ -61,15 +62,8 @@ int main(int argc, char **argv) {
         sleep(1);
         if (i % 10 == 0 && !g_done) { pthread_kill(g_fiberRunning ? g_fiberRunning : t, SIGUSR1); usleep(200000); }
     }
-    static uint32_t px[GX_WIDTH * GX_HEIGHT];
-    int w = 0, h = 0;
-    uint64_t seen = 0;
-    if (gx_get_frame(px, &w, &h, &seen)) {
-        long lit = 0;
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) lit += (px[y * GX_WIDTH + x] & 0xFFFFFF) != 0;
-        host_log("[gx] frame terakhir %dx%d, piksel tidak hitam %.1f%%", w, h, 100.0 * lit / (w * h));
-    }
+    GxFrame fr;
+    if (gx_take_frame(fr)) host_log("[gx] frame terakhir %dx%d, vertex=%zu batch=%zu", fr.w, fr.h, fr.vertices.size(), fr.batches.size());
     guest_status();
     host_log(g_done ? "SIMULASI: kode game selesai/kembali" : "SIMULASI: batas waktu %d detik, game masih berjalan", seconds);
     fflush(stdout);
