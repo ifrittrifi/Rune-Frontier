@@ -32,3 +32,5 @@ SKIP(8026FC90, "IOS_SeekAsync", (ios_log("seek_async", c->gpr[3], c->gpr[4]), io
 SKIP(8028CD14, "WUD_tunggu_bluetooth", c->gpr[3] = 0)
 // penghitung sampel audio (AI) tidak berjalan: kalibrasinya dilewati
 SKIP(80242F80, "__AI_SRC_INIT", (void)0)
+// DSP belum ada: AXInit menunggu kotak surat DSP selamanya (suara menyusul)
+SKIP(80243144, "AXInit", (void)0)
