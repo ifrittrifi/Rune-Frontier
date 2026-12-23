@@ -19,6 +19,9 @@ enum { PERF_DRAW, PERF_SHOW, PERF_DISC, PERF_WAIT, PERF_N };
 extern uint64_t g_perf[PERF_N];
 uint64_t host_us(void);
 
+/* keluaran suara: stereo 16-bit 32 kHz */
+void host_audio(const int16_t *lr, int frames);
+
 /* keadaan gamepad sebagai tombol/stik Classic Controller (stik -1..1, atas positif) */
 typedef struct { uint32_t buttons; float lx, ly, rx, ry; } HostPad;
 void host_pad_get(HostPad *out);

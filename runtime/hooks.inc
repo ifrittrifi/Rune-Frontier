@@ -36,8 +36,8 @@ SKIP(8026FC90, "IOS_SeekAsync", (ios_log("seek_async", c->gpr[3], c->gpr[4]), io
 SKIP(8028CD14, "WUD_tunggu_bluetooth", c->gpr[3] = 0)
 // penghitung sampel audio (AI) tidak berjalan: kalibrasinya dilewati
 SKIP(80242F80, "__AI_SRC_INIT", (void)0)
-// DSP belum ada: AXInit menunggu kotak surat DSP selamanya (suara menyusul)
-SKIP(80243144, "AXInit", (void)0)
+// DSP tidak ada: tugas DSP milik AX tidak dimulai, pencampurannya dikerjakan ax.inc
+SKIP(80244D88, "__AXOutInitDSP", (void)0)
 // Kontrol gamepad (pad.inc): Classic Controller selalu terpasang di Wii Remote 1
 SKIP(8027A174, "WPADProbe", wpad_probe(c))
 SKIP(802BA63C, "KPADRead", kpad_read(c))
@@ -57,9 +57,6 @@ SKIP(801E5D2C, "cek_antrean_muat", (dvd_deliver(c), __real_func_801E5D2C(c)))
 // awal pekerjaan muat: callback disc ditahan sampai game selesai mencatatnya (lihat dvd.inc)
 extern "C" void __real_func_801E5F70(CpuContext *);
 SKIP(801E5F70, "mulai_muat", (g_dvdDefer++, __real_func_801E5F70(c), g_dvdDefer--))
-// belum ada suara (AXInit dilewati), jadi daftar voice kosong: alokasi voice mengambil "voice" dari
-// daftar kosong lalu menimpa ingatan acak. Jawab saja tidak ada voice yang tersedia.
-SKIP(8030E018, "alokasi_voice_tanpa_suara", c->gpr[3] = 0)
 // sesudah NEW GAME, game berputar di 0x80138A94 menunggu pekerjaan muat tanpa memanggil apa pun yang
 // lain, jadi callback disc yang diantrekan harus diantar dari pemeriksaannya sendiri
 extern "C" void __real_func_801E5D18(CpuContext *);
