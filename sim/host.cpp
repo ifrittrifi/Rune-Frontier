@@ -28,6 +28,12 @@ static void stack_dump(const char *why) {
 
 extern "C" void host_guest_halt(void) { stack_dump("berhenti"); fflush(stdout); _exit(0); }
 
+// keluaran suara mentah (32 kHz stereo) ke SIM_SUARA
+extern "C" void host_audio(const int16_t *lr, int frames) {
+    static FILE *f = getenv("SIM_SUARA") ? fopen(getenv("SIM_SUARA"), "wb") : nullptr;
+    if (f) { fwrite(lr, 4, frames, f); fflush(f); }
+}
+
 static int now_s() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int)t.tv_sec; }
 static int g_start;
 // SIM_TEKAN="detik:tombol,..." (tombol = bit Classic Controller, hex) ditekan selama ~1 detik

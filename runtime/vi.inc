@@ -22,16 +22,24 @@ extern "C" void guest_idle_tick(void) {
     if (busy) return;
     busy = true;
     CpuContext *c = &g_cpu;
-    static uint64_t next;
+    static uint64_t next, nextAx;
     // antar callback disc dulu; bila jadwal retrace belum tiba, tidak perlu menunggu
     int delivered = 0;
     while (delivered < 8 && dvd_deliver(c)) delivered++;
     if (delivered && host_us() < next) { busy = false; return; }
     const uint32_t sda = 0x80578640u;
-    // tunggu sampai jadwal retrace berikutnya (60 Hz), bukan selalu 16 ms penuh
-    const uint64_t now = host_us();
-    if (next > now) { usleep(next - now); g_perf[PERF_WAIT] += next - now; next += 16667; }
-    else next = now + 16667;
+    // dua jadwal: retrace 60 Hz dan frame suara tiap 3 ms. Satu panggilan hanya menjalankan satu,
+    // agar thread suara yang dibangunkan sempat bekerja sebelum frame berikutnya
+    uint64_t now = host_us();
+    const bool ax = ax_ready();
+    if (ax && (!nextAx || now > nextAx + 100000)) nextAx = now;
+    if (!next || now >= next) next = !next || now > next + 16667 ? now : next;
+    else {
+        const uint64_t until = ax && nextAx < next ? nextAx : next;
+        if (until > now) { usleep(until - now); g_perf[PERF_WAIT] += until - now; }
+        if (until != next) { nextAx += 3000; ax_frame(c); busy = false; return; }
+    }
+    next += 16667;
     const uint32_t count = MemoryInline::Read32Slow(sda - 28404) + 1;
     MemoryInline::Write32Slow(sda - 28404, count);
     g_retrace++;

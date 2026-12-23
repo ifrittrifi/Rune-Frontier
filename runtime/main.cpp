@@ -35,6 +35,53 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
 }
 }
 
+// suara: thread guest menaruh sampel 32 kHz di cincin, thread audio mengubahnya ke 48 kHz (audout)
+#define SUARA_CINCIN 16384   // sampel stereo, pangkat dua (sekitar setengah detik)
+static int16_t g_ring[SUARA_CINCIN][2];
+static u32 g_ringW, g_ringR;
+static Mutex g_ringLock;
+extern "C" void host_audio(const int16_t *lr, int frames) {
+    mutexLock(&g_ringLock);
+    for (int i = 0; i < frames; i++) {
+        if (g_ringW - g_ringR >= 4800) g_ringR = g_ringW - 2400;   // tunda maksimal 150 ms
+        g_ring[g_ringW % SUARA_CINCIN][0] = lr[i * 2];
+        g_ring[g_ringW % SUARA_CINCIN][1] = lr[i * 2 + 1];
+        g_ringW++;
+    }
+    mutexUnlock(&g_ringLock);
+}
+static void audio_thread(void *) {
+    static AudioOutBuffer buf[4];
+    alignas(0x1000) static int16_t data[4][2048];   // 1024 sampel stereo per penampung
+    for (int i = 0; i < 4; i++) {
+        memset(&buf[i], 0, sizeof buf[i]);
+        buf[i].buffer = data[i];
+        buf[i].buffer_size = buf[i].data_size = sizeof data[i];
+        audoutAppendAudioOutBuffer(&buf[i]);
+    }
+    u32 pos = 0;   // posisi pecahan (16.16) untuk 32 kHz -> 48 kHz
+    for (;;) {
+        AudioOutBuffer *done = NULL;
+        u32 n = 0;
+        if (R_FAILED(audoutWaitPlayFinish(&done, &n, UINT64_MAX)) || !done) continue;
+        int16_t *out = (int16_t *)done->buffer;
+        mutexLock(&g_ringLock);
+        for (int i = 0; i < 1024; i++) {
+            const bool have = g_ringW - g_ringR >= 2;
+            for (int k = 0; k < 2; k++) {
+                const int a = have ? g_ring[g_ringR % SUARA_CINCIN][k] : 0, b = have ? g_ring[(g_ringR + 1) % SUARA_CINCIN][k] : 0;
+                out[i * 2 + k] = a + (((b - a) * (int)(pos >> 1)) >> 15);
+            }
+            if (!have) continue;
+            pos += 43691;   // 32000 / 48000
+            g_ringR += pos >> 16;
+            pos &= 0xFFFF;
+        }
+        mutexUnlock(&g_ringLock);
+        audoutAppendAudioOutBuffer(done);
+    }
+}
+
 // gamepad dibaca thread utama, dipakai thread guest
 static HostPad g_padState;
 static Mutex g_padLock;
@@ -90,6 +137,13 @@ int main(int, char **) {
     PadState pad;
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     padInitializeDefault(&pad);
+
+    static Thread ta;
+    Result ra = audoutInitialize();
+    if (R_SUCCEEDED(ra)) ra = audoutStartAudioOut();
+    if (R_SUCCEEDED(ra)) ra = threadCreate(&ta, audio_thread, NULL, NULL, 0x10000, 0x2B, 2);
+    if (R_SUCCEEDED(ra)) ra = threadStart(&ta);
+    host_log("suara=0x%X", ra);
 
     Thread t;
     int started = 0;
