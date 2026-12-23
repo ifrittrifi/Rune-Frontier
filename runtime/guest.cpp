@@ -86,6 +86,7 @@ static void trace(const char *name, CpuContext *c) {
 #include "ios.inc"
 #include "dvd.inc"
 #include "threads.inc"
+#include "vi.inc"
 #include "hooks.inc"
 
 extern "C" void guest_run(void) {

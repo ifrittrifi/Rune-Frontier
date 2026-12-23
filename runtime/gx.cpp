@@ -1,6 +1,10 @@
-// Tahap 1 grafis: mengurai aliran perintah GX (FIFO) milik game.
-// Belum menggambar geometri. Yang dipakai untuk tampilan: warna clear EFB dan batas frame (salin ke XFB).
+// Grafis: mengurai aliran perintah GX (FIFO) milik game lalu menggambar segitiganya di CPU (gx_draw.inc).
+// Tahap 2: posisi + matriks, warna vertex/material, satu tekstur dikali warna, z, alpha blend.
+// Belum: TEV bertingkat, pencahayaan, kabut, tekstur hasil salinan EFB, clipping penuh.
 #include "host.h"
+#include <algorithm>
+#include <math.h>
+#include <pthread.h>
 #include <string.h>
 #include <vector>
 
@@ -34,15 +38,23 @@ uint32_t vertex_size(uint32_t f) {
     return n;
 }
 
+#include "gx_draw.inc"
+
 void bp(uint32_t v) {
     uint32_t reg = v >> 24, data = v & 0xFFFFFF;
     st.bp_loads++;
+    if (reg == 0xFE) { bp_mask = data; return; }
+    data = (bpreg[reg] & ~bp_mask) | (data & bp_mask);
+    bp_mask = 0xFFFFFF;
+    bpreg[reg] = data;
+    if (reg == 0x65) load_tlut(data);
     if (reg == 0x4F) clear_ar = data;
     else if (reg == 0x50) clear_gb = data;
     else if (reg == 0x52 && (data & (1u << 14))) {                // salin EFB ke XFB = satu frame
         uint32_t r = clear_ar & 0xFF, a = (clear_ar >> 8) & 0xFF, b = clear_gb & 0xFF, g = (clear_gb >> 8) & 0xFF;
         st.clear_rgba = (r << 24) | (g << 16) | (b << 8) | a;
         st.frames++;
+        present(data);
     }
 }
 
@@ -56,7 +68,9 @@ size_t one(const uint8_t *p, size_t len) {
         if (len < 6) return 0;
         uint8_t r = p[1]; uint32_t v = be32(p + 2);
         st.cp_loads++;
-        if (r == 0x50) vcd_lo = v; else if (r == 0x60) vcd_hi = v;
+        if (r == 0x30) matidx = v; else if (r >= 0xA0 && r < 0xB0) arr_base[r - 0xA0] = v;
+        else if (r >= 0xB0 && r < 0xC0) arr_stride[r - 0xB0] = v & 0xFF;
+        else if (r == 0x50) vcd_lo = v; else if (r == 0x60) vcd_hi = v;
         else if (r >= 0x70 && r < 0x78) vat_a[r - 0x70] = v;
         else if (r >= 0x80 && r < 0x88) vat_b[r - 0x80] = v;
         else if (r >= 0x90 && r < 0x98) vat_c[r - 0x90] = v;
@@ -67,9 +81,15 @@ size_t one(const uint8_t *p, size_t len) {
         size_t n = 5 + 4 * ((be16(p + 1) & 0xF) + 1);
         if (len < n) return 0;
         st.xf_loads++;
+        const uint32_t at = be16(p + 3);
+        for (uint32_t i = 0; i < (n - 5) / 4; i++) xf_write(at + i, be32(p + 5 + 4 * i));
         return n;
     }
-    if (op == 0x20 || op == 0x28 || op == 0x30 || op == 0x38) return len < 5 ? 0 : 5;
+    if (op == 0x20 || op == 0x28 || op == 0x30 || op == 0x38) {
+        if (len < 5) return 0;
+        xf_indexed(12 + (op - 0x20) / 8, be32(p + 1));
+        return 5;
+    }
     if (op == 0x40) {
         if (len < 9) return 0;
         uint32_t addr = be32(p + 1), size = be32(p + 5);
@@ -86,6 +106,7 @@ size_t one(const uint8_t *p, size_t len) {
         size_t n = 3 + size_t(count) * vertex_size(op & 7);
         if (len < n) return 0;
         st.draws++; st.vertices += count;
+        draw(op, p + 3, count, vertex_size(op & 7));
         return n;
     }
     if (st.errors++ < 20) host_log("[gx] opcode tidak dikenal 0x%02X", op);
@@ -109,7 +130,15 @@ extern "C" void gx_write(const uint8_t *data, uint32_t len) {
     if (buf.size() > (4u << 20)) { st.errors++; buf.clear(); }   // aliran tidak sinkron
 }
 extern "C" void gx_get_stats(GxStats *out) { *out = st; }
+extern "C" int gx_get_frame(uint32_t *out, int *w, int *h, uint64_t *seen) {
+    pthread_mutex_lock(&front_lock);
+    const int fresh = front_no != *seen;
+    if (fresh) { *seen = front_no; *w = front_w; *h = front_h; memcpy(out, front, sizeof front); }
+    pthread_mutex_unlock(&front_lock);
+    return fresh;
+}
 extern "C" void gx_reset(void) {
     buf.clear(); st = GxStats{}; vcd_lo = vcd_hi = clear_ar = clear_gb = 0; dl_depth = 0;
     memset(vat_a, 0, sizeof vat_a); memset(vat_b, 0, sizeof vat_b); memset(vat_c, 0, sizeof vat_c);
+    draw_reset();
 }

@@ -15,8 +15,8 @@ SKIP(80234DB8, "DVDReadAsyncPrio", dvd_read_async(c))
 SKIP(80234EA0, "DVDReadPrio", c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6]))
 TRACE(8024DAA8, "GXInit")
 TRACE(80251768, "GXCopyDisp")
-// belum ada interupsi video/GPU: kedua fungsi ini dilewati agar tidak menunggu selamanya
-SKIP(8023E1C8, "VIWaitForRetrace", g_retrace++)
+// belum ada interupsi GPU: dilewati agar tidak menunggu selamanya
+TRACE(8023E1C8, "VIWaitForRetrace")   // tidur sampai retrace (vi.inc)
 SKIP(80250534, "GXDrawDone", (void)0)
 // DSP belum ada: inisialisasi chip suara menunggu register yang tidak pernah berubah
 SKIP(80227464, "__OSInitAudioSystem", (void)0)
@@ -38,3 +38,4 @@ SKIP(8028CD14, "WUD_tunggu_bluetooth", c->gpr[3] = 0)
 SKIP(80242F80, "__AI_SRC_INIT", (void)0)
 // DSP belum ada: AXInit menunggu kotak surat DSP selamanya (suara menyusul)
 SKIP(80243144, "AXInit", (void)0)
+// __wrap_func_8022C2C4 (OSEnableInterrupts) ada di vi.inc

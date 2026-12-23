@@ -51,7 +51,7 @@ link)
   } > "$O/reg_table.cpp"
   $GXX $ARCH -std=gnu++17 -O1 -c "$O/reg_table.cpp" -o "$O/reg_table.o"
   WRAP=""
-  for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$MINE/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$'); do
+  for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$MINE/runtime/hooks.inc" "$MINE/runtime/vi.inc" | grep -oE '[0-9A-F]{8}$'); do
     grep -qx "$a" "$O/funcs.txt" || { echo "hook menunjuk fungsi yang tidak ada: $a"; exit 1; }
     WRAP="$WRAP -Wl,--wrap=func_$a"
   done

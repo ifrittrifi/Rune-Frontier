@@ -35,3 +35,5 @@ Warna layar: biru = guest berjalan, merah = guest berhenti, warna lain = sudah a
 Batasan: grafis baru tahap 1 (perintah GX dibaca, geometri belum digambar); belum ada disc, audio,
 controller, interupsi, maupun thread game. `Rune-Frontier.map.gz` dipakai untuk membaca alamat crash.
 Kode di `runtime/` di-link dengan sumber WiiCompiled (GPL-3.0).
+
+Grafis tahap 2: rasterizer CPU (`runtime/gx_draw.inc`) yang hasilnya ditampilkan lewat MesaBO2.

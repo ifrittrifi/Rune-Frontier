@@ -1,11 +1,13 @@
 // Sisi Switch: log ke SD, thread guest, dan tampilan status lewat MesaBO2.
-// Warna layar: biru = guest berjalan, merah = guest berhenti, warna game = sudah ada frame GX.
+// Layar: biru = guest berjalan tanpa frame, merah = guest berhenti, selain itu gambar game.
 // Tekan + untuk keluar. Log: sdmc:/switch/Rune-Frontier/Rune-Frontier.log
 #include "host.h"
 #include <mesabo2/mesabo2.h>
 #include <switch.h>
 #include <stdarg.h>
 #include <stdio.h>
+
+#include "present.inc"
 
 static FILE *g_log;
 static Mutex g_logLock;
@@ -44,6 +46,9 @@ int main(int, char **) {
     int err = mesabo2_init(&cfg, &vk);
     host_log("mesabo2_init=%d gpu=%s", err, err ? "-" : vk.gpu_name);
 
+    if (!err) present_init(vk);
+    host_log("tampilan=%d format=%d", g_present.ok, err ? 0 : (int)vk.format);
+
     PadState pad;
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     padInitializeDefault(&pad);
@@ -67,11 +72,8 @@ int main(int, char **) {
         if (err) { svcSleepThread(16000000); continue; }
         MesaBo2Frame f;
         if (mesabo2_begin_frame(&vk, &f) != 0) continue;
-        GxStats s; gx_get_stats(&s);
         if (g_halted) mesabo2_clear(&vk, &f, 0.5f, 0.0f, 0.0f, 1.0f);
-        else if (s.frames) mesabo2_clear(&vk, &f, (s.clear_rgba >> 24) / 255.f, ((s.clear_rgba >> 16) & 255) / 255.f,
-                                        ((s.clear_rgba >> 8) & 255) / 255.f, 1.0f);
-        else mesabo2_clear(&vk, &f, 0.0f, 0.0f, 0.4f, 1.0f);
+        else if (!present_frame(vk, f)) mesabo2_clear(&vk, &f, 0.0f, 0.0f, 0.4f, 1.0f);
         mesabo2_end_frame(&vk, &f);
     }
     guest_status();

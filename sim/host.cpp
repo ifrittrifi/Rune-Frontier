@@ -61,6 +61,16 @@ int main(int argc, char **argv) {
         sleep(1);
         if (i % 10 == 0 && !g_done) { pthread_kill(g_fiberRunning ? g_fiberRunning : t, SIGUSR1); usleep(200000); }
     }
+    static uint32_t px[GX_WIDTH * GX_HEIGHT];
+    int w = 0, h = 0;
+    uint64_t seen = 0;
+    if (gx_get_frame(px, &w, &h, &seen)) {
+        long lit = 0;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) lit += (px[y * GX_WIDTH + x] & 0xFFFFFF) != 0;
+        host_log("[gx] frame terakhir %dx%d, piksel tidak hitam %.1f%%", w, h, 100.0 * lit / (w * h));
+    }
+    guest_status();
     host_log(g_done ? "SIMULASI: kode game selesai/kembali" : "SIMULASI: batas waktu %d detik, game masih berjalan", seconds);
     fflush(stdout);
     _exit(0);
