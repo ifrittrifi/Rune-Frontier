@@ -42,7 +42,7 @@ static void *guest_thread(void *) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "pakai: sim <main.dol> [detik]\n"); return 2; }
+    if (argc < 2) { fprintf(stderr, "pakai: sim <main.dol> [detik] [fst.bin folder_game]\n"); return 2; }
     int seconds = argc > 2 ? atoi(argv[2]) : 60;
     void *warm[1]; backtrace(warm, 1);   // muat libgcc sebelum dipakai di signal handler
     struct sigaction sa{};
@@ -52,6 +52,7 @@ int main(int argc, char **argv) {
     sigaction(SIGUSR1, &sa, nullptr);
     gx_reset();
     if (guest_load_dol(argv[1]) != 0) return 1;
+    if (argc > 4) guest_load_fst(argv[3], argv[4]);
     pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, 256u << 20);
     pthread_t t;
     if (pthread_create(&t, &at, guest_thread, nullptr)) { perror("thread"); return 1; }

@@ -7,8 +7,8 @@ TRACE(8022FFE4, "OSSleepThread")
 // catat nama file yang diminta game, lalu jalankan fungsi aslinya
 extern "C" void __real_func_802348DC(CpuContext *);
 SKIP(802348DC, "DVDOpen", (host_log("[dvd] open \"%s\"", guest_str(c->gpr[3]).c_str()), __real_func_802348DC(c)))
-TRACE(80234DB8, "DVDReadAsyncPrio")
-TRACE(80234EA0, "DVDReadPrio")
+SKIP(80234DB8, "DVDReadAsyncPrio", dvd_read_async(c))
+SKIP(80234EA0, "DVDReadPrio", c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6]))
 TRACE(8024DAA8, "GXInit")
 TRACE(80251768, "GXCopyDisp")
 // belum ada interupsi video/GPU: kedua fungsi ini dilewati agar tidak menunggu selamanya

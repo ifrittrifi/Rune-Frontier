@@ -79,7 +79,7 @@ jobs:
         env:
           SECONDS_LIMIT: ${{ inputs.seconds }}
         run: |
-          "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
+          "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" mine/sim/disc/fst.bin mine/sim/disc/files > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
           head -c 200000 sim.log
 
       - uses: actions/upload-artifact@v4
