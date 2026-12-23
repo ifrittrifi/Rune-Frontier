@@ -5,7 +5,7 @@ set -euo pipefail
 O=$OUT/rt
 mkdir -p "$O"
 CXX="clang++ -march=x86-64-v3 -std=gnu++17 -O1 -fno-fast-math -ffp-contract=off -fno-strict-aliasing -w -I$WC/runtime/include -I$MINE/runtime"
-for f in "$MINE/runtime/guest.cpp" "$MINE/runtime/memory.cpp" "$MINE/runtime/gx.cpp" "$MINE/sim/host.cpp" \
+for f in "$MINE/runtime/guest.cpp" "$MINE/runtime/memory.cpp" "$MINE/runtime/gx.cpp" "$MINE/runtime/fiber.cpp" "$MINE/sim/host.cpp" \
          "$WC/runtime/src/ppc_helpers.cpp" "$WC/runtime/src/ppc_quantized.cpp" "$WC/runtime/src/fpu_helpers.cpp"; do
   echo "clang $(basename "$f")"; $CXX -c "$f" -o "$O/$(basename "$f" .cpp).o"
 done
@@ -22,7 +22,7 @@ nm --defined-only "$LIB" | awk '$2=="T" && $3 ~ /^func_[0-9A-F]+$/ && length($3)
 } > "$O/reg_table.cpp"
 $CXX -c "$O/reg_table.cpp" -o "$O/reg_table.o"
 WRAP=""
-for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+' "$MINE/runtime/hooks.inc" | cut -d'(' -f2); do
+for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$MINE/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$'); do
   WRAP="$WRAP -Wl,--wrap=func_$a"
 done
 clang++ -fuse-ld=lld -rdynamic -pthread $WRAP "$O"/*.o "$LIB" -lm -o "$OUT/sim"

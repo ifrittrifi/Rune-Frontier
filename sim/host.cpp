@@ -25,6 +25,7 @@ static void stack_dump(const char *why) {
 extern "C" void host_guest_halt(void) { stack_dump("berhenti"); fflush(stdout); _exit(0); }
 
 static volatile sig_atomic_t g_done;
+extern pthread_t g_fiberRunning;
 static void on_crash(int sig) {
     host_log("[crash] sinyal %d", sig);
     stack_dump("crash");
@@ -58,7 +59,7 @@ int main(int argc, char **argv) {
     if (pthread_create(&t, &at, guest_thread, nullptr)) { perror("thread"); return 1; }
     for (int i = 1; i <= seconds && !g_done; i++) {
         sleep(1);
-        if (i % 10 == 0 && !g_done) { pthread_kill(t, SIGUSR1); usleep(200000); }
+        if (i % 10 == 0 && !g_done) { pthread_kill(g_fiberRunning ? g_fiberRunning : t, SIGUSR1); usleep(200000); }
     }
     host_log(g_done ? "SIMULASI: kode game selesai/kembali" : "SIMULASI: batas waktu %d detik, game masih berjalan", seconds);
     fflush(stdout);

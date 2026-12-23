@@ -28,7 +28,7 @@ runtime)
            "$WC/runtime/src/ppc_quantized.cpp" "$WC/runtime/src/fpu_helpers.cpp"; do
     echo "clang $(basename "$f")"; $CLANG -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
-  for f in "$MINE/runtime/main.cpp" "$MINE/runtime/gx.cpp" "$MB/src/mesabo2.cpp" "$MB/src/guard.cpp"; do
+  for f in "$MINE/runtime/main.cpp" "$MINE/runtime/gx.cpp" "$MINE/runtime/fiber.cpp" "$MB/src/mesabo2.cpp" "$MB/src/guard.cpp"; do
     echo "g++ $(basename "$f")"; $GXX $ARCH $HOSTINC -std=gnu++17 -O2 -DVK_NO_PROTOTYPES -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
   for f in "$MINE/runtime/emutls.c" "$MB/src/elf_stubs.c"; do
@@ -51,7 +51,7 @@ link)
   } > "$O/reg_table.cpp"
   $GXX $ARCH -std=gnu++17 -O1 -c "$O/reg_table.cpp" -o "$O/reg_table.o"
   WRAP=""
-  for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+' "$MINE/runtime/hooks.inc" | cut -d'(' -f2); do
+  for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$MINE/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$'); do
     grep -qx "$a" "$O/funcs.txt" || { echo "hook menunjuk fungsi yang tidak ada: $a"; exit 1; }
     WRAP="$WRAP -Wl,--wrap=func_$a"
   done

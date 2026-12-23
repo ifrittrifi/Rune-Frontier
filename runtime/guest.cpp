@@ -2,6 +2,7 @@
 #include "guest_abi/memory_access.h"
 #include "guest_abi/dispatch.h"
 #include "host.h"
+#include "fiber.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -84,6 +85,7 @@ static void trace(const char *name, CpuContext *c) {
 #define SKIP(addr, name, body) extern "C" void __wrap_func_##addr(CpuContext *c) { trace(name, c); body; }
 #include "ios.inc"
 #include "dvd.inc"
+#include "threads.inc"
 #include "hooks.inc"
 
 extern "C" void guest_run(void) {

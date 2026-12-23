@@ -2,7 +2,11 @@ TRACE(802261EC, "OSExceptionInit")
 TRACE(802270D4, "OSInitAlloc")
 TRACE(8022C320, "__OSInterruptInit")
 TRACE(8022ED50, "__OSThreadInit")
-TRACE(8022F550, "OSCreateThread")
+// perpindahan thread (lihat threads.inc)
+extern "C" void __real_func_8022F550(CpuContext *);
+SKIP(8022F550, "OSCreateThread", (thread_forget(c->gpr[3]), __real_func_8022F550(c)))
+extern "C" void __wrap_func_80227F88(CpuContext *c) { thread_save_context(c); }
+extern "C" void __wrap_func_80228008(CpuContext *c) { thread_load_context(c); }
 TRACE(8022FFE4, "OSSleepThread")
 // catat nama file yang diminta game, lalu jalankan fungsi aslinya
 extern "C" void __real_func_802348DC(CpuContext *);

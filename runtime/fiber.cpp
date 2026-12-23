@@ -1,0 +1,57 @@
+#include "fiber.h"
+#include <pthread.h>
+#include <stdlib.h>
+
+struct Fiber {
+    pthread_t thread;
+    pthread_cond_t cv;
+    bool go;
+    void (*fn)(void *);
+    void *arg;
+};
+static pthread_mutex_t g_baton = PTHREAD_MUTEX_INITIALIZER;
+pthread_t g_fiberRunning;   // dipakai simulasi untuk mengambil sampel thread yang aktif
+
+static void wait_turn(Fiber *f) {   // dipanggil dengan g_baton terkunci
+    while (!f->go) pthread_cond_wait(&f->cv, &g_baton);
+    f->go = false;
+    g_fiberRunning = pthread_self();
+}
+static void *entry(void *p) {
+    Fiber *f = static_cast<Fiber *>(p);
+    pthread_mutex_lock(&g_baton);
+    wait_turn(f);
+    pthread_mutex_unlock(&g_baton);
+    f->fn(f->arg);
+    return nullptr;
+}
+static Fiber *alloc() {
+    Fiber *f = static_cast<Fiber *>(calloc(1, sizeof(Fiber)));
+    if (f) pthread_cond_init(&f->cv, nullptr);
+    return f;
+}
+Fiber *fiber_adopt(void) {
+    Fiber *f = alloc();
+    if (f) f->thread = g_fiberRunning = pthread_self();
+    return f;
+}
+Fiber *fiber_new(void (*fn)(void *), void *arg) {
+    Fiber *f = alloc();
+    if (!f) return nullptr;
+    f->fn = fn;
+    f->arg = arg;
+    pthread_attr_t at;
+    pthread_attr_init(&at);
+    pthread_attr_setstacksize(&at, 2u << 20);
+    const int err = pthread_create(&f->thread, &at, entry, f);
+    pthread_attr_destroy(&at);
+    if (err) { free(f); return nullptr; }
+    return f;
+}
+void fiber_switch(Fiber *from, Fiber *to) {
+    pthread_mutex_lock(&g_baton);
+    to->go = true;
+    pthread_cond_signal(&to->cv);
+    wait_turn(from);
+    pthread_mutex_unlock(&g_baton);
+}
