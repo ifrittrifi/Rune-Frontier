@@ -46,7 +46,7 @@ static uint32_t dvd_read(uint32_t info, uint32_t dst, uint32_t len, uint32_t off
     for (const DiscFile &e : g_disc) {
         if (e.start != start) continue;
         static int n;
-        if (n++ < 600) host_log("[dvd] baca %s offset=0x%X len=0x%X -> 0x%08X", e.path.c_str(), offset, len, dst);
+        if (n++ < 2500) host_log("[dvd] baca %s offset=0x%X len=0x%X -> 0x%08X", e.path.c_str(), offset, len, dst);
         FILE *f = std::fopen((g_gameDir + e.path).c_str(), "rb");
         if (!f) host_log("[dvd] file tidak ada: %s (diisi nol)", e.path.c_str());
         else std::fseek(f, offset, SEEK_SET);

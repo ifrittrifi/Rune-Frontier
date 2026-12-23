@@ -4,11 +4,14 @@
 #include "gx_frame.h"
 #include <execinfo.h>
 #include <initializer_list>
+#include <set>
+#include <time.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 extern "C" void host_log(const char *fmt, ...) {
@@ -25,7 +28,43 @@ static void stack_dump(const char *why) {
 
 extern "C" void host_guest_halt(void) { stack_dump("berhenti"); fflush(stdout); _exit(0); }
 
-extern "C" void host_pad_get(HostPad *out) { *out = HostPad{}; }
+static int now_s() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int)t.tv_sec; }
+static int g_start;
+// SIM_TEKAN="detik:tombol,..." (tombol = bit Classic Controller, hex) ditekan selama ~1 detik
+extern "C" void host_pad_get(HostPad *out) {
+    *out = HostPad{};
+    const int t = now_s() - g_start;
+    for (const char *p = getenv("SIM_TEKAN"); p && *p;) {
+        int at = 0; unsigned b = 0;
+        if (sscanf(p, "%d:%x", &at, &b) == 2 && t == at) out->buttons |= b;
+        p = strchr(p, ',');
+        if (p) p++;
+    }
+}
+// rekam frame untuk sim/render.cpp
+static void save_frame(const GxFrame &fr, int sec) {
+    const char *dir = getenv("SIM_FRAME");
+    if (!dir) return;
+    char path[512];
+    snprintf(path, sizeof path, "%s/f%03d.bin", dir, sec);
+    FILE *f = fopen(path, "wb");
+    if (!f) return;
+    const uint32_t h[6] = {fr.clear, fr.clear_rgba, (uint32_t)fr.w, (uint32_t)fr.h,
+                           (uint32_t)fr.vertices.size(), (uint32_t)fr.batches.size()};
+    fwrite(h, 1, sizeof h, f);
+    fwrite(fr.vertices.data(), sizeof(GxVertex), fr.vertices.size(), f);
+    std::set<uint64_t> done;
+    for (const auto &b : fr.batches) {
+        const GxTexture *t = b.tex.get();
+        const uint32_t v[7] = {b.first, b.count, b.state, b.sampler, t != nullptr,
+                               t ? (uint32_t)t->w : 0, t ? (uint32_t)t->h : 0};
+        fwrite(v, 1, sizeof v, f);
+        if (!t) continue;
+        fwrite(&t->id, 1, 8, f);
+        if (done.insert(t->id).second) fwrite(t->px.data(), 4, t->px.size(), f);
+    }
+    fclose(f);
+}
 static volatile sig_atomic_t g_done;
 extern pthread_t g_fiberRunning;
 static void on_crash(int sig) {
@@ -57,10 +96,12 @@ int main(int argc, char **argv) {
     if (guest_load_dol(argv[1]) != 0) return 1;
     if (argc > 4) guest_load_fst(argv[3], argv[4]);
     pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, 256u << 20);
+    g_start = now_s();
     pthread_t t;
     if (pthread_create(&t, &at, guest_thread, nullptr)) { perror("thread"); return 1; }
     for (int i = 1; i <= seconds && !g_done; i++) {
         sleep(1);
+        if (i % 4 == 0) { GxFrame shot; if (gx_take_frame(shot)) save_frame(shot, i); }
         if (i % 10 == 0 && !g_done) { pthread_kill(g_fiberRunning ? g_fiberRunning : t, SIGUSR1); usleep(200000); }
     }
     GxFrame fr;
