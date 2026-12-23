@@ -22,22 +22,22 @@ extern "C" void guest_idle_tick(void) {
     if (busy) return;
     busy = true;
     CpuContext *c = &g_cpu;
-    static uint64_t next, nextAx;
+    static uint64_t next;
     // antar callback disc dulu; bila jadwal retrace belum tiba, tidak perlu menunggu
     int delivered = 0;
     while (delivered < 8 && dvd_deliver(c)) delivered++;
     if (delivered && host_us() < next) { busy = false; return; }
     const uint32_t sda = 0x80578640u;
-    // dua jadwal: retrace 60 Hz dan frame suara tiap 3 ms. Satu panggilan hanya menjalankan satu,
-    // agar thread suara yang dibangunkan sempat bekerja sebelum frame berikutnya
     uint64_t now = host_us();
-    const bool ax = ax_ready();
-    if (ax && (!nextAx || now > nextAx + 100000)) nextAx = now;
     if (!next || now >= next) next = !next || now > next + 16667 ? now : next;
     else {
-        const uint64_t until = ax && nextAx < next ? nextAx : next;
-        if (until > now) { usleep(until - now); g_perf[PERF_WAIT] += until - now; }
-        if (until != next) { nextAx += 3000; ax_frame(c); busy = false; return; }
+        // suara mengikuti pemutarnya: frame AX dibuat selama cadangan belum 100 ms. Satu panggilan
+        // hanya satu frame, agar thread suara yang dibangunkan sempat bekerja sebelum frame berikutnya
+        if (ax_ready() && host_audio_level() < 3200) { ax_frame(c); busy = false; return; }
+        const uint64_t until = std::min<uint64_t>(next, now + 2000);
+        usleep(until - now);
+        g_perf[PERF_WAIT] += until - now;
+        if (until != next) { busy = false; return; }
     }
     next += 16667;
     const uint32_t count = MemoryInline::Read32Slow(sda - 28404) + 1;

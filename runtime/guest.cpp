@@ -59,6 +59,7 @@ extern "C" void GX_HLE_FIFO_WriteCommand(uint8_t c, uint32_t a, uint32_t b) { GX
 extern "C" void GX_HLE_FIFO_WriteBurst(const uint8_t *d, uint32_t n) { gx_write(d, n); }
 
 static void thread_chain(const char *who, uint32_t context, uint32_t sp);   // threads.inc
+static void ax_report();                                                     // ax.inc
 
 extern "C" void guest_status(void) {
     // retrace hanya maju bila game menganggur: kalau diam, catat di mana kode game berputar
@@ -79,6 +80,7 @@ extern "C" void guest_status(void) {
              (unsigned long long)((host_us() - start) / 1000000), (unsigned long long)(g_perf[PERF_DRAW] / 1000),
              (unsigned long long)(g_perf[PERF_SHOW] / 1000), (unsigned long long)(g_perf[PERF_DISC] / 1000),
              (unsigned long long)(g_perf[PERF_WAIT] / 1000));
+    ax_report();
     guest_mmio_status();
 }
 
