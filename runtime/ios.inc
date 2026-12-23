@@ -38,3 +38,11 @@ static void ios_ioctl_async(CpuContext *c) {
     if (fd < g_fds.size() && g_fds[fd] == "/dev/stm/eventhook") { c->gpr[3] = 0; return; }
     ios_done(c, cb, 0, data);
 }
+// Bluetooth (Wii Remote) belum ada: permintaan async ke /dev/usb tidak pernah dijawab.
+// Menjawabnya seketika membuat callback meminta lagi tanpa henti.
+static void ios_ioctlv_async(CpuContext *c) {
+    const uint32_t fd = c->gpr[3], cb = c->gpr[8], data = c->gpr[9];
+    ios_log("ioctlv_async", fd, c->gpr[4]);
+    if (fd < g_fds.size() && g_fds[fd].rfind("/dev/usb/", 0) == 0) { c->gpr[3] = 0; return; }
+    ios_done(c, cb, 0, data);
+}

@@ -22,7 +22,7 @@ SKIP(8026F718, "IOS_CloseAsync", (ios_log("close_async", c->gpr[3], 0), ios_done
 SKIP(8026FEA8, "IOS_Ioctl", (ios_log("ioctl", c->gpr[3], c->gpr[4]), c->gpr[3] = 0))
 SKIP(8026FD70, "IOS_IoctlAsync", ios_ioctl_async(c))
 SKIP(802701F8, "IOS_Ioctlv", (ios_log("ioctlv", c->gpr[3], c->gpr[4]), c->gpr[3] = 0))
-SKIP(80270114, "IOS_IoctlvAsync", (ios_log("ioctlv_async", c->gpr[3], c->gpr[4]), ios_done(c, c->gpr[8], 0, c->gpr[9])))
+SKIP(80270114, "IOS_IoctlvAsync", ios_ioctlv_async(c))
 SKIP(8026F880, "IOS_ReadAsync", (ios_log("read_async", c->gpr[3], c->gpr[5]), ios_done(c, c->gpr[6], 0, c->gpr[7])))
 SKIP(8026FA88, "IOS_WriteAsync", (ios_log("write_async", c->gpr[3], c->gpr[5]), ios_done(c, c->gpr[6], c->gpr[5], c->gpr[7])))
 SKIP(8026FC90, "IOS_SeekAsync", (ios_log("seek_async", c->gpr[3], c->gpr[4]), ios_done(c, c->gpr[6], 0, c->gpr[7])))
