@@ -24,9 +24,14 @@ Hasil: `Rune-Frontier.nro` (uji boot), `librff_recomp.a`, `report.txt`, `link.lo
 
 ## Menjalankan uji boot di Switch
 
-1. Salin `Rune-Frontier.nro` dan `main.dol` ke `sdmc:/switch/Rune-Frontier/`.
-   Asset disc (folder `files` hasil ekstraksi) diganti nama menjadi `game` dan ditaruh di
-   `sdmc:/switch/Rune-Frontier/game/`, dan `sys/fst.bin` di `sdmc:/switch/Rune-Frontier/fst.bin` (belum dibaca oleh uji boot).
+1. Susun kartu SD mengikuti hasil ekstraksi disc (folder `files` diberi nama `game`):
+
+   ```
+   sdmc:/switch/Rune-Frontier/
+   ├── Rune-Frontier.nro
+   ├── sys/     <- isi folder sys hasil ekstraksi (main.dol, fst.bin, ...)
+   └── game/    <- isi folder files hasil ekstraksi, susunannya jangan diubah
+   ```
 2. Buka hbmenu lewat title takeover (tahan R saat membuka game), bukan dari Album.
 3. Tunggu 1-2 menit, tekan + untuk keluar, lalu ambil `sdmc:/switch/Rune-Frontier/Rune-Frontier.log`.
 
