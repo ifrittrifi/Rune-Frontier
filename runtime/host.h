@@ -19,6 +19,8 @@ enum { PERF_DRAW, PERF_SHOW, PERF_DISC, PERF_WAIT, PERF_N };
 extern uint64_t g_perf[PERF_N];
 uint64_t host_us(void);
 
+extern int g_dump_draws;      /* >0: catat rincian sekian perintah gambar berikutnya */
+
 void gx_write(const uint8_t *data, uint32_t len);         /* byte FIFO, urutan big-endian */
 typedef struct {
     uint64_t bytes, draws, vertices, xf_loads, bp_loads, cp_loads, display_lists, frames, errors;

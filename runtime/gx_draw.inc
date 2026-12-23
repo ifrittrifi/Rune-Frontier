@@ -236,6 +236,20 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     else if (kind == 0x98) for (uint32_t i = 0; i + 2 < count; i++) tri(i, i + 1, i + 2);
     else if (kind == 0xA0) for (uint32_t i = 1; i + 1 < count; i++) tri(0, i, i + 1);
     const uint32_t n = uint32_t(out.size()) - first;
+    if (g_dump_draws > 0) {
+        g_dump_draws--;
+        const Vtx &a = v[0], &c = v[count > 2 ? 2 : 0];
+        auto sx = [](const Vtx &q) { return q.ok ? (q.g.pos[0] / q.g.pos[3] + 1) * (GX_WIDTH / 2) : -1; };
+        auto sy = [](const Vtx &q) { return q.ok ? (q.g.pos[1] / q.g.pos[3] + 1) * (GX_HEIGHT / 2) : -1; };
+        host_log("[gambar] op=%02X n=%u segitiga=%u (%.0f,%.0f)-(%.0f,%.0f) warna=%08X/%08X state=%X", op, count, n / 3,
+                 sx(a), sy(a), sx(c), sy(c), a.g.color, c.g.color, state);
+        const uint32_t ti = bpreg[0x88 + (map & 3) + (map & 4 ? 0x20 : 0)], ta = bpreg[0x94 + (map & 3) + (map & 4 ? 0x20 : 0)];
+        host_log("[gambar] tekstur=%d fmt=%u %ux%u alamat=0x%08X gen=%06X tev_order=%06X c0=%06X a0=%06X c1=%06X a1=%06X alphacmp=%06X", tex ? 1 : 0,
+                 (ti >> 20) & 15, (ti & 0x3FF) + 1, ((ti >> 10) & 0x3FF) + 1, (ta & 0xFFFFFF) << 5, bpreg[0], bpreg[0x28],
+                 bpreg[0xC0], bpreg[0xC1], bpreg[0xC2], bpreg[0xC3], bpreg[0xF3]);
+        host_log("[gambar] tevreg=%06X %06X %06X %06X %06X %06X %06X %06X", bpreg[0xE0], bpreg[0xE1], bpreg[0xE2], bpreg[0xE3],
+                 bpreg[0xE4], bpreg[0xE5], bpreg[0xE6], bpreg[0xE7]);
+    }
     if (!n || out.size() > 600000) { out.resize(first); return; }
     auto &b = g_build.batches;
     if (!b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex) b.back().count += n;

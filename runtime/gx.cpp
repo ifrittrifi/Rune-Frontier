@@ -12,6 +12,7 @@
 #include <vector>
 
 uint64_t g_perf[PERF_N];
+int g_dump_draws;
 extern "C" uint64_t host_us(void) {
     return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }

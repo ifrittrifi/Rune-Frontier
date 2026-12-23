@@ -18,6 +18,11 @@ extern "C" void guest_idle_tick(void) {
     const uint32_t count = MemoryInline::Read32Slow(sda - 28404) + 1;
     MemoryInline::Write32Slow(sda - 28404, count);
     g_retrace++;
+    // tiap 5 detik (maksimal 2 menit): di mana tiap thread menunggu, dan apa yang digambar
+    if (g_retrace % 300 == 0 && g_retrace <= 7200) {
+        thread_report(c->gpr[1]);
+        g_dump_draws = 4;
+    }
     ios_reply(c, MemoryInline::Read32Slow(sda - 28448), count, 0);   // callback pre-retrace
     ios_reply(c, MemoryInline::Read32Slow(sda - 28452), count, 0);   // callback post-retrace
     ios_reply(c, 0x802300D0u, sda - 28440, 0);                       // OSWakeupThread(antrean VI)

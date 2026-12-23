@@ -14,6 +14,8 @@ GuestThread *g_me;                                            // thread yang sed
 std::vector<std::pair<uint32_t, GuestThread *>> g_threads;    // OSContext -> thread
 }
 
+static uint32_t be32_at(const uint8_t *p) { return (uint32_t(p[0]) << 24) | (p[1] << 16) | (p[2] << 8) | p[3]; }
+
 static GuestThread *thread_find(uint32_t context) {
     for (auto &t : g_threads)
         if (t.first == context) return t.second;
@@ -36,6 +38,27 @@ static void thread_save_context(CpuContext *c) {
         me->context = c->gpr[3];
     }
     __real_func_80227F88(c);
+}
+
+// rantai pemanggil (alamat di kode game) dari rangka tumpukan guest: menunjukkan thread menunggu di mana
+static void thread_chain(const char *who, uint32_t context, uint32_t sp) {
+    char line[200];
+    int at = snprintf(line, sizeof line, "[posisi] %s 0x%08X:", who, context);
+    for (int i = 0; i < 14 && at < 180; i++) {
+        const uint8_t *p = guest_ptr(sp, 4);
+        if (!p) break;
+        const uint32_t up = be32_at(p);
+        const uint8_t *q = up > sp ? guest_ptr(up + 4, 4) : nullptr;
+        if (!q) break;
+        at += snprintf(line + at, sizeof line - at, " %08X", be32_at(q));
+        sp = up;
+    }
+    host_log("%s", line);
+}
+static void thread_report(uint32_t sp_now) {
+    thread_chain("aktif", g_me ? g_me->context : 0, sp_now);
+    for (auto &t : g_threads)
+        if (t.second != g_me) thread_chain("tidur", t.first, t.second->cpu.gpr[1]);
 }
 
 static void thread_main(void *arg) {
