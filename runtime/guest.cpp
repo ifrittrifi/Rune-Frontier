@@ -3,6 +3,7 @@
 #include "guest_abi/dispatch.h"
 #include "host.h"
 #include <algorithm>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -79,6 +80,7 @@ static void trace(const char *name, CpuContext *c) {
 #define TRACE(addr, name) extern "C" void __real_func_##addr(CpuContext *); \
     extern "C" void __wrap_func_##addr(CpuContext *c) { trace(name, c); __real_func_##addr(c); }
 #define SKIP(addr, name, body) extern "C" void __wrap_func_##addr(CpuContext *c) { trace(name, c); body; }
+#include "ios.inc"
 #include "hooks.inc"
 
 extern "C" void guest_run(void) {
