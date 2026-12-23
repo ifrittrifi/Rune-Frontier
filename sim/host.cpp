@@ -28,6 +28,7 @@ static void stack_dump(const char *why) {
 
 extern "C" void host_guest_halt(void) { stack_dump("berhenti"); fflush(stdout); _exit(0); }
 
+static uint64_t g_audioIn, g_audioStart;
 // keluaran suara mentah (32 kHz stereo) ke SIM_SUARA
 extern "C" void host_audio(const int16_t *lr, int frames) {
     static FILE *f = getenv("SIM_SUARA") ? fopen(getenv("SIM_SUARA"), "wb") : nullptr;
@@ -37,7 +38,6 @@ extern "C" void host_audio(const int16_t *lr, int frames) {
 }
 
 // pemutar tiruan: menghabiskan 32000 sampel per detik sejak sampel pertama
-static uint64_t g_audioIn, g_audioStart;
 extern "C" int host_audio_level(void) {
     if (!g_audioStart) return 0;
     const int64_t left = (int64_t)g_audioIn - (int64_t)((host_us() - g_audioStart) * 32 / 1000);
