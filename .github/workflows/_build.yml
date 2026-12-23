@@ -86,7 +86,7 @@ jobs:
       - name: Kompilasi runtime dan MesaBO2 (cepat, lebih dulu)
         run: |
           mkdir -p "$RUNNER_TEMP/objcache" "$RUNNER_TEMP/out"
-          docker run --rm -e MINE=/src/mine -e WC=/src/wc -e MB=/src/mb -e MESA_SDK=/mesa-sdk -e OUT=/out \
+          docker run --rm -e MINE=/src/mine -e WC=/src/wc -e MB=/src/mb -e MESA_SDK=/mesa-sdk -e OUT=/out -e GITHUB_SHA \
             -v "$GITHUB_WORKSPACE:/src:ro" -v "$MESA_SDK:/mesa-sdk:ro" -v "$RUNNER_TEMP/out:/out" \
             devkitpro/devkita64:latest bash /src/mine/tools/switch_build.sh runtime
 

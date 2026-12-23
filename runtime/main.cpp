@@ -64,9 +64,16 @@ static void pad_publish(PadState *pad) {
 // inti 1: tidak berebut dengan thread utama (inti 0) yang menampilkan layar
 static void guest_thread(void *) { guest_run(); g_halted = 1; }
 
+// nomor commit yang dibangun (diisi tools/switch_build.sh), agar log menunjukkan versi NRO
+#ifndef RFF_VERSI
+#define RFF_VERSI lokal
+#endif
+#define RFF_TEKS2(x) #x
+#define RFF_TEKS(x) RFF_TEKS2(x)
+
 int main(int, char **) {
     g_log = fopen("sdmc:/switch/Rune-Frontier/Rune-Frontier.log", "w");
-    host_log("Rune Frontier: uji boot");
+    host_log("Rune Frontier: uji boot, versi " RFF_TEKS(RFF_VERSI));
     MesaBo2Config cfg{};
     cfg.app_name = "Rune Factory Frontier";
     cfg.width = 1280; cfg.height = 720;

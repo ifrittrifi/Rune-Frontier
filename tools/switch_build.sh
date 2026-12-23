@@ -17,6 +17,7 @@ HOSTINC="-I$MINE/runtime -I$MB/include -I$MESA_SDK/include -I$DEVKITPRO/libnx/in
 
 case "${1:?runtime|link}" in
 runtime)
+  VERSI=${GITHUB_SHA:-lokal}; VERSI=${VERSI:0:7}
   dkp-pacman -S --needed --noconfirm switch-zlib switch-libexpat >/dev/null
   command -v clang++ >/dev/null || { apt-get update -qq && apt-get install -y -qq clang >/dev/null; }
   inc=""
@@ -30,7 +31,7 @@ runtime)
     echo "clang $(basename "$f")"; $CLANG $opt -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
   for f in "$MINE/runtime/main.cpp" "$MINE/runtime/gx.cpp" "$MINE/runtime/gpu.cpp" "$MINE/runtime/fiber.cpp" "$MB/src/mesabo2.cpp" "$MB/src/guard.cpp"; do
-    echo "g++ $(basename "$f")"; $GXX $ARCH $HOSTINC -std=gnu++17 -O3 -DVK_NO_PROTOTYPES -c "$f" -o "$O/$(basename "$f" .cpp).o"
+    echo "g++ $(basename "$f")"; $GXX $ARCH $HOSTINC -std=gnu++17 -O3 -DVK_NO_PROTOTYPES -DRFF_VERSI="$VERSI" -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
   for f in "$MINE/runtime/emutls.c" "$MB/src/elf_stubs.c"; do
     echo "gcc $(basename "$f")"; $GCC $ARCH $HOSTINC -O2 -c "$f" -o "$O/$(basename "$f" .c).o"
