@@ -9,7 +9,7 @@ struct Present {
 } g_present;
 uint32_t g_frame[GX_WIDTH * GX_HEIGHT];
 int g_fw, g_fh;
-uint64_t g_seen;
+uint64_t g_seen, g_drawn[MESABO2_FRAMES_IN_FLIGHT];
 }
 
 static void present_init(const MesaBo2Context &vk) {
@@ -54,14 +54,22 @@ static bool present_frame(const MesaBo2Context &vk, const MesaBo2Frame &f) {
     int dw = H * 4 / 3;
     if (dw > W) dw = W;
     const int left = (W - dw) / 2;
-    uint32_t *out = g_present.map[f.frame_slot];
-    for (int y = 0; y < H; y++, out += W) {
-        const uint32_t *src = g_frame + (y * g_fh / H) * GX_WIDTH;
-        for (int x = 0; x < W; x++) {
-            uint32_t c = (x < left || x >= left + dw) ? 0 : src[(x - left) * g_fw / dw];
-            if (g_present.bgr) c = (c & 0x0000FF00u) | ((c & 255) << 16) | ((c >> 16) & 255);
-            out[x] = c | 0xFF000000u;
+    // buffer tiap slot hanya diisi ulang bila ada frame game baru
+    if (g_drawn[f.frame_slot] != g_seen) {
+        g_drawn[f.frame_slot] = g_seen;
+        const uint64_t t0 = host_us();
+        static int sx[1920];
+        for (int x = 0; x < W && x < 1920; x++) sx[x] = (x < left || x >= left + dw) ? -1 : (x - left) * g_fw / dw;
+        uint32_t *out = g_present.map[f.frame_slot];
+        for (int y = 0; y < H; y++, out += W) {
+            const uint32_t *src = g_frame + (y * g_fh / H) * GX_WIDTH;
+            for (int x = 0; x < W && x < 1920; x++) {
+                uint32_t c = sx[x] < 0 ? 0 : src[sx[x]];
+                if (g_present.bgr) c = (c & 0x0000FF00u) | ((c & 255) << 16) | ((c >> 16) & 255);
+                out[x] = c | 0xFF000000u;
+            }
         }
+        g_perf[PERF_SHOW] += host_us() - t0;
     }
     VkBufferImageCopy region{};
     region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};

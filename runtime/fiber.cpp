@@ -1,6 +1,9 @@
 #include "fiber.h"
 #include <pthread.h>
 #include <stdlib.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 
 struct Fiber {
     pthread_t thread;
@@ -19,6 +22,9 @@ static void wait_turn(Fiber *f) {   // dipanggil dengan g_baton terkunci
 }
 static void *entry(void *p) {
     Fiber *f = static_cast<Fiber *>(p);
+#ifdef __SWITCH__
+    svcSetThreadCoreMask(CUR_THREAD_HANDLE, 1, 1u << 1);
+#endif
     pthread_mutex_lock(&g_baton);
     wait_turn(f);
     pthread_mutex_unlock(&g_baton);

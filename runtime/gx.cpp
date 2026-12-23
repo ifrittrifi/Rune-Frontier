@@ -3,10 +3,16 @@
 // Belum: TEV bertingkat, pencahayaan, kabut, tekstur hasil salinan EFB, clipping penuh.
 #include "host.h"
 #include <algorithm>
+#include <chrono>
 #include <math.h>
 #include <pthread.h>
 #include <string.h>
 #include <vector>
+
+uint64_t g_perf[PERF_N];
+extern "C" uint64_t host_us(void) {
+    return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 namespace {
 std::vector<uint8_t> buf;
@@ -106,7 +112,9 @@ size_t one(const uint8_t *p, size_t len) {
         size_t n = 3 + size_t(count) * vertex_size(op & 7);
         if (len < n) return 0;
         st.draws++; st.vertices += count;
+        const uint64_t t0 = host_us();
         draw(op, p + 3, count, vertex_size(op & 7));
+        g_perf[PERF_DRAW] += host_us() - t0;
         return n;
     }
     if (st.errors++ < 20) host_log("[gx] opcode tidak dikenal 0x%02X", op);

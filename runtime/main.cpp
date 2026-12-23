@@ -6,6 +6,7 @@
 #include <switch.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "present.inc"
 
@@ -33,6 +34,7 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
 }
 }
 
+// inti 1: tidak berebut dengan thread utama (inti 0) yang menampilkan layar
 static void guest_thread(void *) { guest_run(); g_halted = 1; }
 
 int main(int, char **) {
@@ -58,7 +60,7 @@ int main(int, char **) {
     gx_reset();
     if (guest_load_dol("sdmc:/switch/Rune-Frontier/game/sys/main.dol") == 0) {
         guest_load_fst("sdmc:/switch/Rune-Frontier/game/sys/fst.bin", "sdmc:/switch/Rune-Frontier/game/files");
-        Result rc = threadCreate(&t, guest_thread, NULL, NULL, 8 << 20, 0x2C, -2);
+        Result rc = threadCreate(&t, guest_thread, NULL, NULL, 8 << 20, 0x2C, 1);
         if (R_SUCCEEDED(rc) && R_SUCCEEDED(threadStart(&t))) started = 1;
         else host_log("thread guest gagal: 0x%X", rc);
     }

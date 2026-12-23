@@ -10,7 +10,11 @@ extern "C" void guest_idle_tick(void) {
     busy = true;
     CpuContext *c = &g_cpu;
     const uint32_t sda = 0x80578640u;
-    usleep(16000);
+    // tunggu sampai jadwal retrace berikutnya (60 Hz), bukan selalu 16 ms penuh
+    static uint64_t next;
+    const uint64_t now = host_us();
+    if (next > now) { usleep(next - now); g_perf[PERF_WAIT] += next - now; next += 16667; }
+    else next = now + 16667;
     const uint32_t count = MemoryInline::Read32Slow(sda - 28404) + 1;
     MemoryInline::Write32Slow(sda - 28404, count);
     g_retrace++;

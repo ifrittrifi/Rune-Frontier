@@ -26,10 +26,11 @@ runtime)
   CLANG="clang++ --target=aarch64-none-elf --sysroot=$DKA/aarch64-none-elf -mcpu=cortex-a57+crypto -fPIE -ffunction-sections -femulated-tls -D__SWITCH__ -D_GNU_SOURCE $inc -std=gnu++17 -O1 -fno-fast-math -ffp-contract=off -fno-strict-aliasing -w -I$WC/runtime/include -I$MINE/runtime"
   for f in "$MINE/runtime/guest.cpp" "$MINE/runtime/memory.cpp" "$WC/runtime/src/ppc_helpers.cpp" \
            "$WC/runtime/src/ppc_quantized.cpp" "$WC/runtime/src/fpu_helpers.cpp"; do
-    echo "clang $(basename "$f")"; $CLANG -c "$f" -o "$O/$(basename "$f" .cpp).o"
+    opt=; [ "$(basename "$f")" = memory.cpp ] && opt=-O3   # dipanggil pada tiap akses memori guest
+    echo "clang $(basename "$f")"; $CLANG $opt -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
   for f in "$MINE/runtime/main.cpp" "$MINE/runtime/gx.cpp" "$MINE/runtime/fiber.cpp" "$MB/src/mesabo2.cpp" "$MB/src/guard.cpp"; do
-    echo "g++ $(basename "$f")"; $GXX $ARCH $HOSTINC -std=gnu++17 -O2 -DVK_NO_PROTOTYPES -c "$f" -o "$O/$(basename "$f" .cpp).o"
+    echo "g++ $(basename "$f")"; $GXX $ARCH $HOSTINC -std=gnu++17 -O3 -DVK_NO_PROTOTYPES -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
   for f in "$MINE/runtime/emutls.c" "$MB/src/elf_stubs.c"; do
     echo "gcc $(basename "$f")"; $GCC $ARCH $HOSTINC -O2 -c "$f" -o "$O/$(basename "$f" .c).o"

@@ -50,6 +50,7 @@ static uint32_t dvd_read(uint32_t info, uint32_t dst, uint32_t len, uint32_t off
         FILE *f = std::fopen((g_gameDir + e.path).c_str(), "rb");
         if (!f) host_log("[dvd] file tidak ada: %s (diisi nol)", e.path.c_str());
         else std::fseek(f, offset, SEEK_SET);
+        const uint64_t t0 = host_us();
         uint8_t buf[4096];
         for (uint32_t done = 0; done < len;) {
             const uint32_t want = std::min<uint32_t>(sizeof buf, len - done);
@@ -59,6 +60,7 @@ static uint32_t dvd_read(uint32_t info, uint32_t dst, uint32_t len, uint32_t off
             done += want;
         }
         if (f) std::fclose(f);
+        g_perf[PERF_DISC] += host_us() - t0;
         return len;
     }
     host_log("[dvd] tidak ada file dengan awal 0x%08X", start);

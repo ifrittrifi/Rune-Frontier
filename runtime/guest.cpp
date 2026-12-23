@@ -64,6 +64,11 @@ extern "C" void guest_status(void) {
     host_log("[status] gx byte=%llu draw=%llu vertex=%llu dl=%llu frame=%llu error=%llu", (unsigned long long)s.bytes,
              (unsigned long long)s.draws, (unsigned long long)s.vertices, (unsigned long long)s.display_lists,
              (unsigned long long)s.frames, (unsigned long long)s.errors);
+    static uint64_t start = host_us();
+    host_log("[waktu] detik=%llu gambar_ms=%llu layar_ms=%llu disc_ms=%llu tunggu_ms=%llu",
+             (unsigned long long)((host_us() - start) / 1000000), (unsigned long long)(g_perf[PERF_DRAW] / 1000),
+             (unsigned long long)(g_perf[PERF_SHOW] / 1000), (unsigned long long)(g_perf[PERF_DISC] / 1000),
+             (unsigned long long)(g_perf[PERF_WAIT] / 1000));
     guest_mmio_status();
 }
 

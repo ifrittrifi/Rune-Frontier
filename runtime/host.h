@@ -14,6 +14,11 @@ void guest_run(void);
 void guest_idle_tick(void);                               /* retrace saat penjadwal menganggur */
 void guest_status(void);                                  /* tulis posisi terakhir ke log */
 
+/* pengukur waktu (mikrodetik, akumulasi): gambar GX, salin ke layar, baca disc, menunggu retrace */
+enum { PERF_DRAW, PERF_SHOW, PERF_DISC, PERF_WAIT, PERF_N };
+extern uint64_t g_perf[PERF_N];
+uint64_t host_us(void);
+
 void gx_write(const uint8_t *data, uint32_t len);         /* byte FIFO, urutan big-endian */
 typedef struct {
     uint64_t bytes, draws, vertices, xf_loads, bp_loads, cp_loads, display_lists, frames, errors;
