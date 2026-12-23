@@ -1,8 +1,8 @@
 // Sinyal layar (retrace 60 Hz). Tidak ada interupsi, jadi disuntikkan saat penjadwal game menganggur:
-// SelectThread memanggil OSEnableInterrupts lalu menunggu sampai ada thread yang siap.
+// SelectThread memasang konteks idle (OSSetCurrentContext) lalu menunggu sampai ada thread yang siap.
 // Disertakan dari guest.cpp.
 #include <unistd.h>
-extern "C" void __real_func_8022C2C4(CpuContext *);   // OSEnableInterrupts
+extern "C" void __real_func_80227F20(CpuContext *);   // OSSetCurrentContext
 
 static void vi_idle(CpuContext *c) {
     const uint32_t sda = 0x80578640u;
@@ -17,8 +17,8 @@ static void vi_idle(CpuContext *c) {
         if (n == 600) host_log("[vi] semua thread menunggu sesuatu selain layar");
     }
 }
-extern "C" void __wrap_func_8022C2C4(CpuContext *c) {
-    const bool idle = c->lr == 0x8022F45Cu;
-    __real_func_8022C2C4(c);
+extern "C" void __wrap_func_80227F20(CpuContext *c) {
+    const bool idle = c->lr == 0x8022F458u;
+    __real_func_80227F20(c);
     if (idle) vi_idle(c);
 }
