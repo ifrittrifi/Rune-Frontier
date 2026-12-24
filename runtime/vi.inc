@@ -29,16 +29,25 @@ extern "C" void guest_idle_tick(void) {
     if (delivered && host_us() < next) { busy = false; return; }
     const uint32_t sda = 0x80578640u;
     uint64_t now = host_us();
-    if (!next || now >= next) next = !next || now > next + 16667 ? now : next;
-    else {
+    // Tidak ada interupsi, jadi retrace yang jatuh tempo saat game sibuk menghitung baru bisa diantar di
+    // sini. Utang retrace disimpan (maksimal 4): tanpa ini tiap frame berat masih menunggu satu retrace
+    // penuh lagi (15 fps tepat padahal hitungannya ~50 ms) dan jam game berjalan setengah kecepatan.
+    static int ax_budget = 4;   // frame suara yang boleh mendahului retrace yang sudah terlambat
+    const bool need_audio = ax_ready() && host_audio_level() < 3200;
+    if (!next) next = now;
+    if (now < next) {
         // suara mengikuti pemutarnya: frame AX dibuat selama cadangan belum 100 ms. Satu panggilan
         // hanya satu frame, agar thread suara yang dibangunkan sempat bekerja sebelum frame berikutnya
-        if (ax_ready() && host_audio_level() < 3200) { ax_frame(c); busy = false; return; }
+        if (need_audio) { ax_frame(c); busy = false; return; }
         const uint64_t until = std::min<uint64_t>(next, now + 2000);
         usleep(until - now);
         g_perf[PERF_WAIT] += until - now;
         if (until != next) { busy = false; return; }
+    } else {
+        if (need_audio && ax_budget > 0) { ax_budget--; ax_frame(c); busy = false; return; }
+        if (now > next + 4 * 16667) next = now - 4 * 16667;
     }
+    ax_budget = 4;
     next += 16667;
     gx_flush();   // jangan sampai sisa frame tertahan di penampung
     const uint32_t count = MemoryInline::Read32Slow(sda - 28404) + 1;
