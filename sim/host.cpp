@@ -53,7 +53,14 @@ extern "C" void host_pad_get(HostPad *out) {
     const int t = now_s() - g_start;
     for (const char *p = getenv("SIM_TEKAN"); p && *p;) {
         int at = 0; unsigned b = 0;
-        if (sscanf(p, "%d:%x", &at, &b) == 2 && t == at) out->buttons |= b;
+        if (sscanf(p, "%d:%x", &at, &b) == 2 && t == at) {
+            out->buttons |= b & 0xFFFF;
+            // bit tambahan untuk stik kiri: kiri, kanan, atas, bawah
+            if (b & 0x10000) out->lx = -1;
+            if (b & 0x20000) out->lx = 1;
+            if (b & 0x40000) out->ly = 1;
+            if (b & 0x80000) out->ly = -1;
+        }
         p = strchr(p, ',');
         if (p) p++;
     }
