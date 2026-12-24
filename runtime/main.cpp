@@ -1,7 +1,6 @@
 // Sisi Switch: log ke SD, thread guest, dan tampilan status lewat MesaBO2.
 // Layar: hitam = guest berjalan tanpa frame, merah = guest berhenti, selain itu gambar game.
 // Kontrol: gamepad Switch = Classic Controller. Tahan + dan - selama 1 detik untuk keluar. Log: sdmc:/switch/Rune-Frontier/Rune-Frontier.log
-#include <unistd.h>
 #include "host.h"
 #include "gpu.h"
 #include <mesabo2/mesabo2.h>
@@ -164,13 +163,6 @@ int main(int, char **) {
     if (R_SUCCEEDED(rp)) rp = threadStart(&tp);
     host_log("profil=0x%X", rp);
 
-    // Kode game hasil konversi dibatasi CPU. Mode boost resmi Horizon menaikkan CPU 1020 -> 1785 MHz dengan
-    // GPU diturunkan ke minimum. Berkas tanpa-boost.txt di folder ini mematikannya (untuk membandingkan).
-    if (access("sdmc:/switch/Rune-Frontier/tanpa-boost.txt", F_OK) != 0)
-        host_log("boost_cpu=0x%X", appletSetCpuBoostMode(ApmCpuBoostMode_FastLoad));
-    else
-        host_log("boost_cpu=mati");
-
     Thread t;
     int started = 0;
     gx_reset();
@@ -210,7 +202,6 @@ int main(int, char **) {
         mesabo2_end_frame(&vk, &f);
     }
     guest_status();
-    appletSetCpuBoostMode(ApmCpuBoostMode_Normal);
     if (g_log) fclose(g_log);
     svcExitProcess();   // thread guest tidak bisa dihentikan dengan aman
 }
