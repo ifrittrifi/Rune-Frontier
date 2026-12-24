@@ -21,6 +21,11 @@ nm --defined-only "$LIB" | awk '$2=="T" && $3 ~ /^func_[0-9A-F]+$/ && length($3)
   echo "extern const uint32_t g_regCount; const uint32_t g_regCount = $(wc -l < "$O/funcs.txt");"
 } > "$O/reg_table.cpp"
 $CXX -c "$O/reg_table.cpp" -o "$O/reg_table.o"
+AR=ar NM=nm OBJCOPY=objcopy
+# SelectThread membaca memori lewat tabel kosong (lihat memory.cpp), sisanya lewat jalur cepat
+"$AR" p "$LIB" func_8022F310.o > "$O/sched.o"
+"$OBJCOPY" --redefine-sym _ZN12MemoryInline22g_fullReadablePageBiasE=rff_sched_bias "$O/sched.o"
+"$NM" -u "$O/sched.o" | grep -q rff_sched_bias || { echo "penjadwal tidak memakai tabel bias: idle tidak terdeteksi"; exit 1; }
 WRAP=""
 for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$MINE/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$'); do
   WRAP="$WRAP -Wl,--wrap=func_$a"
