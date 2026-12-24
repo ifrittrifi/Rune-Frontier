@@ -58,6 +58,8 @@ void TranslatedFunctionRegistry::Finalize() {
     directSlots_.store(slots.data(), std::memory_order_relaxed);
     directAnchor_.store(anchor, std::memory_order_relaxed);
     directSpan_.store(span, std::memory_order_release);   // terakhir: baru terlihat
+    // tanpa penanda ini panggilan statis (InvokeDirectCpu) tetap mencari biner setiap kali
+    lookupPublished_.store(true, std::memory_order_release);
 }
 
 [[noreturn]] static void missing(const char *what, uint32_t target, CpuContext *cpu) {
@@ -100,10 +102,10 @@ extern "C" void guest_status(void) {
              (unsigned long long)s.draws, (unsigned long long)s.vertices, (unsigned long long)s.display_lists,
              (unsigned long long)s.frames, (unsigned long long)s.errors);
     static uint64_t start = host_us();
-    host_log("[waktu] detik=%llu cpu_siapkan_ms=%llu cpu_rekam_gpu_ms=%llu disc_ms=%llu tunggu_ms=%llu",
+    host_log("[waktu] detik=%llu cpu_siapkan_ms=%llu cpu_rekam_gpu_ms=%llu disc_ms=%llu tunggu_ms=%llu tunggu_gx_ms=%llu",
              (unsigned long long)((host_us() - start) / 1000000), (unsigned long long)(g_perf[PERF_DRAW] / 1000),
              (unsigned long long)(g_perf[PERF_SHOW] / 1000), (unsigned long long)(g_perf[PERF_DISC] / 1000),
-             (unsigned long long)(g_perf[PERF_WAIT] / 1000));
+             (unsigned long long)(g_perf[PERF_WAIT] / 1000), (unsigned long long)(g_perf[PERF_GXWAIT] / 1000));
     ax_report();
     guest_mmio_status();
 }

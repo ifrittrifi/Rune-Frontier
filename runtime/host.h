@@ -15,7 +15,7 @@ void guest_idle_tick(void);                               /* retrace saat penjad
 void guest_status(void);                                  /* tulis posisi terakhir ke log */
 
 /* pengukur waktu (mikrodetik, akumulasi): siapkan vertex/tekstur, rekam perintah GPU, baca disc, menunggu retrace */
-enum { PERF_DRAW, PERF_SHOW, PERF_DISC, PERF_WAIT, PERF_AUDIO, PERF_N };
+enum { PERF_DRAW, PERF_SHOW, PERF_DISC, PERF_WAIT, PERF_AUDIO, PERF_GXWAIT, PERF_N };
 extern uint64_t g_perf[PERF_N];
 uint64_t host_us(void);
 
@@ -30,6 +30,9 @@ void host_pad_get(HostPad *out);
 extern int g_dump_draws;      /* >0: catat rincian sekian perintah gambar berikutnya */
 
 void gx_write(const uint8_t *data, uint32_t len);         /* byte FIFO, urutan big-endian */
+/* pengurai berjalan di inti CPU sendiri: gx_flush menyerahkan sisa byte, gx_draw_done menunggu GPU tiruan */
+void gx_flush(void);
+void gx_draw_done(void);
 typedef struct {
     uint64_t bytes, draws, vertices, xf_loads, bp_loads, cp_loads, display_lists, frames, errors;
     uint32_t clear_rgba;                                  /* 0xRRGGBBAA dari BP 0x4F/0x50 */
