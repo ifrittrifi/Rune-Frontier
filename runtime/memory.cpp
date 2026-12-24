@@ -1,5 +1,6 @@
-// Memori guest: MEM1 24 MB, MEM2 64 MB, locked cache 16 KB. Semua akses lewat jalur "Slow"
-// (benar dulu, cepat belakangan). Tulisan ke 0xCC008000 diteruskan ke pengurai GX.
+// Memori guest: MEM1 24 MB, MEM2 64 MB, locked cache 16 KB. Akses ke MEM1/MEM2 memakai jalur cepat
+// kode hasil rekompilasi (tabel bias per 1 MB); sisanya lewat jalur "Slow" di sini.
+// Tulisan ke 0xCC008000 diteruskan ke pengurai GX.
 #include "guest_abi/memory_access.h"
 #include "guest_abi/exec_guard.h"
 #include "host.h"
@@ -16,6 +17,17 @@ uint8_t lcache[0x4000] __attribute__((aligned(64)));
 uint64_t mmio_reads, mmio_writes, bad;
 uint32_t last_mmio, idle_reads;
 
+// isi tabel bias: alamat host = (bias - 1) + alamat guest. Halaman terakhir tiap wilayah dibiarkan nol
+// karena akses di ujungnya bisa melewati batas; wilayah itu tetap lewat jalur "Slow" yang memeriksa
+void map_fast(uint32_t base, uint8_t *host, uint32_t size) {
+    for (uint32_t off = 0; off + MemoryInline::kPageSize < size; off += MemoryInline::kPageSize) {
+        const uint32_t page = (base + off) >> MemoryInline::kPageShift;
+        const uintptr_t bias = reinterpret_cast<uintptr_t>(host) - base + 1;
+        MemoryInline::g_fullPageBias[page] = bias;
+        MemoryInline::g_fullReadablePageBias[page] = bias;
+        MemoryInline::g_fullWritablePageBias[page] = bias;
+    }
+}
 uint8_t *ptr(uint32_t a, uint32_t len) {
     if (a >= 0xE0000000u) return (a - 0xE0000000u) + uint64_t(len) <= sizeof lcache ? lcache + (a - 0xE0000000u) : nullptr;
     uint32_t seg = a >> 28, off = a & 0x0FFFFFFF;
@@ -100,6 +112,11 @@ void WriteResolvedFallbackFloat64(uint32_t a, double v) { WriteFloat64Slow(a, v)
 bool ResolveDeferredReads(uint32_t, size_t) { return true; }
 }  // namespace MemoryInline
 
+// Penjadwal game (SelectThread, 0x8022F310) harus tetap membaca lewat jalur "Slow", karena loop idlenya
+// hanya terdeteksi di sana. Saat build, objek fungsi itu diarahkan ke tabel kosong ini.
+extern "C" uintptr_t rff_sched_bias[MemoryInline::kPageCount];
+uintptr_t rff_sched_bias[MemoryInline::kPageCount];
+
 // dipakai ppc_helpers.cpp (dcbz)
 #include "memory.h"
 uint8_t *Memory::GetPointer(uint32_t a, size_t len) {
@@ -115,6 +132,8 @@ extern "C" void guest_mmio_status(void) {
 }
 
 extern "C" int guest_load_dol(const char *path) {
+    for (uint32_t base : {0x00000000u, 0x80000000u, 0xC0000000u}) map_fast(base, mem1, sizeof mem1);
+    for (uint32_t base : {0x10000000u, 0x90000000u, 0xD0000000u}) map_fast(base, mem2, sizeof mem2);
     FILE *f = std::fopen(path, "rb");
     if (!f) { host_log("tidak bisa membuka %s", path); return 1; }
     uint8_t h[0x100];

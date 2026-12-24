@@ -10,6 +10,8 @@ DKA=$DEVKITPRO/devkitA64
 GCC=$DKA/bin/aarch64-none-elf-gcc
 GXX=$DKA/bin/aarch64-none-elf-g++
 NM=$DKA/bin/aarch64-none-elf-nm
+AR=$DKA/bin/aarch64-none-elf-ar
+OBJCOPY=$DKA/bin/aarch64-none-elf-objcopy
 O=$OUT/rt
 mkdir -p "$O"
 ARCH="-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -D__SWITCH__"
@@ -52,6 +54,10 @@ link)
     echo "extern const uint32_t g_regCount; const uint32_t g_regCount = $(wc -l < "$O/funcs.txt");"
   } > "$O/reg_table.cpp"
   $GXX $ARCH -std=gnu++17 -O1 -c "$O/reg_table.cpp" -o "$O/reg_table.o"
+  # SelectThread membaca memori lewat tabel kosong (lihat memory.cpp), sisanya lewat jalur cepat
+  "$AR" p "$LIB" func_8022F310.o > "$O/sched.o"
+  "$OBJCOPY" --redefine-sym _ZN12MemoryInline22g_fullReadablePageBiasE=rff_sched_bias "$O/sched.o"
+  "$NM" -u "$O/sched.o" | grep -q rff_sched_bias || { echo "penjadwal tidak memakai tabel bias: idle tidak terdeteksi"; exit 1; }
   WRAP=""
   for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$MINE/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$'); do
     grep -qx "$a" "$O/funcs.txt" || { echo "hook menunjuk fungsi yang tidak ada: $a"; exit 1; }
