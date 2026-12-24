@@ -112,6 +112,7 @@ jobs:
           for f in *.ppm; do convert "$f" -resize 480x270 -quality 70 "jpg/${f%.bin.ppm}.jpg"; done
           KUNCI=$(jq -r '.inputs.kunci // ""' "$GITHUB_EVENT_PATH")
           echo "::add-mask::$KUNCI"
+          for n in f144 f180; do [ -f $n.bin ] && gzip -c $n.bin > jpg/$n.bin.gz; done; ls -l jpg/*.gz
           echo "MULAI-LAYAR"
           ffmpeg -v error -f s16le -ar 32000 -ac 2 -i "$RUNNER_TEMP/suara.raw" -b:a 64k jpg/suara.mp3 || echo "tidak ada suara"
           tar c -C jpg . | KUNCI="$KUNCI" openssl enc -aes-256-cbc -pbkdf2 -pass env:KUNCI | base64 -w 120
