@@ -72,6 +72,10 @@ void bp(uint32_t v) {
         st.frames++;
         present(data);
     }
+    else if (reg == 0x52) {                                       // salin EFB ke tekstur
+        const uint32_t addr = (bpreg[0x4B] & 0xFFFFFF) << 5;
+        efb_copies[addr] = efb_stamp(addr);
+    }
 }
 
 size_t run(const uint8_t *p, size_t len);

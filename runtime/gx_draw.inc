@@ -123,6 +123,22 @@ std::shared_ptr<const GxTexture> texture(uint32_t map) {
     return c.tex;
 }
 
+// Tujuan salinan EFB ke tekstur. Salinannya belum dibuat (perender belum bisa membaca balik EFB), jadi
+// gambar yang memakainya dilewati: kalau tidak, efek layar penuh menutupi adegan dengan hitam.
+std::map<uint32_t, uint64_t> efb_copies;   // alamat -> isi saat disalin
+uint64_t efb_stamp(uint32_t addr) {
+    const uint8_t *p = phys(addr, 4096);
+    return p ? hash_bytes(0xCBF29CE484222325ull, p, 4096) : 0;
+}
+bool from_efb_copy(uint32_t map) {
+    const uint32_t addr = (bpreg[0x94 + (map & 3) + (map & 4 ? 0x20 : 0)] & 0xFFFFFF) << 5;
+    const auto it = efb_copies.find(addr);
+    if (it == efb_copies.end()) return false;
+    if (it->second == efb_stamp(addr)) return true;
+    efb_copies.erase(it);   // memorinya sudah dipakai untuk tekstur lain
+    return false;
+}
+
 // ---------------- vertex ----------------
 struct Vtx { GxVertex g; bool ok; };
 
@@ -234,6 +250,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     if (kind >= 0xA8 || count < 3 || !size) return;   // garis/titik belum digambar
     const bool textured = (bpreg[0x00] & 15) && (bpreg[0x28] & 0x40);
     const uint32_t map = bpreg[0x28] & 7, coord = (bpreg[0x28] >> 3) & 7;
+    if (textured && from_efb_copy(map)) return;
     std::shared_ptr<const GxTexture> tex = textured ? texture(map) : nullptr;
     const uint32_t tm = bpreg[0x80 + (map & 3) + (map & 4 ? 0x20 : 0)];
     const uint32_t sampler = tex ? (tm & 15) | (tm & 16) : 0;
