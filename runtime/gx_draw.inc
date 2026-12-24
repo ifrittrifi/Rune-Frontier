@@ -126,8 +126,7 @@ std::shared_ptr<const GxTexture> texture(uint32_t map) {
 // ---------------- vertex ----------------
 struct Vtx { GxVertex g; bool ok; };
 
-float component(const uint8_t *p, uint32_t fmt, uint32_t frac) {
-    const float s = 1.0f / float(1u << frac);
+inline float component(const uint8_t *p, uint32_t fmt, float s) {
     switch (fmt) {
     case 0: return p[0] * s;
     case 1: return int8_t(p[0]) * s;
@@ -146,61 +145,80 @@ uint32_t color_value(const uint8_t *p, uint32_t fmt) {
     default: return rgba(p[0], p[1], p[2], p[3]);
     }
 }
-// alamat data atribut: langsung di aliran, atau lewat array berindeks. Memajukan p.
-const uint8_t *attribute(const uint8_t *&p, uint32_t mode, int array, uint32_t size) {
-    if (mode == 1) { const uint8_t *d = p; p += size; return d; }
-    uint32_t index = *p++;
-    if (mode == 3) index = (index << 8) | *p++;
-    return phys(arr_base[array] + index * arr_stride[array], size);
-}
+// Susunan vertex sama untuk semua vertex dalam satu perintah gambar, jadi dihitung sekali:
+// letak tiap atribut, format, skala, dan register proyeksi.
+struct Attr { uint32_t mode, at, fmt, n, step; float scale; int array; uint32_t size; };
+struct Plan { bool mtx_direct, ortho, material; uint32_t mtx, mtx_cached, material_color; Attr pos, col, uv; float m[12], proj[6], vp[5]; };
 
-Vtx vertex(const uint8_t *p, uint32_t f, uint32_t texwant) {
+void plan_vertex(Plan &pl, uint32_t f, uint32_t texwant) {
     const uint32_t a = vat_a[f], b = vat_b[f], cg = vat_c[f];
-    uint32_t mtx = matidx & 63;
-    if (vcd_lo & 1) mtx = *p++ & 63;
-    for (int i = 1; i < 9; i++) p += (vcd_lo >> i) & 1;
-    float pos[3] = {0, 0, 0};
+    pl = Plan{};
+    pl.mtx_direct = vcd_lo & 1;
+    pl.mtx = matidx & 63;
+    pl.mtx_cached = ~0u;
+    uint32_t at = 0;
+    for (int i = 0; i < 9; i++) at += (vcd_lo >> i) & 1;
     const uint32_t pm = (vcd_lo >> 9) & 3, pf = (a >> 1) & 7, pn = (a & 1) ? 3 : 2;
-    if (pm) if (const uint8_t *d = attribute(p, pm, 0, comp_bytes(pf) * pn))
-        for (uint32_t i = 0; i < pn; i++) pos[i] = component(d + i * comp_bytes(pf), pf, (a >> 4) & 31);
+    pl.pos = {pm, at, pf, pn, comp_bytes(pf), 1.0f / float(1u << ((a >> 4) & 31)), 0, comp_bytes(pf) * pn};
+    at += attr(pm, pl.pos.size);
     const uint32_t nm = (vcd_lo >> 11) & 3, nbt = (a >> 9) & 1;
-    if (nm == 1) p += comp_bytes((a >> 10) & 7) * (nbt ? 9 : 3);
-    else if (nm) p += (nm == 2 ? 1 : 2) * ((nbt && (a >> 31)) ? 3 : 1);
-    uint32_t col = 0xFFFFFFFFu;
+    if (nm == 1) at += comp_bytes((a >> 10) & 7) * (nbt ? 9 : 3);
+    else if (nm) at += (nm == 2 ? 1 : 2) * ((nbt && (a >> 31)) ? 3 : 1);
     for (int i = 0; i < 2; i++) {
         const uint32_t m = (vcd_lo >> (13 + 2 * i)) & 3, cf = (a >> (14 + 4 * i)) & 7;
-        if (!m) continue;
-        const uint8_t *d = attribute(p, m, 2 + i, color_bytes(cf));
-        if (d && i == 0) col = color_value(d, cf);
+        if (i == 0) pl.col = {m, at, cf, 1, 0, 0, 2, color_bytes(cf)};
+        at += attr(m, color_bytes(cf));
     }
-    if (!(xf[0x100E] & 1) && xf[0x1009]) col = __builtin_bswap32(xf[0x100C]);   // warna dari register material
     const uint32_t cnt[8] = {(a >> 21) & 1, b & 1, (b >> 9) & 1, (b >> 18) & 1, (b >> 27) & 1, (cg >> 5) & 1, (cg >> 14) & 1, (cg >> 23) & 1};
     const uint32_t fmt[8] = {(a >> 22) & 7, (b >> 1) & 7, (b >> 10) & 7, (b >> 19) & 7, (b >> 28) & 7, (cg >> 6) & 7, (cg >> 15) & 7, (cg >> 24) & 7};
     const uint32_t frac[8] = {(a >> 25) & 31, (b >> 4) & 31, (b >> 13) & 31, (b >> 22) & 31, cg & 31, (cg >> 9) & 31, (cg >> 18) & 31, (cg >> 27) & 31};
-    float uv[2] = {0, 0};
     for (uint32_t i = 0; i < 8; i++) {
-        const uint32_t m = (vcd_hi >> (2 * i)) & 3, n = cnt[i] ? 2 : 1;
-        if (!m) continue;
-        const uint8_t *d = attribute(p, m, 4 + i, comp_bytes(fmt[i]) * n);
-        if (d && i == texwant) for (uint32_t k = 0; k < n; k++) uv[k] = component(d + k * comp_bytes(fmt[i]), fmt[i], frac[i]);
+        const uint32_t m = (vcd_hi >> (2 * i)) & 3, n = cnt[i] ? 2 : 1, size = comp_bytes(fmt[i]) * n;
+        if (i == texwant) pl.uv = {m, at, fmt[i], n, comp_bytes(fmt[i]), 1.0f / float(1u << frac[i]), int(4 + i), size};
+        at += attr(m, size);
     }
+    pl.ortho = xf[0x1026] & 1;
+    for (int i = 0; i < 6; i++) pl.proj[i] = xff(0x1020 + i);
+    for (int i = 0; i < 2; i++) pl.vp[i] = xff(0x101A + i);
+    for (int i = 0; i < 2; i++) pl.vp[2 + i] = xff(0x101D + i);
+    pl.material = !(xf[0x100E] & 1) && xf[0x1009];
+    pl.material_color = __builtin_bswap32(xf[0x100C]);
+}
+// data atribut: langsung di aliran, atau lewat array berindeks
+inline const uint8_t *attribute(const uint8_t *v, const Attr &a) {
+    const uint8_t *p = v + a.at;
+    if (a.mode == 1) return p;
+    const uint32_t index = a.mode == 3 ? be16(p) : *p;
+    return phys(arr_base[a.array] + index * arr_stride[a.array], a.size);
+}
+
+inline void vertex(Vtx &v, const uint8_t *p, Plan &pl) {
+    const uint32_t mtx = pl.mtx_direct ? p[0] & 63 : pl.mtx;
+    if (mtx != pl.mtx_cached) {
+        pl.mtx_cached = mtx;
+        for (int r = 0; r < 3; r++) memcpy(pl.m + 4 * r, &xf[(mtx * 4 + r * 4) & 0xFF], 16);
+    }
+    float pos[3] = {0, 0, 0};
+    if (pl.pos.mode) if (const uint8_t *d = attribute(p, pl.pos))
+        for (uint32_t i = 0; i < pl.pos.n; i++) pos[i] = component(d + i * pl.pos.step, pl.pos.fmt, pl.pos.scale);
+    uint32_t col = 0xFFFFFFFFu;
+    if (pl.col.mode) if (const uint8_t *d = attribute(p, pl.col)) col = color_value(d, pl.col.fmt);
+    if (pl.material) col = pl.material_color;   // warna dari register material
+    float uv[2] = {0, 0};
+    if (pl.uv.mode) if (const uint8_t *d = attribute(p, pl.uv))
+        for (uint32_t k = 0; k < pl.uv.n; k++) uv[k] = component(d + k * pl.uv.step, pl.uv.fmt, pl.uv.scale);
     float e[3];
-    for (int r = 0; r < 3; r++) {
-        const uint32_t at = (mtx * 4 + r * 4) & 0xFF;
-        e[r] = xff(at) * pos[0] + xff(at + 1) * pos[1] + xff(at + 2) * pos[2] + xff(at + 3);
-    }
-    const bool ortho = xf[0x1026] & 1;
-    const float cx = xff(0x1020) * e[0] + (ortho ? xff(0x1021) : xff(0x1021) * e[2]);
-    const float cy = xff(0x1022) * e[1] + (ortho ? xff(0x1023) : xff(0x1023) * e[2]);
-    const float cz = xff(0x1024) * e[2] + xff(0x1025);
-    const float w = ortho ? 1.0f : -e[2];
-    Vtx v{};
+    for (int r = 0; r < 3; r++) e[r] = pl.m[4 * r] * pos[0] + pl.m[4 * r + 1] * pos[1] + pl.m[4 * r + 2] * pos[2] + pl.m[4 * r + 3];
+    const float cx = pl.proj[0] * e[0] + (pl.ortho ? pl.proj[1] : pl.proj[1] * e[2]);
+    const float cy = pl.proj[2] * e[1] + (pl.ortho ? pl.proj[3] : pl.proj[3] * e[2]);
+    const float cz = pl.proj[4] * e[2] + pl.proj[5];
+    const float w = pl.ortho ? 1.0f : -e[2];
     v.ok = w > 1e-5f;
-    if (!v.ok) return v;
+    if (!v.ok) { v.g = GxVertex{}; return; }
     // koordinat layar EFB, lalu kembali ke clip space agar GPU menginterpolasi dengan perspektif
     const float iw = 1.0f / w;
-    const float sx = cx * iw * xff(0x101A) + xff(0x101D) - 342.0f;
-    const float sy = cy * iw * xff(0x101B) + xff(0x101E) - 342.0f;
+    const float sx = cx * iw * pl.vp[0] + pl.vp[2] - 342.0f;
+    const float sy = cy * iw * pl.vp[1] + pl.vp[3] - 342.0f;
     const float z = cz * iw + 1.0f;
     v.g.pos[0] = (sx / (GX_WIDTH / 2) - 1.0f) * w;
     v.g.pos[1] = (sy / (GX_HEIGHT / 2) - 1.0f) * w;
@@ -208,7 +226,6 @@ Vtx vertex(const uint8_t *p, uint32_t f, uint32_t texwant) {
     v.g.pos[3] = w;
     v.g.uv[0] = uv[0]; v.g.uv[1] = uv[1];
     v.g.color = col;
-    return v;
 }
 
 // ---------------- penyusunan daftar gambar ----------------
@@ -224,8 +241,10 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const uint32_t state = (bm & 1) | (((bm >> 8) & 7) << 1) | (((bm >> 5) & 7) << 4) | (((bm >> 11) & 1) << 7) |
                            ((zm & 1) << 8) | (((zm >> 4) & 1) << 9) | (((zm >> 1) & 7) << 10);
     static std::vector<Vtx> v;
-    v.clear();
-    for (uint32_t i = 0; i < count; i++) v.push_back(vertex(data + size_t(i) * size, op & 7, coord));
+    static Plan pl;
+    plan_vertex(pl, op & 7, coord);
+    v.resize(count);
+    for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
     auto &out = g_build.vertices;
     const uint32_t first = uint32_t(out.size());
     auto tri = [&](uint32_t a, uint32_t b, uint32_t c) {
@@ -274,8 +293,10 @@ void present(uint32_t copy) {
     } else
         g_ready = std::move(g_build);
     g_has_ready = true;
+    const size_t last = g_ready.vertices.size();
     pthread_mutex_unlock(&front_lock);
     g_build = std::move(next);
+    g_build.vertices.reserve(last + last / 4);   // tanpa ini daftar dipindah berulang kali tiap frame
     frame_no++;
     if (textures.size() > 1024) textures.clear();
 }
