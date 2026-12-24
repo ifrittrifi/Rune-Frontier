@@ -40,6 +40,7 @@ extern "C" void guest_idle_tick(void) {
         if (until != next) { busy = false; return; }
     }
     next += 16667;
+    gx_flush();   // jangan sampai sisa frame tertahan di penampung
     const uint32_t count = MemoryInline::Read32Slow(sda - 28404) + 1;
     MemoryInline::Write32Slow(sda - 28404, count);
     g_retrace++;

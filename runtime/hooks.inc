@@ -14,10 +14,11 @@ SKIP(802348DC, "DVDOpen", (host_log("[dvd] open \"%s\"", guest_str(c->gpr[3]).c_
 SKIP(80234DB8, "DVDReadAsyncPrio", dvd_read_async(c))
 SKIP(80234EA0, "DVDReadPrio", c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6]))
 TRACE(8024DAA8, "GXInit")
-TRACE(80251768, "GXCopyDisp")
+extern "C" void __real_func_80251768(CpuContext *);
+SKIP(80251768, "GXCopyDisp", (__real_func_80251768(c), gx_flush()))
 // belum ada interupsi GPU: dilewati agar tidak menunggu selamanya
 TRACE(8023E1C8, "VIWaitForRetrace")   // tidur sampai retrace (vi.inc)
-SKIP(80250534, "GXDrawDone", (void)0)
+SKIP(80250534, "GXDrawDone", gx_draw_done())
 // DSP belum ada: inisialisasi chip suara menunggu register yang tidak pernah berubah
 SKIP(80227464, "__OSInitAudioSystem", (void)0)
 // IOS
