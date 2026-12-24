@@ -1,3 +1,5 @@
+// SCGetAspectRatio: 1 = 16:9, 0 = 4:3
+SKIP(80274FF8, "SCGetAspectRatio", c->gpr[3] = rff_layar_lebar() ? 1 : 0)
 TRACE(802261EC, "OSExceptionInit")
 TRACE(802270D4, "OSInitAlloc")
 TRACE(8022C320, "__OSInterruptInit")

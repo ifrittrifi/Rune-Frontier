@@ -1,4 +1,5 @@
 // Konteks CPU, tabel fungsi untuk panggilan tidak langsung, dan hook pelacak fungsi SDK.
+#include "lebar.h"
 #include "guest_abi/memory_access.h"
 #include "guest_abi/dispatch.h"
 #include "host.h"

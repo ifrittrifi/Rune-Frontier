@@ -1,4 +1,5 @@
 // Renderer Vulkan: segitiga GX digambar GPU ke EFB 640x528, lalu di-blit ke layar.
+#include "lebar.h"
 #include "gpu.h"
 #include "host.h"
 #include "shaders.h"
@@ -340,7 +341,7 @@ bool gpu_record(VkCommandBuffer cmd, unsigned slot, VkImage target, VkExtent2D e
     vkCmdClearColorImage_(cmd, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &all);
     barrier(cmd, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     const int W = int(extent.width), H = int(extent.height);
-    int dw = H * 4 / 3;
+    int dw = rff_layar_lebar() ? H * 16 / 9 : H * 4 / 3;
     if (dw > W) dw = W;
     VkImageBlit blit{};
     blit.srcSubresource = blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
