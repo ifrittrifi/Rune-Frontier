@@ -116,6 +116,11 @@ jobs:
             devkitpro/devkita64:latest bash -c 'dkp-pacman -S --needed --noconfirm switch-zlib switch-libexpat >/dev/null && bash /src/mine/tools/switch_build.sh link' \
             2>&1 | tee link.log
 
+      - name: Daftar simbol (untuk membaca profil di log)
+        shell: bash
+        run: |
+          zcat "$RUNNER_TEMP/out/Rune-Frontier.map.gz" | awk '$2 ~ /^[tTwW]$/'
+
       - name: Ringkasan
         if: always()
         run: cat "$RUNNER_TEMP/out/report.txt" >> "$GITHUB_STEP_SUMMARY" || true
