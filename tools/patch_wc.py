@@ -29,6 +29,13 @@ def by_size(prefix, addr, value=None):
     return "\n".join(lines) + "\n"
 
 
+# Semua thread guest berbagi satu CpuContext dan hanya satu yang berjalan pada satu waktu, jadi variabel ini
+# tidak perlu per-thread. Di Switch setiap akses thread_local lewat __emutls_get_address (~11% CPU).
+sub(inc / "cpu_context.h", r"inline thread_local CpuContext\* g_currentCpuContext", "inline CpuContext* g_currentCpuContext")
+sub(inc / "exec_guard.h", r"inline thread_local uint32_t g_currentTranslatedExecutionAddress",
+    "inline uint32_t g_currentTranslatedExecutionAddress")
+sub(inc / "dispatch.h", r"inline thread_local IndirectResolvedDispatchMemoEntry", "inline IndirectResolvedDispatchMemoEntry")
+
 mem = inc / "memory_access.h"
 for name, args, kind, addr in (
     ("FlatLoad", r"uint32_t address", "Read", "address"),
