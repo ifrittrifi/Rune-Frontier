@@ -29,10 +29,8 @@ extern "C" void guest_idle_tick(void) {
     if (delivered && host_us() < next) { busy = false; return; }
     const uint32_t sda = 0x80578640u;
     uint64_t now = host_us();
-    // Tidak ada interupsi, jadi retrace yang jatuh tempo saat game sibuk menghitung baru bisa diantar di
-    // sini. Utang retrace disimpan (maksimal 4): tanpa ini tiap frame berat masih menunggu satu retrace
-    // penuh lagi (15 fps tepat padahal hitungannya ~50 ms) dan jam game berjalan setengah kecepatan.
-    static int ax_budget = 4;   // frame suara yang boleh mendahului retrace yang sudah terlambat
+    // Retrace hanya bisa diantar saat game menunggu. Yang terlambat diantar tanpa tidur dulu (utang maksimal 4).
+    static int ax_budget = 12;   // frame suara yang boleh mendahului retrace yang sudah terlambat
     const bool need_audio = ax_ready() && host_audio_level() < 3200;
     if (!next) next = now;
     if (now < next) {
@@ -47,7 +45,7 @@ extern "C" void guest_idle_tick(void) {
         if (need_audio && ax_budget > 0) { ax_budget--; ax_frame(c); busy = false; return; }
         if (now > next + 4 * 16667) next = now - 4 * 16667;
     }
-    ax_budget = 4;
+    ax_budget = 12;
     next += 16667;
     gx_flush();   // jangan sampai sisa frame tertahan di penampung
     const uint32_t count = MemoryInline::Read32Slow(sda - 28404) + 1;

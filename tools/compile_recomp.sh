@@ -18,11 +18,11 @@ if [ -z "${CXX:-}" ]; then
 fi
 AR=${AR:-$DKA/bin/aarch64-none-elf-ar}
 ARCH=${ARCH:--fPIE}
-FLAGS="$ARCH -std=c++20 -O1 -fno-fast-math -ffp-contract=off -fno-strict-aliasing -w -I$INC -I$SRC"
+FLAGS="$ARCH -std=c++20 -O2 -fno-fast-math -ffp-contract=off -fno-strict-aliasing -w -I$INC -I$SRC"
 BUDGET=${BUDGET:-19200}
 INCREMENTAL=${INCREMENTAL:-0}
 mkdir -p "$OUT/obj" "$OUT/log" "$CACHE"
-GLOBAL=$( { "$CXX" --version | head -1; echo "$ARCH -O1 -std=c++20"; sha256sum "$0" | cut -d' ' -f1
+GLOBAL=$( { "$CXX" --version | head -1; echo "$ARCH -O2 -std=c++20"; sha256sum "$0" | cut -d' ' -f1
   cd "$INC" && find . -type f -print0 | sort -z | xargs -0 sha256sum; cd "$SRC" && find . -name '*.h' -print0 | sort -z | xargs -0 -r sha256sum; } | sha256sum | cut -d' ' -f1)
 # precompiled header: mempercepat ribuan file yang memakai header yang sama
 if [ -f "$INC/guest_abi/guest_abi.h" ]; then
