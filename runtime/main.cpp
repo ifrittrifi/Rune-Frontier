@@ -1,5 +1,5 @@
 // Sisi Switch: log ke SD, thread guest, dan tampilan status lewat MesaBO2.
-// Layar: biru = guest berjalan tanpa frame, merah = guest berhenti, selain itu gambar game.
+// Layar: hitam = guest berjalan tanpa frame, merah = guest berhenti, selain itu gambar game.
 // Kontrol: gamepad Switch = Classic Controller. Tahan + dan - selama 1 detik untuk keluar. Log: sdmc:/switch/Rune-Frontier/Rune-Frontier.log
 #include <unistd.h>
 #include "host.h"
