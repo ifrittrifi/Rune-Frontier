@@ -112,11 +112,12 @@ size_t one(const uint8_t *p, size_t len) {
     if (op >= 0x80 && op < 0xC0) {
         if (len < 3) return 0;
         uint32_t count = be16(p + 1);
-        size_t n = 3 + size_t(count) * vertex_size(op & 7);
+        const uint32_t vsize = vertex_size(op & 7);
+        size_t n = 3 + size_t(count) * vsize;
         if (len < n) return 0;
         st.draws++; st.vertices += count;
         const uint64_t t0 = host_us();
-        draw(op, p + 3, count, vertex_size(op & 7));
+        draw(op, p + 3, count, vsize);
         g_perf[PERF_DRAW] += host_us() - t0;
         return n;
     }

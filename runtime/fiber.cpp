@@ -1,5 +1,6 @@
 #include "fiber.h"
 #include <pthread.h>
+#include <stdint.h>
 #include <stdlib.h>
 #ifdef __SWITCH__
 #include <switch.h>
@@ -14,11 +15,20 @@ struct Fiber {
 };
 static pthread_mutex_t g_baton = PTHREAD_MUTEX_INITIALIZER;
 pthread_t g_fiberRunning;   // dipakai simulasi untuk mengambil sampel thread yang aktif
+#ifdef __SWITCH__
+volatile uint32_t g_fiberHandle;   // handle thread guest yang sedang memegang giliran (untuk profil)
+#endif
+static void mark_running() {
+    g_fiberRunning = pthread_self();
+#ifdef __SWITCH__
+    g_fiberHandle = threadGetCurHandle();
+#endif
+}
 
 static void wait_turn(Fiber *f) {   // dipanggil dengan g_baton terkunci
     while (!f->go) pthread_cond_wait(&f->cv, &g_baton);
     f->go = false;
-    g_fiberRunning = pthread_self();
+    mark_running();
 }
 static void *entry(void *p) {
     Fiber *f = static_cast<Fiber *>(p);
@@ -38,7 +48,7 @@ static Fiber *alloc() {
 }
 Fiber *fiber_adopt(void) {
     Fiber *f = alloc();
-    if (f) f->thread = g_fiberRunning = pthread_self();
+    if (f) { f->thread = pthread_self(); mark_running(); }
     return f;
 }
 Fiber *fiber_new(void (*fn)(void *), void *arg) {

@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <algorithm>
 
 static_assert(MESABO2_FRAMES_IN_FLIGHT <= GPU_SLOTS, "slot kurang");
 
@@ -128,6 +129,8 @@ static void guest_thread(void *) { guest_run(); g_halted = 1; }
 #define RFF_TEKS2(x) #x
 #define RFF_TEKS(x) RFF_TEKS2(x)
 
+#include "profil.inc"
+
 int main(int, char **) {
     g_log = fopen("sdmc:/switch/Rune-Frontier/Rune-Frontier.log", "w");
     host_log("Rune Frontier: uji boot, versi " RFF_TEKS(RFF_VERSI));
@@ -154,6 +157,11 @@ int main(int, char **) {
     if (R_SUCCEEDED(ra)) ra = threadCreate(&ta, audio_thread, NULL, NULL, 0x10000, 0x2B, 2);
     if (R_SUCCEEDED(ra)) ra = threadStart(&ta);
     host_log("suara=0x%X", ra);
+
+    static Thread tp;
+    Result rp = threadCreate(&tp, profil_thread, NULL, NULL, 0x10000, 0x2C, 2);
+    if (R_SUCCEEDED(rp)) rp = threadStart(&tp);
+    host_log("profil=0x%X", rp);
 
     Thread t;
     int started = 0;

@@ -36,6 +36,30 @@ const TranslatedFunctionInfo *TranslatedFunctionRegistry::FindByAddressPtrSlow(u
     return it != g_info.end() && it->address == address ? &*it : nullptr;
 }
 
+// Tabel langsung: alamat guest -> fungsi, sekali baca. Header WiiCompiled memakainya untuk semua
+// panggilan tidak langsung; tanpa ini tiap panggilan mencari biner di 17 ribu fungsi.
+void TranslatedFunctionRegistry::Finalize() {
+    if (g_info.empty()) return;
+    static std::vector<uint32_t> slots;
+    const uint32_t base = g_info.front().address;
+    const uint32_t span = (g_info.back().address - base) / 4 + 1;
+    uintptr_t lo = UINTPTR_MAX, hi = 0;
+    for (const auto &i : g_info) {
+        const uintptr_t f = reinterpret_cast<uintptr_t>(i.rawCpuInvoker);
+        lo = std::min(lo, f); hi = std::max(hi, f);
+    }
+    const uintptr_t anchor = lo - 4;                  // offset 0 berarti kosong
+    if (hi - anchor > UINT32_MAX) return;             // tetap lewat pencarian biner
+    slots.assign(span, 0);
+    for (const auto &i : g_info)
+        if (!((i.address - base) & 3))
+            slots[(i.address - base) / 4] = uint32_t(reinterpret_cast<uintptr_t>(i.rawCpuInvoker) - anchor);
+    directBase_.store(base, std::memory_order_relaxed);
+    directSlots_.store(slots.data(), std::memory_order_relaxed);
+    directAnchor_.store(anchor, std::memory_order_relaxed);
+    directSpan_.store(span, std::memory_order_release);   // terakhir: baru terlihat
+}
+
 [[noreturn]] static void missing(const char *what, uint32_t target, CpuContext *cpu) {
     host_log("[fatal] %s ke 0x%08X (lr=0x%08X ctr=0x%08X r1=0x%08X r3=0x%08X)", what, target,
              cpu ? cpu->lr : 0, cpu ? cpu->ctr : 0, cpu ? cpu->gpr[1] : 0, cpu ? cpu->gpr[3] : 0);
@@ -70,7 +94,7 @@ extern "C" void guest_status(void) {
     }
     lastRetrace = g_retrace;
     GxStats s; gx_get_stats(&s);
-    host_log("[status] fungsi SDK terakhir=%s panggilan_tak_langsung=0x%08X hook=%llu retrace=%llu", g_last, g_lastIndirect,
+    host_log("[status] fungsi SDK terakhir=%s pencarian_lambat_terakhir=0x%08X hook=%llu retrace=%llu", g_last, g_lastIndirect,
              (unsigned long long)g_hooks, (unsigned long long)g_retrace);
     host_log("[status] gx byte=%llu draw=%llu vertex=%llu dl=%llu frame=%llu error=%llu", (unsigned long long)s.bytes,
              (unsigned long long)s.draws, (unsigned long long)s.vertices, (unsigned long long)s.display_lists,
@@ -115,6 +139,8 @@ extern "C" void guest_run(void) {
         g_info[i].entryPoint = reinterpret_cast<void *>(g_regTable[i].fn);
         g_info[i].rawCpuInvoker = g_regTable[i].fn;
     }
+    TranslatedFunctionRegistry::Finalize();
+    host_log("tabel panggilan langsung: %u slot", TranslatedFunctionRegistry::FindDirectIndirectOffset(0x8000403C) ? g_regCount : 0);
     const TranslatedFunctionInfo *start = TranslatedFunctionRegistry::FindByAddressPtr(0x8000403C);
     if (!start) { host_log("fungsi awal 0x8000403C tidak ada"); return; }
     g_cpu.msr = 0x2000;                 // FPU aktif
