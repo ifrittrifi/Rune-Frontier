@@ -48,6 +48,33 @@ for name, args, kind, addr in (
     sub(mem, rf"(MKW_MEMORY_FORCE_INLINE {ret} {name}\({args}\) \{{\n)(?:.*\n)*?\}}\n",
         lambda m: m.group(1) + body + "}\n")
 
+# Akses "resolved" (beberapa field lewat satu pointer) dan paired-single meminta pointer host. Dalam mode
+# terperiksa aslinya selalu memberi null, sehingga SEMUA akses itu jatuh ke jalur paling lambat. Beri pointer
+# dari tabel bias bila seluruh rentang ada di satu potongan RAM; selain itu (MMIO, FIFO GX, tepi wilayah)
+# tetap null. Tabel "readable" dipakai juga untuk tulis: penjadwal game diarahkan ke tabel kosong di sana.
+sub(mem, r"(?=// Flat form: guest_flat_memory)",
+    "MKW_MEMORY_FORCE_INLINE uint8_t* RffHost(uint32_t start, uint32_t length) {\n"
+    "    const uintptr_t bias = g_fullReadablePageBias[start >> kPageShift];\n"
+    "    if (bias == 0 || g_fullReadablePageBias[(start + length - 1u) >> kPageShift] != bias) [[unlikely]]\n"
+    "        return nullptr;\n"
+    "    return reinterpret_cast<uint8_t*>((bias - 1u) + start);\n"
+    "}\n\n")
+sub(mem, r"if \(GuestFlat::RequiresCheckedAccess\(\)\) \{\n(?:\s*//.*\n)*\s*\(void\)needsWrite;\n\s*return nullptr;\n\s*\}",
+    "if (GuestFlat::RequiresCheckedAccess()) { (void)needsWrite; return RffHost(guestStart, length); }")
+sub(mem, r"if \(GuestFlat::RequiresCheckedAccess\(\) \|\| length == 0 \|\| length > window\) return nullptr;",
+    "if (length == 0 || length > window) return nullptr;\n"
+    "    if (GuestFlat::RequiresCheckedAccess()) return RffHost(address, length);")
+sub(mem, r"if \(GuestFlat::RequiresCheckedAccess\(\) \|\| PsqPairWindowNeedsPolicy<D>\(base\)\) \[\[unlikely\]\]",
+    "if (GuestFlat::RequiresCheckedAccess()) return RffHost(address, 8);\n"
+    "    if (PsqPairWindowNeedsPolicy<D>(base)) [[unlikely]]")
+# salinan cepat lewat alamat flat tetap: alamat itu tidak dipetakan di sini
+sub(mem, r"(?=    if \(!g_fullReadablePageBias\[from >> kPageShift\] \|\|)",
+    "    if (GuestFlat::RequiresCheckedAccess()) return;\n")
+psq = inc.parent / "isa/ppc_isa_quantized.h"
+for name, size in (("FlatHost", "Size"), ("ReadableHost", "8"), ("WritableHost", "8")):
+    sub(psq, rf"(PpcTryGetPsq{name}Inline\(uint32_t addr\)\n\{{(?:.*\n)*?\s*if \(GuestFlat::RequiresCheckedAccess\(\)\) \[\[unlikely\]\]\n\s*)return nullptr;",
+        lambda m: m.group(1) + f"return MemoryInline::RffHost(addr, {size});")
+
 # x86-64 (simulasi) harus berperilaku sama dengan Switch: periksa saat jalan, bukan dilipat.
 sub(inc / "flat_memory.h", r"#define MKW_GUEST_FLAT_FIXED_PAGE_SIZE 1\n", "")
 print("patch_wc: ok")
