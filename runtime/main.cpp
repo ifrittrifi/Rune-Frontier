@@ -159,7 +159,7 @@ int main(int, char **) {
     host_log("suara=0x%X", ra);
 
     static Thread tp;
-    Result rp = threadCreate(&tp, profil_thread, NULL, NULL, 0x10000, 0x2C, 2);
+    Result rp = threadCreate(&tp, profil_thread, NULL, NULL, 0x10000, 0x2B, 2);   // di atas pengurai gambar, agar bisa memotongnya
     if (R_SUCCEEDED(rp)) rp = threadStart(&tp);
     host_log("profil=0x%X", rp);
 
