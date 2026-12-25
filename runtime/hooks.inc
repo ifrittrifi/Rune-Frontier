@@ -65,3 +65,6 @@ SKIP(801E5F70, "mulai_muat", (g_dvdDefer++, __real_func_801E5F70(c), g_dvdDefer-
 // memulai pekerjaan itu (801E5B50): di titik ini pekerjaannya sudah tercatat
 extern "C" void __real_func_801E5B50(CpuContext *);
 SKIP(801E5B50, "kerjakan_muat", (__real_func_801E5B50(c), [](CpuContext *x) { while (dvd_deliver(x)) {} }(c)))
+// pemuatan berkelompok (800376E8): callback disc diantar SESUDAH fungsi selesai mencatat kelompoknya
+extern "C" void __real_func_800376E8(CpuContext *);
+SKIP(800376E8, "muat_kelompok", ([](CpuContext *x) { g_dvdDefer++; __real_func_800376E8(x); g_dvdDefer--; if (!g_dvdDefer) while (dvd_deliver(x)) {} }(c)))
