@@ -99,6 +99,8 @@ static void ax_frame(CpuContext *c) {
             const uint32_t v = MemoryInline::Read32Slow(h);
             host_log("[v106] obj=%08X vt=%08X w120=%08X st=%08X w128=%08X w132=%08X aktif=%d", h, v, MemoryInline::Read32Slow(h + 120),
                      MemoryInline::Read32Slow(h + 124), MemoryInline::Read32Slow(h + 128), MemoryInline::Read32Slow(h + 132), active);
+            host_log("[f] flag aktif=%08X pemutar+284=%08X +288=%08X +296=%08X +304=%08X",
+                     MemoryInline::Read32Slow(h + 256), MemoryInline::Read32Slow(h + 540), MemoryInline::Read32Slow(h + 544), MemoryInline::Read32Slow(h + 552), MemoryInline::Read32Slow(h + 560));
             for (uint32_t i = 0; base && i < count && i < 96; i++) {
                 const uint8_t *pb = guest_ptr(base + i * 320, 320);
                 if (pb && ax_r16(pb + 16) == 1)
