@@ -72,3 +72,13 @@ LIHAT(800AD95C, host_log("[cek] 800AD95C obj=%08X hasil=%u t108=%d f112=%08X f12
 LIHAT(8015B8D8, host_log("[cek] 8015B8D8 obj=%08X hasil=%u slot=%08X/%08X,%08X/%08X,%08X/%08X,%08X/%08X", a, c->gpr[3], R(1760), R(1764), R(1820), R(1824), R(1880), R(1884), R(1940), R(1944)))
 LIHAT(800EFCB0, host_log("[cek] 800EFCB0 hasil=%u", c->gpr[3]))
 LIHAT(80096E1C, host_log("[cek] 80096E1C hasil=%u mode=%u", c->gpr[3], MemoryInline::Read32Slow(R(76) + 12)))
+extern "C" void __real_func_8015942C(CpuContext *);
+extern "C" void __wrap_func_8015942C(CpuContext *c) {
+    static int n; const uint32_t a = c->gpr[3];
+    auto R = [](uint32_t p) { return MemoryInline::Read32Slow(p); };
+    const uint32_t f = R(a + 52);
+    __real_func_8015942C(c);
+    if ((f & 0x80000000u) && n++ % 30 == 0 && n < 600)
+        host_log("[cek] slot=%08X flag=%08X>%08X alfa/laju=%08X t20=%08X x=%08X tujuan=%08X geser=%08X obj=%08X obj12=%08X", a, f, R(a + 52),
+                 R(a + 40), R(a + 20), R(a + 24), R(a + 28), R(a + 32), R(a), R(R(a) + 12));
+}
