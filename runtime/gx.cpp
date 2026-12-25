@@ -5,6 +5,9 @@
 #include "gx_frame.h"
 #include <map>
 #include <algorithm>
+#ifdef __ARM_FEATURE_CRC32
+#include <arm_acle.h>
+#endif
 #include <chrono>
 #include <deque>
 #include <math.h>

@@ -97,6 +97,17 @@ uint64_t next_id = 1;
 // Sidik isi tekstur, dihitung ulang tiap frame untuk semua tekstur yang dipakai. Empat jalur terpisah agar
 // CPU bisa mengerjakannya berbarengan (rantai tunggal menunggu tiap perkalian selesai).
 uint64_t hash_bytes(uint64_t h, const uint8_t *p, size_t n) {
+#ifdef __ARM_FEATURE_CRC32
+    // instruksi CRC32 Cortex-A57 sekitar tiga kali lebih cepat daripada perkalian 64 bit
+    if (n >= 32) {
+        uint32_t a = uint32_t(h), b = uint32_t(h >> 32), c = a + 1, d = b + 1;
+        for (; n >= 32; p += 32, n -= 32) {
+            uint64_t v[4]; memcpy(v, p, 32);
+            a = __crc32cd(a, v[0]); b = __crc32cd(b, v[1]); c = __crc32cd(c, v[2]); d = __crc32cd(d, v[3]);
+        }
+        h = ((uint64_t(a) << 32 | b) * 0x100000001B3ull) ^ (uint64_t(c) << 32 | d);
+    }
+#endif
     if (n >= 32) {
         uint64_t a = h, b = h + 1, c = h + 2, d = h + 3;
         for (; n >= 32; p += 32, n -= 32) {
@@ -112,13 +123,19 @@ uint64_t hash_bytes(uint64_t h, const uint8_t *p, size_t n) {
     for (; n; p++, n--) h = (h ^ *p) * 0x100000001B3ull;
     return h;
 }
+// gambar berurutan biasanya memakai tekstur yang sama: tidak perlu mencari di map lagi
+uint64_t last_key;
+Cached *last_tex;
 std::shared_ptr<const GxTexture> texture(uint32_t map) {
     const uint32_t hi = map & 3, bank = map & 4 ? 0x20 : 0;
     const uint32_t info = bpreg[0x88 + bank + hi], addr = (bpreg[0x94 + bank + hi] & 0xFFFFFF) << 5;
     const uint32_t fmt = (info >> 20) & 15, tl = bpreg[0x98 + bank + hi];
     const bool indexed = fmt == 8 || fmt == 9 || fmt == 10;
     const uint64_t key = (uint64_t(addr) << 32) ^ (info & 0xFFFFFF) ^ (indexed ? uint64_t(tl & 0xFFFFF) << 24 : 0);
+    if (last_tex && key == last_key && last_tex->checked == frame_no) return last_tex->tex;
     Cached &c = textures[key];
+    last_key = key;
+    last_tex = &c;
     if (c.checked == frame_no) return c.tex;
     c.checked = frame_no;
     Texture t{addr, int(info & 0x3FF) + 1, int((info >> 10) & 0x3FF) + 1, {}};
@@ -208,7 +225,7 @@ uint32_t color_value(const uint8_t *p, uint32_t fmt) {
 }
 // Susunan vertex sama untuk semua vertex dalam satu perintah gambar, jadi dihitung sekali:
 // letak tiap atribut, format, skala, dan register proyeksi.
-struct Attr { uint32_t mode, at, fmt, n, step; float scale; int array; uint32_t size; };
+struct Attr { uint32_t mode, at, fmt, n, step; float scale; int array; uint32_t size; const uint8_t *base; uint32_t limit, stride; };
 struct Plan { bool mtx_direct, ortho, material; uint32_t mtx, mtx_cached, material_color; Attr pos, col, uv; float m[12], proj[6], vp[5]; };
 
 void plan_vertex(Plan &pl, uint32_t f, uint32_t texwant) {
@@ -238,6 +255,14 @@ void plan_vertex(Plan &pl, uint32_t f, uint32_t texwant) {
         if (i == texwant) pl.uv = {m, at, fmt[i], n, comp_bytes(fmt[i]), 1.0f / float(1u << frac[i]), int(4 + i), size};
         at += attr(m, size);
     }
+    for (Attr *x : {&pl.pos, &pl.col, &pl.uv}) {
+        if (x->mode < 2) continue;
+        const uint32_t at_ram = arr_base[x->array] & 0x1FFFFFFF;
+        x->limit = at_ram < 0x01800000u ? 0x01800000u - at_ram : at_ram >= 0x10000000u && at_ram < 0x14000000u ? 0x14000000u - at_ram : 0;
+        x->base = x->limit ? phys(at_ram, 1) : nullptr;
+        if (!x->base) x->limit = 0;
+        x->stride = arr_stride[x->array];
+    }
     pl.ortho = xf[0x1026] & 1;
     for (int i = 0; i < 6; i++) pl.proj[i] = xff(0x1020 + i);
     for (int i = 0; i < 2; i++) pl.vp[i] = xff(0x101A + i);
@@ -250,7 +275,8 @@ inline const uint8_t *attribute(const uint8_t *v, const Attr &a) {
     const uint8_t *p = v + a.at;
     if (a.mode == 1) return p;
     const uint32_t index = a.mode == 3 ? be16(p) : *p;
-    return phys(arr_base[a.array] + index * arr_stride[a.array], a.size);
+    const uint32_t off = index * a.stride;
+    return off + a.size <= a.limit ? a.base + off : nullptr;
 }
 
 inline void vertex(Vtx &v, const uint8_t *p, Plan &pl) {
@@ -281,8 +307,8 @@ inline void vertex(Vtx &v, const uint8_t *p, Plan &pl) {
     const float sx = cx * iw * pl.vp[0] + pl.vp[2] - 342.0f;
     const float sy = cy * iw * pl.vp[1] + pl.vp[3] - 342.0f;
     const float z = cz * iw + 1.0f;
-    v.g.pos[0] = (sx / (GX_WIDTH / 2) - 1.0f) * w;
-    v.g.pos[1] = (sy / (GX_HEIGHT / 2) - 1.0f) * w;
+    v.g.pos[0] = (sx * (1.0f / (GX_WIDTH / 2)) - 1.0f) * w;
+    v.g.pos[1] = (sy * (1.0f / (GX_HEIGHT / 2)) - 1.0f) * w;
     v.g.pos[2] = z * w;
     v.g.pos[3] = w;
     v.g.uv[0] = uv[0]; v.g.uv[1] = uv[1];
@@ -326,14 +352,19 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
     auto &out = g_build.vertices;
     const uint32_t first = uint32_t(out.size());
+    // ruang disiapkan sekali, lalu diisi lewat penunjuk (tanpa periksa kapasitas per vertex)
+    const uint32_t paling = kind == 0x80 ? count / 4 * 6 : kind == 0x90 ? count / 3 * 3 : (count - 2) * 3;
+    out.resize(size_t(first) + paling);
+    GxVertex *tulis = out.data() + first;
     auto tri = [&](uint32_t a, uint32_t b, uint32_t c) {
-        if (v[a].ok && v[b].ok && v[c].ok) { out.push_back(v[a].g); out.push_back(v[b].g); out.push_back(v[c].g); }
+        if (v[a].ok && v[b].ok && v[c].ok) { *tulis++ = v[a].g; *tulis++ = v[b].g; *tulis++ = v[c].g; }
     };
     if (kind == 0x80) for (uint32_t i = 0; i + 3 < count; i += 4) { tri(i, i + 1, i + 2); tri(i, i + 2, i + 3); }
     else if (kind == 0x90) for (uint32_t i = 0; i + 2 < count; i += 3) tri(i, i + 1, i + 2);
     else if (kind == 0x98) for (uint32_t i = 0; i + 2 < count; i++) tri(i, i + 1, i + 2);
     else if (kind == 0xA0) for (uint32_t i = 1; i + 1 < count; i++) tri(0, i, i + 1);
-    const uint32_t n = uint32_t(out.size()) - first;
+    const uint32_t n = uint32_t(tulis - (out.data() + first));
+    out.resize(size_t(first) + n);
     if (g_dump_draws > 0) {
         g_dump_draws--;
         const Vtx &a = v[0], &c = v[count > 2 ? 2 : 0];
@@ -389,10 +420,10 @@ void present(uint32_t copy) {
         lalu = kini;
         if (beda < 100000) g_jarak_us = uint32_t((g_jarak_us * 7ull + beda) / 8);
     }
-    if (textures.size() > 1024) textures.clear();
+    if (textures.size() > 1024) { textures.clear(); last_tex = nullptr; }
 }
 void draw_reset() {
     memset(xf, 0, sizeof xf); memset(bpreg, 0, sizeof bpreg); bp_mask = 0xFFFFFF; matidx = 0;
     memset(arr_base, 0, sizeof arr_base); memset(arr_stride, 0, sizeof arr_stride);
-    textures.clear(); g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
+    textures.clear(); last_tex = nullptr; g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
 }
