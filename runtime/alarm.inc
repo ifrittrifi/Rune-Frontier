@@ -66,14 +66,14 @@ static void uji_daftar(const std::string &d) {
 }
 static void uji_save(CpuContext *c, uint64_t retrace) {
     static int tahap, n; static uint64_t last; static bool di_dalam;
-    if (di_dalam || retrace < 4500 || retrace == last || tahap > 1) return;
+    if (di_dalam || retrace < 4500 || retrace == last || tahap > 2) return;
     struct Jaga { bool &f; Jaga(bool &x) : f(x) { f = true; } ~Jaga() { f = false; } } jaga(di_dalam);
     last = retrace;
     const uint32_t a = 0x93FF0000u, b = 0x93FF0010u;
-    if (!n) { MemoryInline::Write32Slow(a, 0xEEEEEEEEu); MemoryInline::Write32Slow(b, 0xEEEEEEEEu); host_log("[nt] MULAI %s", tahap ? "muat" : "simpan"); }
-    const uint32_t r = uji_panggil(c, tahap ? 0x8011A668u : 0x8011A740u, a, b);
+    if (!n) { MemoryInline::Write32Slow(a, 0xEEEEEEEEu); MemoryInline::Write32Slow(b, 0xEEEEEEEEu); host_log("[nt] MULAI %s", (tahap == 1 ? "simpan" : "muat")); }
+    const uint32_t r = uji_panggil(c, tahap == 1 ? 0x8011A740u : 0x8011A668u, a, b);
     if ((r & 0xFF) || ++n > 900) {
-        host_log("[nt] SELESAI %s hasil=%u a=0x%X b=0x%X panggilan=%d bendera=0x%X", tahap ? "muat" : "simpan", r & 0xFF,
+        host_log("[nt] SELESAI %s hasil=%u a=0x%X b=0x%X panggilan=%d bendera=0x%X", (tahap == 1 ? "simpan" : "muat"), r & 0xFF,
                  MemoryInline::Read32Slow(a), MemoryInline::Read32Slow(b), n, MemoryInline::Read32Slow(0x803AF11Cu));
         uji_daftar(g_nandRoot);
         tahap++; n = 0;
