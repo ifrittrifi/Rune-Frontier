@@ -82,6 +82,7 @@ SKIP(800A6048, "muat_sumber", ([](CpuContext *x) {
     g_dvdDefer++; __real_func_800A6048(x); g_dvdDefer--;
     if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
 }(c)))
+<<<<<<< HEAD
 extern "C" void __real_func_803086F4(CpuContext *);
 SKIP(803086F4, "dbg_803086F4", ([](CpuContext *x) {
     static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
@@ -130,3 +131,5 @@ SKIP(80308C14, "dbg_80308C14", ([](CpuContext *x) {
     __real_func_80308C14(x);
     if (on) { n++; host_log("[j] keluar 80308C14 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
 }(c)))
+=======
+>>>>>>> main
