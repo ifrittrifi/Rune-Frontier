@@ -59,15 +59,21 @@ static uint32_t dvd_read(uint32_t info, uint32_t dst, uint32_t len, uint32_t off
         if (!f) host_log("[dvd] file tidak ada: %s (diisi nol)", e.path.c_str());
         else std::fseek(f, offset, SEEK_SET);
         const uint64_t t0 = host_us();
-        uint8_t buf[4096];
+        // dibaca per potongan besar lalu disalin sekaligus: menyalin byte demi byte membuat loading tersendat
+        static uint8_t buf[256 * 1024];
+        uint8_t *ram = const_cast<uint8_t *>(guest_ptr(dst, len));   // NULL bila tujuan bukan RAM utuh
         for (uint32_t done = 0; done < len;) {
             const uint32_t want = std::min<uint32_t>(sizeof buf, len - done);
             const size_t got = f ? std::fread(buf, 1, want, f) : 0;
             std::memset(buf + got, 0, want - got);
-            for (uint32_t i = 0; i < want; i++) MemoryInline::Write8Slow(dst + done + i, buf[i]);
+            if (ram) std::memcpy(ram + done, buf, want);
+            else for (uint32_t i = 0; i < want; i++) MemoryInline::Write8Slow(dst + done + i, buf[i]);
             done += want;
         }
-        g_perf[PERF_DISC] += host_us() - t0;
+        const uint64_t lama = host_us() - t0;
+        static int lambat;
+        if (lama > 100000 && lambat++ < 200) host_log("[dvd] lambat %llu ms untuk %u KB dari %s", (unsigned long long)(lama / 1000), len >> 10, e.path.c_str());
+        g_perf[PERF_DISC] += lama;
         return len;
     }
     host_log("[dvd] tidak ada file dengan awal 0x%08X", start);
