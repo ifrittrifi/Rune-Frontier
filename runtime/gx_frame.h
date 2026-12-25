@@ -6,7 +6,7 @@
 
 struct GxTexture { uint64_t id; int w, h; std::vector<uint32_t> px; };   // RGBA8, tidak berubah sesudah dibuat
 struct GxVertex { float pos[4]; float uv[2]; uint32_t color; };           // pos = clip space
-// state: bit0 blend, 1-3 faktor sumber, 4-6 faktor tujuan, 7 subtract, 8 z-test, 9 z-write, 10-12 fungsi z
+// state: bit0 blend, 1-3 faktor sumber, 4-6 faktor tujuan, 7 subtract, 8 z-test, 9 z-write, 10-12 fungsi z, 13-20 ambang alpha test
 struct GxBatch { uint32_t first, count, state, sampler; std::shared_ptr<const GxTexture> tex; };
 // sampler: bit0-1 wrap S, 2-3 wrap T (0 clamp, 1 ulang, 2 cermin), bit4 linear
 struct GxFrame {

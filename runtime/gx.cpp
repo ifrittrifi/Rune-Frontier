@@ -1,6 +1,6 @@
 // Grafis: mengurai aliran perintah GX (FIFO) milik game, mentransformasi vertex di CPU (gx_draw.inc),
 // lalu menyerahkan daftar segitiga per frame ke GPU (gpu.cpp).
-// Belum: TEV bertingkat, alpha test, scissor, pencahayaan, kabut, tekstur hasil salinan EFB.
+// Belum: TEV bertingkat, scissor, pencahayaan, kabut, tekstur hasil salinan EFB.
 #include "host.h"
 #include "gx_frame.h"
 #include <map>

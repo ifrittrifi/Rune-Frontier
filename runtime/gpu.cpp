@@ -127,6 +127,12 @@ VkPipeline pipeline(uint32_t state) {
         st[i].module = i ? frag : vert;
         st[i].pName = "main";
     }
+    // bit 13-20: alfa terkecil yang lolos alpha test (0 = semua lolos)
+    const uint32_t lolos = (state >> 13) & 255;
+    const float batas = lolos ? (lolos - 0.5f) / 255.0f : 0.0f;
+    const VkSpecializationMapEntry entri{0, 0, sizeof batas};
+    const VkSpecializationInfo khusus{1, &entri, sizeof batas, &batas};
+    st[1].pSpecializationInfo = &khusus;
     VkVertexInputBindingDescription bind{0, sizeof(GxVertex), VK_VERTEX_INPUT_RATE_VERTEX};
     VkVertexInputAttributeDescription attr[3] = {{0, 0, VK_FORMAT_R32G32B32A32_SFLOAT, 0},
                                                  {1, 0, VK_FORMAT_R32G32_SFLOAT, 16},
