@@ -131,6 +131,7 @@ static void trace(const char *name, CpuContext *c) {
 #include "dvd.inc"
 #include "threads.inc"
 #include "ax.inc"
+#include "alarm.inc"
 #include "vi.inc"
 #include "pad.inc"
 #include "hooks.inc"
