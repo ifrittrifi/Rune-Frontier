@@ -23,6 +23,7 @@ extern "C" void guest_idle_tick(void) {
     busy = true;
     CpuContext *c = &g_cpu;
     static uint64_t next;
+    alarm_tick(c);
     // antar callback disc dulu; bila jadwal retrace belum tiba, tidak perlu menunggu
     int delivered = 0;
     while (delivered < 8 && (dvd_deliver(c) || nand_deliver(c))) delivered++;
