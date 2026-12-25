@@ -95,6 +95,15 @@ static bool dvd_deliver(CpuContext *c) {
 }
 static void dvd_read_async(CpuContext *c) {
     const uint32_t info = c->gpr[3], cb = c->gpr[7];
+    if (c->gpr[6] == 0x1CE69800) {
+        uint32_t sp = c->gpr[1];
+        host_log("[lacak] baca wajah info=%08X cb=%08X lr=%08X tunda=%d antre=%zu", info, cb, c->lr, g_dvdDefer, g_dvdDone.size());
+        for (int i = 0; i < 16 && sp >= 0x80000000u && sp != 0xFFFFFFFFu; i++) {
+            sp = MemoryInline::Read32Slow(sp);
+            if (sp < 0x80000000u || sp == 0xFFFFFFFFu) break;
+            host_log("[lacak]   dari %08X", MemoryInline::Read32Slow(sp + 4));
+        }
+    }
     const uint32_t result = dvd_read(info, c->gpr[4], c->gpr[5], c->gpr[6]);
     if (g_dvdDefer) {
         MemoryInline::Write32Slow(info + 0x0C, 1);  // state = sibuk sampai callback diantar
