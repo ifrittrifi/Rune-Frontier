@@ -13,8 +13,17 @@ TRACE(8022FFE4, "OSSleepThread")
 // catat nama file yang diminta game, lalu jalankan fungsi aslinya
 extern "C" void __real_func_802348DC(CpuContext *);
 SKIP(802348DC, "DVDOpen", (host_log("[dvd] open \"%s\"", guest_str(c->gpr[3]).c_str()), __real_func_802348DC(c)))
-SKIP(80234DB8, "DVDReadAsyncPrio", dvd_read_async(c))
-SKIP(80234EA0, "DVDReadPrio", c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6]))
+// SEMENTARA (cabang uji)
+static void dbg_jejak(const char *tag, CpuContext *x) {
+    static uint32_t n;
+    if (!(x->gpr[5] == 0x2000 || x->gpr[5] == 0x80 || x->gpr[5] == 0x40) || !MemoryInline::Read32Slow(0x804B9E64u) || n >= 60) return;
+    n++;
+    uint32_t a[8] = {}, sp = x->gpr[1];
+    for (int i = 0; i < 8 && sp >= 0x80000000u && sp < 0x94000000u; i++) { sp = MemoryInline::Read32Slow(sp); if (sp < 0x80000000u || sp >= 0x94000000u) break; a[i] = MemoryInline::Read32Slow(sp + 4); }
+    host_log("[j] %s len=%X off=%X cb=%X lr=%X tunda=%d : %X %X %X %X %X %X %X %X", tag, x->gpr[5], x->gpr[6], x->gpr[7], x->lr, (int)g_dvdDefer, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
+}
+SKIP(80234DB8, "DVDReadAsyncPrio", (dbg_jejak("async", c), dvd_read_async(c)))
+SKIP(80234EA0, "DVDReadPrio", (dbg_jejak("sync", c), c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6])))
 TRACE(8024DAA8, "GXInit")
 extern "C" void __real_func_80251768(CpuContext *);
 SKIP(80251768, "GXCopyDisp", (__real_func_80251768(c), gx_flush()))

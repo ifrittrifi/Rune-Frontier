@@ -91,6 +91,11 @@ static void ax_frame(CpuContext *c) {
     }
     static bool heard;
     if (active && !heard) { heard = true; host_log("[suara] voice pertama berbunyi"); }
+    {
+        static uint32_t n;
+        const uint32_t h = MemoryInline::Read32Slow(0x804B9E64u);
+        if (h && g_axFrames % 300 == 0 && n < 40) { n++; host_log("[j] pemutar 284=%08X 288=%08X 296=%08X 304=%08X 320=%08X st=%08X", MemoryInline::Read32Slow(h + 540), MemoryInline::Read32Slow(h + 544), MemoryInline::Read32Slow(h + 552), MemoryInline::Read32Slow(h + 560), MemoryInline::Read32Slow(h + 576), MemoryInline::Read32Slow(h + 124)); }
+    }
     int16_t out[192];
     for (int i = 0; i < 96; i++) { out[i * 2] = ax_clamp(left[i]); out[i * 2 + 1] = ax_clamp(right[i]); }
     host_audio(out, 96);
