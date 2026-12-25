@@ -64,6 +64,7 @@ static int32_t nand_close(uint32_t fd) {
 static int32_t nand_rw(uint32_t fd, uint32_t buf, uint32_t len, bool write) {
     uint8_t *p = len ? const_cast<uint8_t *>(static_cast<const uint8_t *>(guest_ptr(buf, len))) : nullptr;
     if (len && !p) return NAND_INVALID;
+    host_log("[nt] nand_rw fd=%u buf=0x%X len=%u tulis=%d", fd, buf, len, write);
     FILE *f = g_nandFiles[fd];
     std::fseek(f, std::ftell(f), SEEK_SET);   // wajib saat berganti antara baca dan tulis
     if (!len) return 0;

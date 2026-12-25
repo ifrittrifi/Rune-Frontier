@@ -83,7 +83,7 @@ SKIP(80271148, "n80271148", (__real_func_80271148(c), host_log("[nt] 80271148 ->
 extern "C" void __real_func_802711B0(CpuContext *);
 SKIP(802711B0, "n802711B0", (__real_func_802711B0(c), host_log("[nt] 802711B0 -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_80271228(CpuContext *);
-SKIP(80271228, "n80271228", (__real_func_80271228(c), host_log("[nt] 80271228 -> %d", (int)c->gpr[3])))
+SKIP(80271228, "n80271228", (host_log("[nt] tulis info=0x%X buf=0x%X len=%u", c->gpr[3], c->gpr[4], c->gpr[5]), __real_func_80271228(c), host_log("[nt] 80271228 -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_80271290(CpuContext *);
 SKIP(80271290, "n80271290", (__real_func_80271290(c), host_log("[nt] 80271290 -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_80271308(CpuContext *);
