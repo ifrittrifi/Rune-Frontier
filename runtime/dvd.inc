@@ -46,7 +46,6 @@ static uint32_t dvd_read(uint32_t info, uint32_t dst, uint32_t len, uint32_t off
     for (const DiscFile &e : g_disc) {
         if (e.start != start) continue;
         static int n;
-        if (e.path.rfind("/Sound/stream/F_", 0) == 0 && offset >= 0x140) { g_dbgSuara++; host_log("[j] baca %s offset=0x%X", e.path.c_str(), offset); }
         if (e.path.rfind("/Sound/stream/", 0) != 0 && n++ < 2500) host_log("[dvd] baca %s offset=0x%X len=0x%X -> 0x%08X", e.path.c_str(), offset, len, dst);
         // file dibiarkan terbuka: membuka ulang di SD lambat, dan musik membaca potongan terus-menerus
         static std::vector<std::pair<uint32_t, FILE *>> open;
