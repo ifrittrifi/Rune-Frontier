@@ -66,7 +66,6 @@ static void thread_main(void *arg) {
     g_me = t;
     g_cpu = t->cpu;
     CpuContextScope scope(&g_cpu);
-    host_log("[nt] thread mulai 0x%08X ctx=0x%08X", t->entry, t->context);
     for (uint32_t pc : {t->entry, t->exit}) {   // fungsi thread, lalu OSExitThread
         const TranslatedFunctionInfo *f = TranslatedFunctionRegistry::FindByAddressPtr(pc);
         if (!f) { host_log("[thread] fungsi 0x%08X tidak ada", pc); break; }

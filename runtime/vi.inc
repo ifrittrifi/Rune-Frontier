@@ -52,7 +52,6 @@ extern "C" void guest_idle_tick(void) {
     const uint32_t count = MemoryInline::Read32Slow(sda - 28404) + 1;
     MemoryInline::Write32Slow(sda - 28404, count);
     g_retrace++;
-
     // catat tiap pergantian adegan
     static uint32_t scene = 0xFFFFFFFFu;
     if (guest_ptr(0x805706E0u, 4) && MemoryInline::Read32Slow(0x805706E0u) != scene) {
