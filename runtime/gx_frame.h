@@ -18,3 +18,5 @@ struct GxFrame {
 };
 // false = belum ada frame baru
 bool gx_take_frame(GxFrame &out);
+// rata-rata jarak antar frame yang diselesaikan game (mikrodetik)
+uint32_t gx_frame_interval_us();

@@ -19,6 +19,7 @@ extern "C" int guest_load_fst(const char *fstPath, const char *gameDir) {
     if (!count || count > d.size() / 12 || d.size() > 0x40000) { host_log("fst.bin tidak valid"); return 2; }
     const uint32_t names = count * 12;
     g_gameDir = gameDir;
+    nand_set_root(gameDir);
     std::vector<std::pair<std::string, uint32_t>> dirs{{"", count}};
     for (uint32_t i = 1; i < count; i++) {
         while (dirs.size() > 1 && i >= dirs.back().second) dirs.pop_back();

@@ -25,7 +25,7 @@ extern "C" void guest_idle_tick(void) {
     static uint64_t next;
     // antar callback disc dulu; bila jadwal retrace belum tiba, tidak perlu menunggu
     int delivered = 0;
-    while (delivered < 8 && dvd_deliver(c)) delivered++;
+    while (delivered < 8 && (dvd_deliver(c) || nand_deliver(c))) delivered++;
     if (delivered && host_us() < next) { busy = false; return; }
     const uint32_t sda = 0x80578640u;
     uint64_t now = host_us();
