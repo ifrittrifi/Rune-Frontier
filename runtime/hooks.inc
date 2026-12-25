@@ -65,3 +65,10 @@ SKIP(801E5F70, "mulai_muat", (g_dvdDefer++, __real_func_801E5F70(c), g_dvdDefer-
 // memulai pekerjaan itu (801E5B50): di titik ini pekerjaannya sudah tercatat
 extern "C" void __real_func_801E5B50(CpuContext *);
 SKIP(801E5B50, "kerjakan_muat", (__real_func_801E5B50(c), [](CpuContext *x) { while (dvd_deliver(x)) {} }(c)))
+#define LIHAT(addr, ...) extern "C" void __real_func_##addr(CpuContext *); \
+  extern "C" void __wrap_func_##addr(CpuContext *c) { static int n; const uint32_t a = c->gpr[3]; __real_func_##addr(c); \
+    if (n++ % 600 == 0) { auto R = [a](uint32_t o) { return MemoryInline::Read32Slow(a + o); }; (void)R; __VA_ARGS__; } }
+LIHAT(800AD95C, host_log("[cek] 800AD95C obj=%08X hasil=%u t108=%d f112=%08X f120=%08X f124=%08X", a, c->gpr[3], (int)R(108), R(112), R(120), R(124)))
+LIHAT(8015B8D8, host_log("[cek] 8015B8D8 obj=%08X hasil=%u slot=%08X/%08X,%08X/%08X,%08X/%08X,%08X/%08X", a, c->gpr[3], R(1760), R(1764), R(1820), R(1824), R(1880), R(1884), R(1940), R(1944)))
+LIHAT(800EFCB0, host_log("[cek] 800EFCB0 hasil=%u", c->gpr[3]))
+LIHAT(80096E1C, host_log("[cek] 80096E1C hasil=%u mode=%u", c->gpr[3], MemoryInline::Read32Slow(R(76) + 12)))

@@ -67,7 +67,7 @@ jobs:
         id: compile
         run: |
           mkdir -p "$RUNNER_TEMP/objcache" "$RUNNER_TEMP/out"
-          CXX=clang++ AR=ar ARCH="-march=x86-64-v3 -finstrument-functions-after-inlining" INCREMENTAL=1 bash mine/tools/compile_recomp.sh \
+          CXX=clang++ AR=ar ARCH="-march=x86-64-v3" INCREMENTAL=1 bash mine/tools/compile_recomp.sh \
             "$GITHUB_WORKSPACE/wc/build/rff-usa/functions" "$GITHUB_WORKSPACE/wc/runtime/include" \
             "$RUNNER_TEMP/out" "$RUNNER_TEMP/objcache"
 
@@ -95,7 +95,7 @@ jobs:
         env:
           SECONDS_LIMIT: ${{ inputs.seconds }}
         run: |
-          export SIM_TEKAN="$(jq -r '.inputs.tekan // ""' "$GITHUB_EVENT_PATH")" SIM_FRAME="$RUNNER_TEMP/frame" SIM_SUARA="$RUNNER_TEMP/suara.raw" SIM_LACAK=200 SIM_LACAK_FILE="$RUNNER_TEMP/lacak.txt"
+          export SIM_TEKAN="$(jq -r '.inputs.tekan // ""' "$GITHUB_EVENT_PATH")" SIM_FRAME="$RUNNER_TEMP/frame" SIM_SUARA="$RUNNER_TEMP/suara.raw"
           mkdir -p "$SIM_FRAME"
           "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" "$RUNNER_TEMP/disc/fst.bin" "$RUNNER_TEMP/disc/files" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
           head -c 150000 sim.log; echo; echo "----- akhir log"; tail -c 60000 sim.log
