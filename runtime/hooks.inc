@@ -74,34 +74,129 @@ SKIP(800A6048, "muat_sumber", ([](CpuContext *x) {
     if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
 }(c)))
 
-// SEMENTARA (hanya cabang uji): apa yang ditunggu dialog
-extern "C" void __real_func_8010D6F0(CpuContext *);
-SKIP(8010D6F0, "dbg_cmd", ([](CpuContext *x) {
-    static uint32_t n, last; const uint32_t id = x->gpr[3], a = x->gpr[5];
-    __real_func_8010D6F0(x);
-    const uint32_t k = id << 4 | (x->gpr[3] & 15);
-    if (k != last && n < 600) { last = k; n++; host_log("[cmd] id=%u argc=%u -> %u", id, a, x->gpr[3]); }
+extern "C" void __real_func_80308390(CpuContext *);
+SKIP(80308390, "dbg_80308390", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80308390(x);
+    if (on) { n++; host_log("[f] 80308390(%08X,%08X) -> %X", a, b, x->gpr[3]); }
 }(c)))
-extern "C" void __real_func_80096E1C(CpuContext *);
-SKIP(80096E1C, "dbg_sibuk", ([](CpuContext *x) {
-    static uint32_t n, last = 99; __real_func_80096E1C(x);
-    if (x->gpr[3] != last && n < 300) { last = x->gpr[3]; n++; host_log("[sibuk] 80096E1C=%u", last); }
+extern "C" void __real_func_80308558(CpuContext *);
+SKIP(80308558, "dbg_80308558", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80308558(x);
+    if (on) { n++; host_log("[f] 80308558(%08X,%08X) -> %X", a, b, x->gpr[3]); }
 }(c)))
-extern "C" void __real_func_800EFCB0(CpuContext *);
-SKIP(800EFCB0, "dbg_sibuk2", ([](CpuContext *x) {
-    static uint32_t n, last = 99; __real_func_800EFCB0(x);
-    if (x->gpr[3] != last && n < 300) { last = x->gpr[3]; n++; host_log("[sibuk] 800EFCB0=%u", last); }
+extern "C" void __real_func_803086F4(CpuContext *);
+SKIP(803086F4, "dbg_803086F4", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_803086F4(x);
+    if (on) { n++; host_log("[f] 803086F4(%08X,%08X) -> %X", a, b, x->gpr[3]); }
 }(c)))
-extern "C" void __real_func_800EFB50(CpuContext *);
-SKIP(800EFB50, "dbg_penangan", ([](CpuContext *x) {
-    static uint32_t n; const uint32_t id = x->gpr[3];
-    if (id == 106 && n < 1) {
-        n++;
-        const uint32_t list = 0x804B8960u, ofs = MemoryInline::Read32Slow(list + 8) & 0xFFFF;
-        for (uint32_t o = MemoryInline::Read32Slow(list), i = 0; o && i < 40; i++, o = MemoryInline::Read32Slow(o + ofs + 4)) {
-            const uint32_t v = MemoryInline::Read32Slow(o);
-            host_log("[obj] %08X vt=%08X cmd=%08X sibuk=%08X", o, v, MemoryInline::Read32Slow(v + 8), MemoryInline::Read32Slow(v + 20));
-        }
-    }
-    __real_func_800EFB50(x);
+extern "C" void __real_func_803089B4(CpuContext *);
+SKIP(803089B4, "dbg_803089B4", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_803089B4(x);
+    if (on) { n++; host_log("[f] 803089B4(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_80308C14(CpuContext *);
+SKIP(80308C14, "dbg_80308C14", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80308C14(x);
+    if (on) { n++; host_log("[f] 80308C14(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_80308E0C(CpuContext *);
+SKIP(80308E0C, "dbg_80308E0C", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80308E0C(x);
+    if (on) { n++; host_log("[f] 80308E0C(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_80308EF8(CpuContext *);
+SKIP(80308EF8, "dbg_80308EF8", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80308EF8(x);
+    if (on) { n++; host_log("[f] 80308EF8(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_803090AC(CpuContext *);
+SKIP(803090AC, "dbg_803090AC", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_803090AC(x);
+    if (on) { n++; host_log("[f] 803090AC(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_80309424(CpuContext *);
+SKIP(80309424, "dbg_80309424", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80309424(x);
+    if (on) { n++; host_log("[f] 80309424(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_803095B4(CpuContext *);
+SKIP(803095B4, "dbg_803095B4", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_803095B4(x);
+    if (on) { n++; host_log("[f] 803095B4(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_803096BC(CpuContext *);
+SKIP(803096BC, "dbg_803096BC", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_803096BC(x);
+    if (on) { n++; host_log("[f] 803096BC(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_803098B8(CpuContext *);
+SKIP(803098B8, "dbg_803098B8", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_803098B8(x);
+    if (on) { n++; host_log("[f] 803098B8(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_80309A14(CpuContext *);
+SKIP(80309A14, "dbg_80309A14", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80309A14(x);
+    if (on) { n++; host_log("[f] 80309A14(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_80309B04(CpuContext *);
+SKIP(80309B04, "dbg_80309B04", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80309B04(x);
+    if (on) { n++; host_log("[f] 80309B04(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_80309D30(CpuContext *);
+SKIP(80309D30, "dbg_80309D30", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80309D30(x);
+    if (on) { n++; host_log("[f] 80309D30(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_80307FF8(CpuContext *);
+SKIP(80307FF8, "dbg_80307FF8", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_80307FF8(x);
+    if (on) { n++; host_log("[f] 80307FF8(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_8030A034(CpuContext *);
+SKIP(8030A034, "dbg_8030A034", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_8030A034(x);
+    if (on) { n++; host_log("[f] 8030A034(%08X,%08X) -> %X", a, b, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_8030A3CC(CpuContext *);
+SKIP(8030A3CC, "dbg_8030A3CC", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = MemoryInline::Read32Slow(0x804B9E64u) && n < 6;
+    __real_func_8030A3CC(x);
+    if (on) { n++; host_log("[f] 8030A3CC(%08X,%08X) -> %X", a, b, x->gpr[3]); }
 }(c)))

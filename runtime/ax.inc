@@ -99,17 +99,6 @@ static void ax_frame(CpuContext *c) {
             const uint32_t v = MemoryInline::Read32Slow(h);
             host_log("[v106] obj=%08X vt=%08X w120=%08X st=%08X w128=%08X w132=%08X aktif=%d", h, v, MemoryInline::Read32Slow(h + 120),
                      MemoryInline::Read32Slow(h + 124), MemoryInline::Read32Slow(h + 128), MemoryInline::Read32Slow(h + 132), active);
-            if (n == 1 || n == 20) {
-                const uint32_t p = h + 256, pv = MemoryInline::Read32Slow(p);
-                host_log("[p106] vt=%08X m12=%08X m16=%08X m20=%08X m24=%08X m28=%08X m32=%08X", pv, MemoryInline::Read32Slow(pv + 12),
-                         MemoryInline::Read32Slow(pv + 16), MemoryInline::Read32Slow(pv + 20), MemoryInline::Read32Slow(pv + 24),
-                         MemoryInline::Read32Slow(pv + 28), MemoryInline::Read32Slow(pv + 32));
-                for (uint32_t o = 0; o < 0xE40; o += 32) {
-                    uint32_t w[8], any = 0;
-                    for (int k = 0; k < 8; k++) any |= w[k] = MemoryInline::Read32Slow(h + o + k * 4);
-                    if (any) host_log("[p106] +%03X: %08X %08X %08X %08X %08X %08X %08X %08X", o, w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]);
-                }
-            }
             for (uint32_t i = 0; base && i < count && i < 96; i++) {
                 const uint8_t *pb = guest_ptr(base + i * 320, 320);
                 if (pb && ax_r16(pb + 16) == 1)
