@@ -91,6 +91,21 @@ static void ax_frame(CpuContext *c) {
     }
     static bool heard;
     if (active && !heard) { heard = true; host_log("[suara] voice pertama berbunyi"); }
+    {   // SEMENTARA
+        static uint32_t n, mulai;
+        const uint32_t h = MemoryInline::Read32Slow(0x804B9E64u);
+        if (g_dbgSuara && !mulai) mulai = g_axFrames;
+        if (mulai && n < 70 && (g_axFrames - mulai < 1200 ? g_axFrames % 40 == 0 : g_axFrames % 600 == 0)) {
+            n++;
+            host_log("[j] t=%u h=%08X st=%X 116=%X 132=%X flag284=%08X 296=%08X", g_axFrames - mulai, h, h ? MemoryInline::Read32Slow(h + 124) : 0, h ? MemoryInline::Read32Slow(h + 116) : 0,
+                     h ? MemoryInline::Read32Slow(h + 132) : 0, h ? MemoryInline::Read32Slow(h + 540) : 0, h ? MemoryInline::Read32Slow(h + 552) : 0);
+            for (uint32_t i = 0; base && i < count && i < 96; i++) {
+                const uint8_t *pb = guest_ptr(base + i * 320, 320);
+                if (pb && ax_r16(pb + 16) == 1 && ax_r16(pb + 18))
+                    host_log("[j]   pb%u loop=%u cur=%X loopA=%X end=%X ve=%X", i, ax_r16(pb + 110), ax_r32(pb + 122), ax_r32(pb + 114), ax_r32(pb + 118), ax_r16(pb + 106));
+            }
+        }
+    }
     int16_t out[192];
     for (int i = 0; i < 96; i++) { out[i * 2] = ax_clamp(left[i]); out[i * 2 + 1] = ax_clamp(right[i]); }
     host_audio(out, 96);
