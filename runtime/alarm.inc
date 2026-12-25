@@ -11,6 +11,7 @@ static void alarm_tick(CpuContext *c) {
     for (int n = 0; n < 8; n++) {
         const uint32_t a = rd(head);
         if (!a || !waktu) return;
+        { static uint32_t last; if (a != last) { last = a; static int m; if (m++ < 30) host_log("[nt] kepala alarm 0x%08X handler 0x%08X periode=%u", a, rd(a), rd(a + 28)); } }
         const CpuContext saved = *c;
         waktu->rawCpuInvoker(c);
         const int64_t now = static_cast<int64_t>(static_cast<uint64_t>(c->gpr[3]) << 32 | c->gpr[4]);
