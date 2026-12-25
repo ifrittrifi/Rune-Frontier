@@ -41,3 +41,40 @@ static void alarm_tick(CpuContext *c) {
         ios_reply(c, handler, a, rd(0x800000D4u));   // handler(alarm, konteks)
     }
 }
+
+// sementara (uji): panggil fungsi simpan lalu muat milik game, seperti layar buku harian
+static uint32_t uji_panggil(CpuContext *c, uint32_t fn, uint32_t a, uint32_t b) {
+    const CpuContext saved = *c;
+    c->gpr[3] = a; c->gpr[4] = b;
+    TranslatedFunctionRegistry::FindByAddressPtr(fn)->rawCpuInvoker(c);
+    const uint32_t r = c->gpr[3];
+    *c = saved;
+    return r;
+}
+static void uji_daftar(const std::string &d) {
+    DIR *h = ::opendir(d.c_str());
+    if (!h) return;
+    while (const dirent *e = ::readdir(h)) {
+        if (e->d_name[0] == '.') continue;
+        const std::string p = d + "/" + e->d_name;
+        struct stat st;
+        if (::stat(p.c_str(), &st)) continue;
+        if (S_ISDIR(st.st_mode)) uji_daftar(p);
+        else host_log("[nt] berkas %s = %ld byte", p.c_str() + g_nandRoot.size(), static_cast<long>(st.st_size));
+    }
+    ::closedir(h);
+}
+static void uji_save(CpuContext *c, uint64_t retrace) {
+    static int tahap, n; static uint64_t last;
+    if (retrace < 4500 || retrace == last || tahap > 1) return;
+    last = retrace;
+    const uint32_t a = 0x93FF0000u, b = 0x93FF0010u;
+    if (!n) { MemoryInline::Write32Slow(a, 0xEEEEEEEEu); MemoryInline::Write32Slow(b, 0xEEEEEEEEu); host_log("[nt] MULAI %s", tahap ? "muat" : "simpan"); }
+    const uint32_t r = uji_panggil(c, tahap ? 0x8011A668u : 0x8011A740u, a, b);
+    if ((r & 0xFF) || ++n > 900) {
+        host_log("[nt] SELESAI %s hasil=%u a=0x%X b=0x%X panggilan=%d bendera=0x%X", tahap ? "muat" : "simpan", r & 0xFF,
+                 MemoryInline::Read32Slow(a), MemoryInline::Read32Slow(b), n, MemoryInline::Read32Slow(0x803AF11Cu));
+        uji_daftar(g_nandRoot);
+        tahap++; n = 0;
+    }
+}
