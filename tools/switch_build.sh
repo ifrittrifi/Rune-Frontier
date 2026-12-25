@@ -67,7 +67,7 @@ link)
   $GXX -specs=$DEVKITPRO/libnx/switch.specs $ARCH -pthread -Wl,-z,notext -Wl,-u,vkGetInstanceProcAddr $WRAP \
     "$O"/*.o "$LIB" $CHAIN $CHAIN -lstdc++ -lm -o "$OUT/Rune-Frontier.elf"
   "$DEVKITPRO/tools/bin/nacptool" --create "Rune Factory Frontier" ifrittrifi 0.1 "$OUT/Rune-Frontier.nacp"
-  "$DEVKITPRO/tools/bin/elf2nro" "$OUT/Rune-Frontier.elf" "$OUT/Rune-Frontier.nro" --nacp="$OUT/Rune-Frontier.nacp"
+  "$DEVKITPRO/tools/bin/elf2nro" "$OUT/Rune-Frontier.elf" "$OUT/Rune-Frontier.nro" --nacp="$OUT/Rune-Frontier.nacp" --icon="$MINE/icon.jpg"
   "$NM" -n -C --defined-only "$OUT/Rune-Frontier.elf" | gzip > "$OUT/Rune-Frontier.map.gz"
   ls -lh "$OUT/Rune-Frontier.nro"
   ;;
