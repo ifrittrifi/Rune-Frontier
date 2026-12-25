@@ -143,14 +143,18 @@ static int32_t nand_ioctlv(const std::string &dev, uint32_t cmd, uint32_t nin, u
     }
     if (dev != "/dev/fs" || (cmd != 4 && cmd != 12)) return NAND_LAIN;
     const std::string p = nand_str(addr(0));
-    if (!nand_path(p)) return NAND_LAIN;
-    DIR *d = ::opendir(nand_host(p).c_str());
-    if (!d) return NAND_NOENT;
+    if (cmd == 4 && !nand_path(p)) return NAND_LAIN;
+    bool dir = false;
+    const bool ada = nand_path(p) && nand_exists(p, &dir);
+    DIR *d = ada && dir ? ::opendir(nand_host(p).c_str()) : nullptr;
+    if (cmd == 4 && !d) return ada ? NAND_INVALID : NAND_NOENT;   // berkas biasa: "bukan folder"
     std::vector<std::string> names;
-    while (const dirent *e = ::readdir(d))
+    while (const dirent *e = d ? ::readdir(d) : nullptr)
         if (std::strcmp(e->d_name, ".") && std::strcmp(e->d_name, "..")) names.push_back(e->d_name);
-    ::closedir(d);
-    if (cmd == 12) {   // GetUsage: blok dan inode terpakai
+    if (d) ::closedir(d);
+    // GetUsage (dipakai NANDCheck sebelum menyimpan) juga menanyai folder sistem Wii yang tidak ada di sini
+    // (/meta, /ticket, /title/00010001..07): tetap harus berhasil, kalau tidak game batal menyimpan
+    if (cmd == 12) {
         nand_put32(addr(1), 1 + names.size());
         nand_put32(addr(2), 1 + names.size());
     } else if (nin == 1) {
@@ -165,5 +169,6 @@ static int32_t nand_ioctlv(const std::string &dev, uint32_t cmd, uint32_t nin, u
         }
         nand_put32(addr(3), n);
     }
+    host_log("[nand] %s \"%s\" = %u isi", cmd == 4 ? "baca folder" : "pemakaian", p.c_str(), static_cast<unsigned>(names.size()));
     return NAND_OK;
 }
