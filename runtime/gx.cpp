@@ -56,6 +56,7 @@ uint32_t vertex_size(uint32_t f) {
     return n;
 }
 
+uint32_t tevraw[8][2];   // [alamat][0 = warna, 1 = konstanta]
 #include "gx_draw.inc"
 
 void bp(uint32_t v) {
@@ -65,6 +66,7 @@ void bp(uint32_t v) {
     data = (bpreg[reg] & ~bp_mask) | (data & bp_mask);
     bp_mask = 0xFFFFFF;
     bpreg[reg] = data;
+    if ((reg & 0xF8) == 0xE0) tevraw[reg & 7][data >> 23] = data;   // register warna dan konstanta berbagi alamat
     if (reg == 0x65) load_tlut(data);
     if (reg == 0x4F) clear_ar = data;
     else if (reg == 0x50) clear_gb = data;

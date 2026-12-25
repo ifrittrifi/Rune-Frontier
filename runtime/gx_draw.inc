@@ -308,7 +308,10 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     if (kind >= 0xA8 || count < 3 || !size) return;   // garis/titik belum digambar
     const bool textured = (bpreg[0x00] & 15) && (bpreg[0x28] & 0x40);
     const uint32_t map = bpreg[0x28] & 7, coord = (bpreg[0x28] >> 3) & 7;
-    if (textured && from_efb_copy(map)) return;
+    if (textured && from_efb_copy(map)) {
+        if (g_dump_draws > 0) { g_dump_draws--; host_log("[gambar] dilewati: memakai salinan EFB, op=%02X n=%u", op, count); }
+        return;
+    }
     std::shared_ptr<const GxTexture> tex = textured ? alpha_mask(texture(map), coord) : nullptr;
     const uint32_t tm = bpreg[0x80 + (map & 3) + (map & 4 ? 0x20 : 0)];
     const uint32_t sampler = tex ? (tm & 15) | (tm & 16) : 0;
@@ -343,6 +346,12 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
                  bpreg[0xC0], bpreg[0xC1], bpreg[0xC2], bpreg[0xC3], bpreg[0xF3]);
         host_log("[gambar] tevreg=%06X %06X %06X %06X %06X %06X %06X %06X", bpreg[0xE0], bpreg[0xE1], bpreg[0xE2], bpreg[0xE3],
                  bpreg[0xE4], bpreg[0xE5], bpreg[0xE6], bpreg[0xE7]);
+        const uint32_t stages = ((bpreg[0x00] >> 10) & 15) + 1;
+        for (uint32_t s = 0; s < stages && s < 4; s++)
+            host_log("[gambar] tahap %u warna=%06X alfa=%06X urut=%06X ksel=%06X", s, bpreg[0xC0 + 2 * s], bpreg[0xC1 + 2 * s],
+                     (bpreg[0x28 + s / 2] >> ((s & 1) * 12)) & 0xFFF, bpreg[0xF6 + s / 2]);
+        for (int i = 0; i < 8; i += 2)
+            host_log("[gambar] reg%d warna=%06X,%06X konstanta=%06X,%06X", i / 2, tevraw[i][0], tevraw[i + 1][0], tevraw[i][1], tevraw[i + 1][1]);
     }
     if (!n || out.size() > 600000) { out.resize(first); return; }
     auto &b = g_build.batches;

@@ -182,6 +182,12 @@ int main(int, char **) {
         const u64 combo = HidNpadButton_Plus | HidNpadButton_Minus;
         quit = (padGetButtons(&pad) & combo) == combo ? quit + 1 : 0;
         if (quit >= 60) break;
+        // tekan kedua stik (L3 + R3): catat rincian gambar satu adegan ke log, untuk melacak bug grafis
+        const u64 stik = HidNpadButton_StickL | HidNpadButton_StickR;
+        if ((padGetButtons(&pad) & stik) == stik && (padGetButtonsDown(&pad) & stik)) {
+            host_log("[rekam] mulai");
+            g_dump_draws = 600;
+        }
         if (++tick % 300 == 0 && tick <= 36000) {
             guest_status();
             host_log("[layar] putaran=%llu frame_game_ditampilkan=%llu suara_putus=%u", (unsigned long long)tick, (unsigned long long)shown, (unsigned)g_underrun);
