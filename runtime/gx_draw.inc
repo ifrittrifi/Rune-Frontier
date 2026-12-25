@@ -139,6 +139,47 @@ bool from_efb_copy(uint32_t map) {
     return false;
 }
 
+// Masker alfa: atlas daun dll. berupa CMPR tanpa alfa, transparansinya ada di tekstur kedua (I4/I8)
+// yang dikalikan di tahap TEV berikutnya (alfa = APREV * TEXA). Renderer hanya memakai satu tekstur,
+// jadi keduanya digabung di sini selama koordinat teksturnya berasal dari sumber yang sama.
+std::map<std::pair<uint64_t, uint64_t>, std::shared_ptr<const GxTexture>> masked;
+std::shared_ptr<const GxTexture> alpha_mask(std::shared_ptr<const GxTexture> base, uint32_t coord) {
+    const uint32_t stages = ((bpreg[0x00] >> 10) & 15) + 1;
+    for (uint32_t s = 1; base && s < stages; s++) {
+        const uint32_t ref = bpreg[0x28 + s / 2] >> ((s & 1) * 12), c = (ref >> 3) & 7;
+        const uint32_t env = bpreg[0xC1 + 2 * s];
+        const bool mul = ((env >> 13) & 7) == 7 && ((env >> 10) & 7) == 0 && ((env >> 7) & 7) == 4 && ((env >> 4) & 7) == 7;
+        {
+            static int n;
+            static std::map<uint64_t, int> seen;
+            if (mul && n < 20 && !seen[(uint64_t(base->w) << 32) ^ (ref & 0xFFF) ^ (uint64_t(env) << 12)]++) {
+                n++;
+                const std::shared_ptr<const GxTexture> t = texture(ref & 7);
+                host_log("[mask] s=%u ref=%03X coord=%u xfA=%08X xfB=%08X base=%dx%d mask=%dx%d", s, ref & 0xFFF, coord,
+                         xf[0x1040 + coord], xf[0x1040 + c], base->w, base->h, t ? t->w : 0, t ? t->h : 0);
+            }
+        }
+        if (!(ref & 0x40) || !mul || c == coord) continue;
+        if (((xf[0x1040 + c] >> 7) & 31) != ((xf[0x1040 + coord] >> 7) & 31)) continue;
+        const std::shared_ptr<const GxTexture> m = texture(ref & 7);
+        if (!m) continue;
+        if (masked.size() > 256) masked.clear();
+        auto &out = masked[{base->id, m->id}];
+        if (!out) {
+            std::vector<uint32_t> px = base->px;
+            for (int y = 0; y < base->h; y++)
+                for (int x = 0; x < base->w; x++) {
+                    uint32_t &p = px[size_t(y) * base->w + x];
+                    const uint32_t a = (p >> 24) * (m->px[size_t(y * m->h / base->h) * m->w + x * m->w / base->w] >> 24) / 255;
+                    p = (p & 0xFFFFFF) | (a << 24);
+                }
+            out = std::make_shared<const GxTexture>(GxTexture{next_id++, base->w, base->h, std::move(px)});
+        }
+        return out;
+    }
+    return base;
+}
+
 // ---------------- vertex ----------------
 struct Vtx { GxVertex g; bool ok; };
 
@@ -265,6 +306,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const bool textured = (bpreg[0x00] & 15) && (bpreg[0x28] & 0x40);
     const uint32_t map = bpreg[0x28] & 7, coord = (bpreg[0x28] >> 3) & 7;
     if (textured && from_efb_copy(map)) return;
+<<<<<<< HEAD
     {
         static std::map<uint64_t, int> seen;
         const uint64_t k = (uint64_t(bpreg[0x00]) << 32) ^ bpreg[0xC3] ^ (uint64_t(bpreg[0xC5]) << 8) ^ (bpreg[0x29] << 4) ^ bpreg[0xF3];
@@ -277,6 +319,9 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         }
     }
     std::shared_ptr<const GxTexture> tex = textured ? texture(map) : nullptr;
+=======
+    std::shared_ptr<const GxTexture> tex = textured ? alpha_mask(texture(map), coord) : nullptr;
+>>>>>>> main
     const uint32_t tm = bpreg[0x80 + (map & 3) + (map & 4 ? 0x20 : 0)];
     const uint32_t sampler = tex ? (tm & 15) | (tm & 16) : 0;
     const uint32_t zm = bpreg[0x40], bm = bpreg[0x41];
