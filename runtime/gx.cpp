@@ -238,6 +238,7 @@ extern "C" void gx_draw_done(void) {
     g_perf[PERF_GXWAIT] += host_us() - t0;
 }
 extern "C" void gx_get_stats(GxStats *out) { *out = st; }
+uint32_t gx_frame_interval_us() { return g_jarak_us; }
 bool gx_take_frame(GxFrame &out) {
     pthread_mutex_lock(&front_lock);
     const bool fresh = g_has_ready;

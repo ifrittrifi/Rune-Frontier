@@ -198,7 +198,21 @@ int main(int, char **) {
         if (g_halted) mesabo2_clear(&vk, &f, 0.5f, 0.0f, 0.0f, 1.0f);
         else {
             // CPU sudah menyiapkan daftar segitiga; di sini hanya direkam, pikselnya dikerjakan GPU
-            const bool fresh = gx_take_frame(frame);
+            // Game 30 fps di layar 60 Hz: tiap frame ditahan 2 penyegaran. Tanpa ini selisih waktu kecil
+            // membuatnya tampil 1, 3, 1, 3 kali, terlihat sebagai gerakan patah-patah halus.
+            static uint64_t diambil;
+            static unsigned irama[4];   // berapa frame yang tampil 1, 2, 3, atau 4+ penyegaran
+            const bool tahan = gx_frame_interval_us() > 28000 && tick + 1 - diambil < 2;
+            const bool fresh = !tahan && gx_take_frame(frame);
+            if (fresh) {
+                const uint64_t lama = tick + 1 - diambil;
+                if (lama >= 1) irama[lama > 4 ? 3 : lama - 1]++;
+                diambil = tick + 1;
+            }
+            if (tick % 300 == 0 && tick <= 36000) {
+                host_log("[irama] 1x=%u 2x=%u 3x=%u 4x+=%u jarak_game_us=%u", irama[0], irama[1], irama[2], irama[3], (unsigned)gx_frame_interval_us());
+                irama[0] = irama[1] = irama[2] = irama[3] = 0;
+            }
             const uint64_t t0 = host_us();
             if (!gpu_record(f.cmd, f.frame_slot, f.image, vk.extent, fresh ? &frame : nullptr))
                 mesabo2_clear(&vk, &f, 0.0f, 0.0f, 0.0f, 1.0f);   // hitam, seperti Wii

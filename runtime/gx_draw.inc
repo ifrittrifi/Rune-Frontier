@@ -3,6 +3,7 @@ uint32_t xf[0x1060], bpreg[256], bp_mask = 0xFFFFFF, matidx, arr_base[16], arr_s
 uint16_t tlut[1024 * 16];
 GxFrame g_build, g_ready;      // sedang disusun (thread guest) / siap diambil thread tampilan
 bool g_has_ready;
+volatile uint32_t g_jarak_us = 16667;
 pthread_mutex_t front_lock = PTHREAD_MUTEX_INITIALIZER;
 
 float xff(uint32_t a) { float f; memcpy(&f, &xf[a], 4); return f; }
@@ -382,6 +383,12 @@ void present(uint32_t copy) {
     g_build = std::move(next);
     g_build.vertices.reserve(last + last / 4);   // tanpa ini daftar dipindah berulang kali tiap frame
     frame_no++;
+    {   // irama game, untuk mengatur lama tiap frame di layar (jeda panjang seperti loading diabaikan)
+        static uint64_t lalu;
+        const uint64_t kini = host_us(), beda = kini - lalu;
+        lalu = kini;
+        if (beda < 100000) g_jarak_us = uint32_t((g_jarak_us * 7ull + beda) / 8);
+    }
     if (textures.size() > 1024) textures.clear();
 }
 void draw_reset() {
