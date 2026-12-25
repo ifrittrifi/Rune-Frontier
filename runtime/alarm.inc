@@ -8,6 +8,7 @@ static void alarm_tick(CpuContext *c) {
     auto wr = [](uint32_t a, uint32_t v) { MemoryInline::Write32Slow(a, v); };
     const TranslatedFunctionInfo *waktu = TranslatedFunctionRegistry::FindByAddressPtr(0x802302BCu);   // OSGetTime
     const TranslatedFunctionInfo *sisip = TranslatedFunctionRegistry::FindByAddressPtr(0x8022672Cu);   // InsertAlarm
+    { static uint64_t last = ~0ull; const uint64_t now = static_cast<uint64_t>(rd(0x803AF118u)) << 32 | rd(0x803AF11Cu); if (now != last) { last = now; host_log("[nt] perintah=%u bendera=0x%X", static_cast<unsigned>(now >> 32), static_cast<unsigned>(now)); } }
     for (int n = 0; n < 8; n++) {
         if (!rd(head) || !waktu) return;
         const CpuContext saved = *c;
@@ -37,7 +38,6 @@ static void alarm_tick(CpuContext *c) {
             sisip->rawCpuInvoker(c);
             *c = saved;
         }
-        { static int m; if (m++ < 30) host_log("[nt] alarm 0x%08X handler 0x%08X", a, handler); }
         ios_reply(c, handler, a, rd(0x800000D4u));   // handler(alarm, konteks)
     }
 }

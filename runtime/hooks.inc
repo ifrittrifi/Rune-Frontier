@@ -132,10 +132,6 @@ extern "C" void __real_func_802721A4(CpuContext *);
 SKIP(802721A4, "n802721A4", (__real_func_802721A4(c), host_log("[nt] 802721A4 -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_802721B8(CpuContext *);
 SKIP(802721B8, "n802721B8", (__real_func_802721B8(c), host_log("[nt] 802721B8 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802721BC(CpuContext *);
-SKIP(802721BC, "n802721BC", (__real_func_802721BC(c), host_log("[nt] 802721BC -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_8027231C(CpuContext *);
-SKIP(8027231C, "n8027231C", (__real_func_8027231C(c), host_log("[nt] 8027231C -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_802723E4(CpuContext *);
 SKIP(802723E4, "n802723E4", (__real_func_802723E4(c), host_log("[nt] 802723E4 -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_80272510(CpuContext *);
@@ -176,90 +172,6 @@ extern "C" void __real_func_80273CE8(CpuContext *);
 SKIP(80273CE8, "n80273CE8", (__real_func_80273CE8(c), host_log("[nt] 80273CE8 -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_80273F34(CpuContext *);
 SKIP(80273F34, "n80273F34", (__real_func_80273F34(c), host_log("[nt] 80273F34 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802740CC(CpuContext *);
-SKIP(802740CC, "n802740CC", (__real_func_802740CC(c), host_log("[nt] 802740CC -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_8027425C(CpuContext *);
-SKIP(8027425C, "n8027425C", (__real_func_8027425C(c), host_log("[nt] 8027425C -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802746D8(CpuContext *);
-SKIP(802746D8, "n802746D8", (__real_func_802746D8(c), host_log("[nt] 802746D8 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802747F0(CpuContext *);
-SKIP(802747F0, "n802747F0", (__real_func_802747F0(c), host_log("[nt] 802747F0 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802748C4(CpuContext *);
-SKIP(802748C4, "n802748C4", (__real_func_802748C4(c), host_log("[nt] 802748C4 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274998(CpuContext *);
-SKIP(80274998, "n80274998", (__real_func_80274998(c), host_log("[nt] 80274998 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274AA4(CpuContext *);
-SKIP(80274AA4, "n80274AA4", (__real_func_80274AA4(c), host_log("[nt] 80274AA4 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274D00(CpuContext *);
-SKIP(80274D00, "n80274D00", (__real_func_80274D00(c), host_log("[nt] 80274D00 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274D44(CpuContext *);
-SKIP(80274D44, "n80274D44", (__real_func_80274D44(c), host_log("[nt] 80274D44 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274D84(CpuContext *);
-SKIP(80274D84, "n80274D84", (__real_func_80274D84(c), host_log("[nt] 80274D84 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274DB4(CpuContext *);
-SKIP(80274DB4, "n80274DB4", (__real_func_80274DB4(c), host_log("[nt] 80274DB4 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274DFC(CpuContext *);
-SKIP(80274DFC, "n80274DFC", (__real_func_80274DFC(c), host_log("[nt] 80274DFC -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274E30(CpuContext *);
-SKIP(80274E30, "n80274E30", (__real_func_80274E30(c), host_log("[nt] 80274E30 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274E64(CpuContext *);
-SKIP(80274E64, "n80274E64", (__real_func_80274E64(c), host_log("[nt] 80274E64 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274EA8(CpuContext *);
-SKIP(80274EA8, "n80274EA8", (__real_func_80274EA8(c), host_log("[nt] 80274EA8 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274EE4(CpuContext *);
-SKIP(80274EE4, "n80274EE4", (__real_func_80274EE4(c), host_log("[nt] 80274EE4 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_8027504C(CpuContext *);
-SKIP(8027504C, "n8027504C", (__real_func_8027504C(c), host_log("[nt] 8027504C -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802750C0(CpuContext *);
-SKIP(802750C0, "n802750C0", (__real_func_802750C0(c), host_log("[nt] 802750C0 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802750CC(CpuContext *);
-SKIP(802750CC, "n802750CC", (__real_func_802750CC(c), host_log("[nt] 802750CC -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275138(CpuContext *);
-SKIP(80275138, "n80275138", (__real_func_80275138(c), host_log("[nt] 80275138 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_8027518C(CpuContext *);
-SKIP(8027518C, "n8027518C", (__real_func_8027518C(c), host_log("[nt] 8027518C -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802751E0(CpuContext *);
-SKIP(802751E0, "n802751E0", (__real_func_802751E0(c), host_log("[nt] 802751E0 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275244(CpuContext *);
-SKIP(80275244, "n80275244", (__real_func_80275244(c), host_log("[nt] 80275244 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275284(CpuContext *);
-SKIP(80275284, "n80275284", (__real_func_80275284(c), host_log("[nt] 80275284 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275290(CpuContext *);
-SKIP(80275290, "n80275290", (__real_func_80275290(c), host_log("[nt] 80275290 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_8027529C(CpuContext *);
-SKIP(8027529C, "n8027529C", (__real_func_8027529C(c), host_log("[nt] 8027529C -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802752A8(CpuContext *);
-SKIP(802752A8, "n802752A8", (__real_func_802752A8(c), host_log("[nt] 802752A8 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802752B4(CpuContext *);
-SKIP(802752B4, "n802752B4", (__real_func_802752B4(c), host_log("[nt] 802752B4 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_8027531C(CpuContext *);
-SKIP(8027531C, "n8027531C", (__real_func_8027531C(c), host_log("[nt] 8027531C -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275370(CpuContext *);
-SKIP(80275370, "n80275370", (__real_func_80275370(c), host_log("[nt] 80275370 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275378(CpuContext *);
-SKIP(80275378, "n80275378", (__real_func_80275378(c), host_log("[nt] 80275378 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_802753CC(CpuContext *);
-SKIP(802753CC, "n802753CC", (__real_func_802753CC(c), host_log("[nt] 802753CC -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275420(CpuContext *);
-SKIP(80275420, "n80275420", (__real_func_80275420(c), host_log("[nt] 80275420 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275428(CpuContext *);
-SKIP(80275428, "n80275428", (__real_func_80275428(c), host_log("[nt] 80275428 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275594(CpuContext *);
-SKIP(80275594, "n80275594", (__real_func_80275594(c), host_log("[nt] 80275594 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275618(CpuContext *);
-SKIP(80275618, "n80275618", (__real_func_80275618(c), host_log("[nt] 80275618 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_8027569C(CpuContext *);
-SKIP(8027569C, "n8027569C", (__real_func_8027569C(c), host_log("[nt] 8027569C -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275974(CpuContext *);
-SKIP(80275974, "n80275974", (__real_func_80275974(c), host_log("[nt] 80275974 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275A14(CpuContext *);
-SKIP(80275A14, "n80275A14", (__real_func_80275A14(c), host_log("[nt] 80275A14 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275CB8(CpuContext *);
-SKIP(80275CB8, "n80275CB8", (__real_func_80275CB8(c), host_log("[nt] 80275CB8 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275D08(CpuContext *);
-SKIP(80275D08, "n80275D08", (__real_func_80275D08(c), host_log("[nt] 80275D08 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80275F6C(CpuContext *);
-SKIP(80275F6C, "n80275F6C", (__real_func_80275F6C(c), host_log("[nt] 80275F6C -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_800387D0(CpuContext *);
 SKIP(800387D0, "n800387D0", (host_log("[nt] masuk 800387D0 r3=0x%X perintah=%u", c->gpr[3], 1 && guest_ptr(c->gpr[3],4) ? MemoryInline::Read32Slow(c->gpr[3]) : 0u), __real_func_800387D0(c)))
 extern "C" void __real_func_800380D4(CpuContext *);
