@@ -9,17 +9,26 @@ static void alarm_tick(CpuContext *c) {
     const TranslatedFunctionInfo *waktu = TranslatedFunctionRegistry::FindByAddressPtr(0x802302BCu);   // OSGetTime
     const TranslatedFunctionInfo *sisip = TranslatedFunctionRegistry::FindByAddressPtr(0x8022672Cu);   // InsertAlarm
     for (int n = 0; n < 8; n++) {
-        const uint32_t a = rd(head);
-        if (!a || !waktu) return;
+        if (!rd(head) || !waktu) return;
         const CpuContext saved = *c;
         waktu->rawCpuInvoker(c);
         const int64_t now = static_cast<int64_t>(static_cast<uint64_t>(c->gpr[3]) << 32 | c->gpr[4]);
         *c = saved;
-        if (static_cast<int64_t>(static_cast<uint64_t>(rd(a + 8)) << 32 | rd(a + 12)) > now) return;
-        const uint32_t next = rd(a + 20), handler = rd(a);
-        wr(head, next);
-        if (next) wr(next + 16, 0);
-        else wr(tail, 0);
+        // Hanya alarm tidur (OSSleepTicks) dan milik kode game yang dibunyikan. Alarm driver SDK (mis. batas
+        // waktu drive disc di 802354D8) dibiarkan: perangkatnya tidak ditiru, membunyikannya membuat boot macet.
+        uint32_t a = rd(head);
+        while (a) {
+            if (static_cast<int64_t>(static_cast<uint64_t>(rd(a + 8)) << 32 | rd(a + 12)) > now) return;   // antrean terurut
+            const uint32_t h = rd(a);
+            if (h == 0x802301C4u || h < 0x80220000u) break;
+            a = rd(a + 20);
+        }
+        if (!a) return;
+        const uint32_t prev = rd(a + 16), next = rd(a + 20), handler = rd(a);
+        if (prev) wr(prev + 20, next);
+        else wr(head, next);
+        if (next) wr(next + 16, prev);
+        else wr(tail, prev);
         wr(a, 0);
         if ((rd(a + 24) | rd(a + 28)) && sisip) {   // berkala: dijadwalkan lagi
             c->gpr[3] = a;
