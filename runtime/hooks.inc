@@ -208,8 +208,6 @@ extern "C" void __real_func_80274EA8(CpuContext *);
 SKIP(80274EA8, "n80274EA8", (__real_func_80274EA8(c), host_log("[nt] 80274EA8 -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_80274EE4(CpuContext *);
 SKIP(80274EE4, "n80274EE4", (__real_func_80274EE4(c), host_log("[nt] 80274EE4 -> %d", (int)c->gpr[3])))
-extern "C" void __real_func_80274FF8(CpuContext *);
-SKIP(80274FF8, "n80274FF8", (__real_func_80274FF8(c), host_log("[nt] 80274FF8 -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_8027504C(CpuContext *);
 SKIP(8027504C, "n8027504C", (__real_func_8027504C(c), host_log("[nt] 8027504C -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_802750C0(CpuContext *);
