@@ -13,17 +13,8 @@ TRACE(8022FFE4, "OSSleepThread")
 // catat nama file yang diminta game, lalu jalankan fungsi aslinya
 extern "C" void __real_func_802348DC(CpuContext *);
 SKIP(802348DC, "DVDOpen", (host_log("[dvd] open \"%s\"", guest_str(c->gpr[3]).c_str()), __real_func_802348DC(c)))
-// SEMENTARA (cabang uji)
-static void dbg_jejak(const char *tag, CpuContext *x) {
-    static uint32_t n;
-    if (!(x->gpr[5] == 0x2000 || x->gpr[5] == 0x80 || x->gpr[5] == 0x40 || x->gpr[5] == 0x100) || !MemoryInline::Read32Slow(0x804B9E64u) || n >= 40) return;
-    n++;
-    uint32_t a[9] = {}, sp = x->gpr[1];
-    for (int i = 0; i < 9 && sp >= 0x80000000u && sp < 0x94000000u; i++) { sp = MemoryInline::Read32Slow(sp); if (sp < 0x80000000u || sp >= 0x94000000u) break; a[i] = MemoryInline::Read32Slow(sp + 4); }
-    host_log("[j] %s len=%X off=%X r1=%X : %X %X %X %X %X %X %X %X %X", tag, x->gpr[5], x->gpr[6], x->gpr[1], a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]);
-}
-SKIP(80234DB8, "DVDReadAsyncPrio", (dbg_jejak("async", c), dvd_read_async(c)))
-SKIP(80234EA0, "DVDReadPrio", (dbg_jejak("sync", c), c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6])))
+SKIP(80234DB8, "DVDReadAsyncPrio", dvd_read_async(c))
+SKIP(80234EA0, "DVDReadPrio", c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6]))
 TRACE(8024DAA8, "GXInit")
 extern "C" void __real_func_80251768(CpuContext *);
 SKIP(80251768, "GXCopyDisp", (__real_func_80251768(c), gx_flush()))
@@ -82,54 +73,131 @@ SKIP(800A6048, "muat_sumber", ([](CpuContext *x) {
     g_dvdDefer++; __real_func_800A6048(x); g_dvdDefer--;
     if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
 }(c)))
-<<<<<<< HEAD
 extern "C" void __real_func_803086F4(CpuContext *);
 SKIP(803086F4, "dbg_803086F4", ([](CpuContext *x) {
-    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
-    const bool on = n < 14 && h;
-    if (on) host_log("[j] masuk 803086F4(%08X,%08X) h=%08X", a, b, h);
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 803086F4(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
     __real_func_803086F4(x);
-    if (on) { n++; host_log("[j] keluar 803086F4 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+    if (on) { n++; host_log("[j] keluar 803086F4 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
 }(c)))
 extern "C" void __real_func_803089B4(CpuContext *);
 SKIP(803089B4, "dbg_803089B4", ([](CpuContext *x) {
-    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
-    const bool on = n < 14 && h;
-    if (on) host_log("[j] masuk 803089B4(%08X,%08X) h=%08X", a, b, h);
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 803089B4(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
     __real_func_803089B4(x);
-    if (on) { n++; host_log("[j] keluar 803089B4 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+    if (on) { n++; host_log("[j] keluar 803089B4 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
 }(c)))
 extern "C" void __real_func_80308E0C(CpuContext *);
 SKIP(80308E0C, "dbg_80308E0C", ([](CpuContext *x) {
-    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
-    const bool on = n < 14 && h;
-    if (on) host_log("[j] masuk 80308E0C(%08X,%08X) h=%08X", a, b, h);
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 80308E0C(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
     __real_func_80308E0C(x);
-    if (on) { n++; host_log("[j] keluar 80308E0C -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+    if (on) { n++; host_log("[j] keluar 80308E0C -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
 }(c)))
 extern "C" void __real_func_80309D30(CpuContext *);
 SKIP(80309D30, "dbg_80309D30", ([](CpuContext *x) {
-    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
-    const bool on = n < 14 && h;
-    if (on) host_log("[j] masuk 80309D30(%08X,%08X) h=%08X", a, b, h);
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 80309D30(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
     __real_func_80309D30(x);
-    if (on) { n++; host_log("[j] keluar 80309D30 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+    if (on) { n++; host_log("[j] keluar 80309D30 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
 }(c)))
 extern "C" void __real_func_80309B04(CpuContext *);
 SKIP(80309B04, "dbg_80309B04", ([](CpuContext *x) {
-    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
-    const bool on = n < 14 && h;
-    if (on) host_log("[j] masuk 80309B04(%08X,%08X) h=%08X", a, b, h);
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 80309B04(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
     __real_func_80309B04(x);
-    if (on) { n++; host_log("[j] keluar 80309B04 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+    if (on) { n++; host_log("[j] keluar 80309B04 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
 }(c)))
 extern "C" void __real_func_80308C14(CpuContext *);
 SKIP(80308C14, "dbg_80308C14", ([](CpuContext *x) {
-    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
-    const bool on = n < 14 && h;
-    if (on) host_log("[j] masuk 80308C14(%08X,%08X) h=%08X", a, b, h);
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 80308C14(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
     __real_func_80308C14(x);
-    if (on) { n++; host_log("[j] keluar 80308C14 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+    if (on) { n++; host_log("[j] keluar 80308C14 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
 }(c)))
-=======
->>>>>>> main
+extern "C" void __real_func_80307408(CpuContext *);
+SKIP(80307408, "dbg_80307408", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 80307408(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_80307408(x);
+    if (on) { n++; host_log("[j] keluar 80307408 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_80307614(CpuContext *);
+SKIP(80307614, "dbg_80307614", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 80307614(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_80307614(x);
+    if (on) { n++; host_log("[j] keluar 80307614 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_803075CC(CpuContext *);
+SKIP(803075CC, "dbg_803075CC", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 803075CC(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_803075CC(x);
+    if (on) { n++; host_log("[j] keluar 803075CC -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_80307650(CpuContext *);
+SKIP(80307650, "dbg_80307650", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 80307650(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_80307650(x);
+    if (on) { n++; host_log("[j] keluar 80307650 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_8030768C(CpuContext *);
+SKIP(8030768C, "dbg_8030768C", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 8030768C(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_8030768C(x);
+    if (on) { n++; host_log("[j] keluar 8030768C -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_8030781C(CpuContext *);
+SKIP(8030781C, "dbg_8030781C", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 8030781C(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_8030781C(x);
+    if (on) { n++; host_log("[j] keluar 8030781C -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_8030A014(CpuContext *);
+SKIP(8030A014, "dbg_8030A014", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 8030A014(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_8030A014(x);
+    if (on) { n++; host_log("[j] keluar 8030A014 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_803085C0(CpuContext *);
+SKIP(803085C0, "dbg_803085C0", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 803085C0(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_803085C0(x);
+    if (on) { n++; host_log("[j] keluar 803085C0 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_80308390(CpuContext *);
+SKIP(80308390, "dbg_80308390", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 80308390(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_80308390(x);
+    if (on) { n++; host_log("[j] keluar 80308390 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_802F6F30(CpuContext *);
+SKIP(802F6F30, "dbg_802F6F30", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4];
+    const bool on = n < 14 && g_dbgSuara && a != 0x9169422Cu;
+    if (on) host_log("[j] masuk 802F6F30(%08X,%08X) h=%08X", a, b, MemoryInline::Read32Slow(0x804B9E64u));
+    __real_func_802F6F30(x);
+    if (on) { n++; host_log("[j] keluar 802F6F30 -> %X | %08X %08X %08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))

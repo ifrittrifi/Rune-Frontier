@@ -128,6 +128,7 @@ static void trace(const char *name, CpuContext *c) {
     extern "C" void __wrap_func_##addr(CpuContext *c) { trace(name, c); __real_func_##addr(c); }
 #define SKIP(addr, name, body) extern "C" void __wrap_func_##addr(CpuContext *c) { trace(name, c); body; }
 #include "ios.inc"
+static volatile int g_dbgSuara;
 #include "dvd.inc"
 #include "threads.inc"
 #include "ax.inc"
