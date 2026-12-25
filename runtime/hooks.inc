@@ -65,3 +65,11 @@ SKIP(801E5F70, "mulai_muat", (g_dvdDefer++, __real_func_801E5F70(c), g_dvdDefer-
 // memulai pekerjaan itu (801E5B50): di titik ini pekerjaannya sudah tercatat
 extern "C" void __real_func_801E5B50(CpuContext *);
 SKIP(801E5B50, "kerjakan_muat", (__real_func_801E5B50(c), [](CpuContext *x) { while (dvd_deliver(x)) {} }(c)))
+// Pemuatan sumber daya (800A6048) menandai "masih dimuat" SESUDAH memulai pembacaan, dan callback selesai
+// menghapus tanda itu. Callback seketika jadi mendahului tandanya: gambar wajah dialog dianggap dimuat
+// selamanya, dialog tidak muncul, dan adegan macet. Antar callback sesudah fungsinya selesai.
+extern "C" void __real_func_800A6048(CpuContext *);
+SKIP(800A6048, "muat_sumber", ([](CpuContext *x) {
+    g_dvdDefer++; __real_func_800A6048(x); g_dvdDefer--;
+    if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
+}(c)))
