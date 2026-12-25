@@ -65,8 +65,9 @@ static void uji_daftar(const std::string &d) {
     ::closedir(h);
 }
 static void uji_save(CpuContext *c, uint64_t retrace) {
-    static int tahap, n; static uint64_t last;
-    if (retrace < 4500 || retrace == last || tahap > 1) return;
+    static int tahap, n; static uint64_t last; static bool di_dalam;
+    if (di_dalam || retrace < 4500 || retrace == last || tahap > 1) return;
+    struct Jaga { bool &f; Jaga(bool &x) : f(x) { f = true; } ~Jaga() { f = false; } } jaga(di_dalam);
     last = retrace;
     const uint32_t a = 0x93FF0000u, b = 0x93FF0010u;
     if (!n) { MemoryInline::Write32Slow(a, 0xEEEEEEEEu); MemoryInline::Write32Slow(b, 0xEEEEEEEEu); host_log("[nt] MULAI %s", tahap ? "muat" : "simpan"); }

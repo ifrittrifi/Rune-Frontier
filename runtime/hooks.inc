@@ -17,7 +17,7 @@ SKIP(80234DB8, "DVDReadAsyncPrio", dvd_read_async(c))
 SKIP(80234EA0, "DVDReadPrio", c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6]))
 TRACE(8024DAA8, "GXInit")
 extern "C" void __real_func_80251768(CpuContext *);
-SKIP(80251768, "GXCopyDisp", (__real_func_80251768(c), gx_flush()))
+SKIP(80251768, "GXCopyDisp", (__real_func_80251768(c), gx_flush(), uji_save(c, g_retrace)))
 // belum ada interupsi GPU: dilewati agar tidak menunggu selamanya
 TRACE(8023E1C8, "VIWaitForRetrace")   // tidur sampai retrace (vi.inc)
 SKIP(80250534, "GXDrawDone", gx_draw_done())
