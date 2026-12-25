@@ -42,6 +42,7 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
     host_log("[crash] tipe=0x%X pc=0x%lX lr=0x%lX far=0x%lX basis=%p", d->error_desc, d->pc.x, d->lr.x, d->far.x, (void *)&host_log);
     guest_status();
     log_kirim();
+    log_kirim();
     svcExitProcess();
 }
 }
