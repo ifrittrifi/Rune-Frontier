@@ -91,24 +91,6 @@ static void ax_frame(CpuContext *c) {
     }
     static bool heard;
     if (active && !heard) { heard = true; host_log("[suara] voice pertama berbunyi"); }
-    {   // SEMENTARA (cabang uji): keadaan suara yang ditunggu perintah 106
-        static uint32_t n;
-        const uint32_t h = MemoryInline::Read32Slow(0x804B9E64u);
-        if (h && g_axFrames % 300 == 0 && n < 60) {
-            n++;
-            const uint32_t v = MemoryInline::Read32Slow(h);
-            host_log("[v106] obj=%08X vt=%08X w120=%08X st=%08X w128=%08X w132=%08X aktif=%d", h, v, MemoryInline::Read32Slow(h + 120),
-                     MemoryInline::Read32Slow(h + 124), MemoryInline::Read32Slow(h + 128), MemoryInline::Read32Slow(h + 132), active);
-            host_log("[f] flag aktif=%08X pemutar+284=%08X +288=%08X +296=%08X +304=%08X",
-                     MemoryInline::Read32Slow(h + 256), MemoryInline::Read32Slow(h + 540), MemoryInline::Read32Slow(h + 544), MemoryInline::Read32Slow(h + 552), MemoryInline::Read32Slow(h + 560));
-            for (uint32_t i = 0; base && i < count && i < 96; i++) {
-                const uint8_t *pb = guest_ptr(base + i * 320, 320);
-                if (pb && ax_r16(pb + 16) == 1)
-                    host_log("[v106] pb%u fmt=%u loop=%u strm=%u cur=%X loopA=%X end=%X rasio=%X ve=%X", i, ax_r16(pb + 112), ax_r16(pb + 110),
-                             ax_r16(pb + 18), ax_r32(pb + 122), ax_r32(pb + 114), ax_r32(pb + 118), ax_r32(pb + 166), ax_r16(pb + 106));
-            }
-        }
-    }
     int16_t out[192];
     for (int i = 0; i < 96; i++) { out[i * 2] = ax_clamp(left[i]); out[i * 2 + 1] = ax_clamp(right[i]); }
     host_audio(out, 96);
