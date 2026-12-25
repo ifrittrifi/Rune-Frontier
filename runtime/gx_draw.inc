@@ -149,16 +149,6 @@ std::shared_ptr<const GxTexture> alpha_mask(std::shared_ptr<const GxTexture> bas
         const uint32_t ref = bpreg[0x28 + s / 2] >> ((s & 1) * 12), c = (ref >> 3) & 7;
         const uint32_t env = bpreg[0xC1 + 2 * s];
         const bool mul = ((env >> 13) & 7) == 7 && ((env >> 10) & 7) == 0 && ((env >> 7) & 7) == 4 && ((env >> 4) & 7) == 7;
-        {
-            static int n;
-            static std::map<uint64_t, int> seen;
-            if (mul && n < 20 && !seen[(uint64_t(base->w) << 32) ^ (ref & 0xFFF) ^ (uint64_t(env) << 12)]++) {
-                n++;
-                const std::shared_ptr<const GxTexture> t = texture(ref & 7);
-                host_log("[mask] s=%u ref=%03X coord=%u xfA=%08X xfB=%08X base=%dx%d mask=%dx%d", s, ref & 0xFFF, coord,
-                         xf[0x1040 + coord], xf[0x1040 + c], base->w, base->h, t ? t->w : 0, t ? t->h : 0);
-            }
-        }
         if (!(ref & 0x40) || !mul || c == coord) continue;
         if (((xf[0x1040 + c] >> 7) & 31) != ((xf[0x1040 + coord] >> 7) & 31)) continue;
         const std::shared_ptr<const GxTexture> m = texture(ref & 7);
@@ -306,22 +296,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const bool textured = (bpreg[0x00] & 15) && (bpreg[0x28] & 0x40);
     const uint32_t map = bpreg[0x28] & 7, coord = (bpreg[0x28] >> 3) & 7;
     if (textured && from_efb_copy(map)) return;
-<<<<<<< HEAD
-    {
-        static std::map<uint64_t, int> seen;
-        const uint64_t k = (uint64_t(bpreg[0x00]) << 32) ^ bpreg[0xC3] ^ (uint64_t(bpreg[0xC5]) << 8) ^ (bpreg[0x29] << 4) ^ bpreg[0xF3];
-        if (textured && ((bpreg[0x00] >> 10) & 15) && seen.size() < 40 && !seen[k]++) {
-            host_log("[tev] gen=%06X tref=%06X,%06X c=%06X,%06X,%06X,%06X a=%06X,%06X,%06X,%06X alphacmp=%06X ksel=%06X,%06X", bpreg[0x00], bpreg[0x28], bpreg[0x29],
-                     bpreg[0xC0], bpreg[0xC2], bpreg[0xC4], bpreg[0xC6], bpreg[0xC1], bpreg[0xC3], bpreg[0xC5], bpreg[0xC7], bpreg[0xF3], bpreg[0xF6], bpreg[0xF7]);
-            for (int m = 0; m < 2; m++)
-                host_log("[tev]  map%d fmt=%u %ux%u alamat=0x%08X", m, (bpreg[0x88 + m] >> 20) & 15, (bpreg[0x88 + m] & 0x3FF) + 1,
-                         ((bpreg[0x88 + m] >> 10) & 0x3FF) + 1, (bpreg[0x94 + m] & 0xFFFFFF) << 5);
-        }
-    }
-    std::shared_ptr<const GxTexture> tex = textured ? texture(map) : nullptr;
-=======
     std::shared_ptr<const GxTexture> tex = textured ? alpha_mask(texture(map), coord) : nullptr;
->>>>>>> main
     const uint32_t tm = bpreg[0x80 + (map & 3) + (map & 4 ? 0x20 : 0)];
     const uint32_t sampler = tex ? (tm & 15) | (tm & 16) : 0;
     const uint32_t zm = bpreg[0x40], bm = bpreg[0x41];
