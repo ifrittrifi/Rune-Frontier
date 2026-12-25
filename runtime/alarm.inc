@@ -28,6 +28,7 @@ static void alarm_tick(CpuContext *c) {
             sisip->rawCpuInvoker(c);
             *c = saved;
         }
+        { static int m; if (m++ < 30) host_log("[nt] alarm 0x%08X handler 0x%08X", a, handler); }
         ios_reply(c, handler, a, rd(0x800000D4u));   // handler(alarm, konteks)
     }
 }

@@ -260,3 +260,17 @@ extern "C" void __real_func_80275D08(CpuContext *);
 SKIP(80275D08, "n80275D08", (__real_func_80275D08(c), host_log("[nt] 80275D08 -> %d", (int)c->gpr[3])))
 extern "C" void __real_func_80275F6C(CpuContext *);
 SKIP(80275F6C, "n80275F6C", (__real_func_80275F6C(c), host_log("[nt] 80275F6C -> %d", (int)c->gpr[3])))
+extern "C" void __real_func_800387D0(CpuContext *);
+SKIP(800387D0, "n800387D0", (host_log("[nt] masuk 800387D0 r3=0x%X perintah=%u", c->gpr[3], 1 && guest_ptr(c->gpr[3],4) ? MemoryInline::Read32Slow(c->gpr[3]) : 0u), __real_func_800387D0(c)))
+extern "C" void __real_func_800380D4(CpuContext *);
+SKIP(800380D4, "n800380D4", (host_log("[nt] masuk 800380D4 r3=0x%X perintah=%u", c->gpr[3], 1 && guest_ptr(c->gpr[3],4) ? MemoryInline::Read32Slow(c->gpr[3]) : 0u), __real_func_800380D4(c)))
+extern "C" void __real_func_800384FC(CpuContext *);
+SKIP(800384FC, "n800384FC", (host_log("[nt] masuk 800384FC r3=0x%X perintah=%u", c->gpr[3], 1 && guest_ptr(c->gpr[3],4) ? MemoryInline::Read32Slow(c->gpr[3]) : 0u), __real_func_800384FC(c)))
+extern "C" void __real_func_80038630(CpuContext *);
+SKIP(80038630, "n80038630", (host_log("[nt] masuk 80038630 r3=0x%X perintah=%u", c->gpr[3], 1 && guest_ptr(c->gpr[3],4) ? MemoryInline::Read32Slow(c->gpr[3]) : 0u), __real_func_80038630(c)))
+extern "C" void __real_func_8003874C(CpuContext *);
+SKIP(8003874C, "n8003874C", (host_log("[nt] masuk 8003874C r3=0x%X perintah=%u", c->gpr[3], 1 && guest_ptr(c->gpr[3],4) ? MemoryInline::Read32Slow(c->gpr[3]) : 0u), __real_func_8003874C(c)))
+extern "C" void __real_func_80037B5C(CpuContext *);
+SKIP(80037B5C, "n80037B5C", (host_log("[nt] masuk 80037B5C r3=0x%X perintah=%u", c->gpr[3], 1 && guest_ptr(c->gpr[3],4) ? MemoryInline::Read32Slow(c->gpr[3]) : 0u), __real_func_80037B5C(c)))
+extern "C" void __real_func_802301E8(CpuContext *);
+SKIP(802301E8, "n802301E8", ([](CpuContext *c){ static int m; if (m++ < 10) host_log("[nt] tidur lr=0x%X", c->lr); __real_func_802301E8(c); }(c)))
