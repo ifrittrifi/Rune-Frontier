@@ -9,6 +9,8 @@
 #include <string>
 #include <map>
 extern "C" void host_log(const char*f,...){va_list a;va_start(a,f);vprintf(f,a);puts("");va_end(a);}
+#include <chrono>
+uint64_t host_us(void) { return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 extern "C" const uint8_t *guest_ptr(uint32_t, uint32_t){return nullptr;}
 static bool load(const char*path,GxFrame&fr){
   FILE*f=fopen(path,"rb"); if(!f) return false;

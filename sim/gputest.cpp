@@ -9,6 +9,8 @@
 #include <cstdarg>
 static uint8_t ram[1<<20];
 extern "C" void host_log(const char*f,...){va_list a;va_start(a,f);vprintf(f,a);puts("");va_end(a);}
+#include <chrono>
+uint64_t host_us(void) { return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 extern "C" const uint8_t *guest_ptr(uint32_t a, uint32_t n){uint32_t o=a&0x1FFFFFFF; return o+n<=sizeof ram?ram+o:nullptr;}
 static std::vector<uint8_t> s;
 static void u8(int v){s.push_back(v);} static void u16(int v){u8(v>>8);u8(v);} static void u32(uint32_t v){u16(v>>16);u16(v);}

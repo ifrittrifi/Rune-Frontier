@@ -93,7 +93,20 @@ std::map<uint64_t, Cached> textures;
 uint32_t frame_no = 1;
 uint64_t next_id = 1;
 
+// Sidik isi tekstur, dihitung ulang tiap frame untuk semua tekstur yang dipakai. Empat jalur terpisah agar
+// CPU bisa mengerjakannya berbarengan (rantai tunggal menunggu tiap perkalian selesai).
 uint64_t hash_bytes(uint64_t h, const uint8_t *p, size_t n) {
+    if (n >= 32) {
+        uint64_t a = h, b = h + 1, c = h + 2, d = h + 3;
+        for (; n >= 32; p += 32, n -= 32) {
+            uint64_t v[4]; memcpy(v, p, 32);
+            a = (a ^ v[0]) * 0x100000001B3ull; a ^= a >> 29;
+            b = (b ^ v[1]) * 0x100000001B3ull; b ^= b >> 29;
+            c = (c ^ v[2]) * 0x100000001B3ull; c ^= c >> 29;
+            d = (d ^ v[3]) * 0x100000001B3ull; d ^= d >> 29;
+        }
+        h = ((((a * 0x100000001B3ull) ^ b) * 0x100000001B3ull ^ c) * 0x100000001B3ull) ^ d;
+    }
     for (; n >= 8; p += 8, n -= 8) { uint64_t v; memcpy(&v, p, 8); h = (h ^ v) * 0x100000001B3ull; h ^= h >> 29; }
     for (; n; p++, n--) h = (h ^ *p) * 0x100000001B3ull;
     return h;

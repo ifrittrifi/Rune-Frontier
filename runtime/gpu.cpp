@@ -175,7 +175,9 @@ VkPipeline pipeline(uint32_t state) {
     pi.pRasterizationState = &rs; pi.pMultisampleState = &ms; pi.pDepthStencilState = &ds; pi.pColorBlendState = &cb;
     pi.pDynamicState = &dy; pi.layout = layout; pi.renderPass = pass_clear;
     VkPipeline p = VK_NULL_HANDLE;
+    const uint64_t t0 = host_us();
     const VkResult r = vkCreateGraphicsPipelines_(gd.device, VK_NULL_HANDLE, 1, &pi, nullptr, &p);
+    host_log("[gpu] pipeline 0x%X dibuat %llu ms", state, (unsigned long long)((host_us() - t0) / 1000));
     if (r != VK_SUCCESS) { host_log("[gpu] pipeline 0x%X gagal: %d", state, (int)r); p = VK_NULL_HANDLE; }
     pipelines[state] = p;
     return p;
