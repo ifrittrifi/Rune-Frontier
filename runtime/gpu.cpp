@@ -271,11 +271,12 @@ bool render(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
     cv[1].depthStencil.depth = 1.0f;
     VkRenderPassBeginInfo bi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
     bi.renderPass = clear ? pass_clear : pass_load; bi.framebuffer = framebuffer;
-    bi.renderArea = {{0, 0}, {GX_WIDTH, GX_HEIGHT}};
+    const int s = rff_resolusi();
+    bi.renderArea = {{0, 0}, {uint32_t(GX_WIDTH * s), uint32_t(GX_HEIGHT * s)}};
     bi.clearValueCount = 2; bi.pClearValues = cv;
     vkCmdBeginRenderPass_(cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
-    const VkViewport vp{0, 0, GX_WIDTH, GX_HEIGHT, 0, 1};
-    const VkRect2D sc{{0, 0}, {GX_WIDTH, GX_HEIGHT}};
+    const VkViewport vp{0, 0, float(GX_WIDTH * s), float(GX_HEIGHT * s), 0, 1};
+    const VkRect2D sc{{0, 0}, {uint32_t(GX_WIDTH * s), uint32_t(GX_HEIGHT * s)}};
     vkCmdSetViewport_(cmd, 0, 1, &vp);
     vkCmdSetScissor_(cmd, 0, 1, &sc);
     if (bytes) {
@@ -305,15 +306,15 @@ bool gpu_init(const GpuDevice &dev) {
     auto props = (PFN_vkGetPhysicalDeviceMemoryProperties)gd.gipa(gd.instance, "vkGetPhysicalDeviceMemoryProperties");
     if (!props) return false;
     props(gd.physical, &mem_props);
-    if (!make_image(color, GX_WIDTH, GX_HEIGHT, VK_FORMAT_R8G8B8A8_UNORM,
+    if (!make_image(color, GX_WIDTH * rff_resolusi(), GX_HEIGHT * rff_resolusi(), VK_FORMAT_R8G8B8A8_UNORM,
                     VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT) ||
-        !make_image(depth, GX_WIDTH, GX_HEIGHT, VK_FORMAT_D32_SFLOAT, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+        !make_image(depth, GX_WIDTH * rff_resolusi(), GX_HEIGHT * rff_resolusi(), VK_FORMAT_D32_SFLOAT, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
                     VK_IMAGE_ASPECT_DEPTH_BIT) ||
         !make_pass(pass_clear, true) || !make_pass(pass_load, false)) return false;
     const VkImageView views[2] = {color.view, depth.view};
     VkFramebufferCreateInfo fi{VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
     fi.renderPass = pass_clear; fi.attachmentCount = 2; fi.pAttachments = views;
-    fi.width = GX_WIDTH; fi.height = GX_HEIGHT; fi.layers = 1;
+    fi.width = GX_WIDTH * rff_resolusi(); fi.height = GX_HEIGHT * rff_resolusi(); fi.layers = 1;
     OK(vkCreateFramebuffer_(gd.device, &fi, nullptr, &framebuffer));
     VkShaderModuleCreateInfo si{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
     si.codeSize = sizeof k_vert_spv; si.pCode = k_vert_spv;
@@ -331,6 +332,7 @@ bool gpu_init(const GpuDevice &dev) {
     VkDescriptorPoolCreateInfo pi{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
     pi.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT; pi.maxSets = 4096; pi.poolSizeCount = 1; pi.pPoolSizes = &ps;
     OK(vkCreateDescriptorPool_(gd.device, &pi, nullptr, &pool));
+    host_log("[gpu] resolusi=%d (%dx%d)", rff_resolusi(), GX_WIDTH * rff_resolusi(), GX_HEIGHT * rff_resolusi());
     return ready = true;
 }
 
@@ -351,7 +353,7 @@ bool gpu_record(VkCommandBuffer cmd, unsigned slot, VkImage target, VkExtent2D e
     if (dw > W) dw = W;
     VkImageBlit blit{};
     blit.srcSubresource = blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    blit.srcOffsets[1] = {shown_w, shown_h, 1};
+    blit.srcOffsets[1] = {shown_w * rff_resolusi(), shown_h * rff_resolusi(), 1};
     blit.dstOffsets[0] = {(W - dw) / 2, 0, 0};
     blit.dstOffsets[1] = {(W - dw) / 2 + dw, H, 1};
     vkCmdBlitImage_(cmd, color.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
