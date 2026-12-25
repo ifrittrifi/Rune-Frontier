@@ -73,11 +73,14 @@ SKIP(800A6048, "muat_sumber", ([](CpuContext *x) {
     g_dvdDefer++; __real_func_800A6048(x); g_dvdDefer--;
     if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
 }(c)))
-// Persiapan suara stream (803086F4) menambah hitungan blok SESUDAH memulai tiap pembacaan, dan callback
-// selesai menguranginya. Bila callback langsung jalan, hitungan tidak pernah kembali ke nol: suara tidak
-// pernah siap dan dialog bersuara menunggu selamanya. Antar callback sesudah fungsinya selesai.
+// Persiapan suara stream (803086F4) meminta blok lewat 80309B04 lalu menambah hitungan blok SESUDAHNYA,
+// sedangkan callback selesai menguranginya. Bila callback langsung jalan, hitungan tidak pernah kembali ke
+// nol: suara tidak pernah siap dan dialog bersuara menunggu selamanya. Callback permintaan blok ditunda,
+// lalu diantar sesudah persiapan selesai. Pembacaan header di fungsi yang sama tidak boleh ditunda.
+extern "C" void __real_func_80309B04(CpuContext *);
+SKIP(80309B04, "minta_blok", (g_dvdDefer++, __real_func_80309B04(c), g_dvdDefer--))
 extern "C" void __real_func_803086F4(CpuContext *);
 SKIP(803086F4, "siapkan_stream", ([](CpuContext *x) {
-    g_dvdDefer++; __real_func_803086F4(x); g_dvdDefer--;
+    __real_func_803086F4(x);
     if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
 }(c)))
