@@ -27,3 +27,14 @@ inline int rff_resolusi() {
     }();
     return skala;
 }
+
+// config.ini "profil=1": nyalakan pencatat profil CPU (hanya untuk melacak bagian yang lambat)
+inline bool rff_profil() {
+    int n = 0;
+    if (FILE *f = fopen("sdmc:/switch/Rune-Frontier/config.ini", "r")) {
+        char baris[128];
+        while (fgets(baris, sizeof baris, f)) sscanf(baris, " profil = %d", &n);
+        fclose(f);
+    }
+    return n == 1;
+}

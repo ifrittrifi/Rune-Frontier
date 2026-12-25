@@ -2,6 +2,7 @@
 // Layar: hitam = guest berjalan tanpa frame, merah = guest berhenti, selain itu gambar game.
 // Kontrol: gamepad Switch = Classic Controller. Tahan + dan - selama 1 detik untuk keluar. Log: sdmc:/switch/Rune-Frontier/Rune-Frontier.log
 #include "host.h"
+#include "lebar.h"
 #include "gpu.h"
 #include <mesabo2/mesabo2.h>
 #include <switch.h>
@@ -20,11 +21,19 @@ extern "C" void host_log(const char *fmt, ...) {
     mutexLock(&g_logLock);
     if (g_log) {
         va_list ap; va_start(ap, fmt); vfprintf(g_log, fmt, ap); va_end(ap);
-        fputc('\n', g_log); fflush(g_log);
+        fputc('\n', g_log);
+        // Menulis ke kartu SD tiap baris membuat game tersendat: disimpan dulu di memori, dikirim tiap detik
+        // oleh loop utama. Laporan macet dan crash langsung ditulis.
+        if (!strncmp(fmt, "[crash]", 7) || !strncmp(fmt, "[fatal]", 7) || !strncmp(fmt, "[macet]", 7)) fflush(g_log);
     }
     mutexUnlock(&g_logLock);
 }
-extern "C" void host_guest_halt(void) { g_halted = 1; for (;;) svcSleepThread(1000000000ull); }
+static void log_kirim() {
+    mutexLock(&g_logLock);
+    if (g_log) fflush(g_log);
+    mutexUnlock(&g_logLock);
+}
+extern "C" void host_guest_halt(void) { g_halted = 1; log_kirim(); for (;;) svcSleepThread(1000000000ull); }
 
 extern "C" {
 alignas(16) u8 __nx_exception_stack[0x4000];
@@ -32,6 +41,7 @@ u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
 void __libnx_exception_handler(ThreadExceptionDump *d) {
     host_log("[crash] tipe=0x%X pc=0x%lX lr=0x%lX far=0x%lX basis=%p", d->error_desc, d->pc.x, d->lr.x, d->far.x, (void *)&host_log);
     guest_status();
+    log_kirim();
     svcExitProcess();
 }
 }
@@ -133,6 +143,7 @@ static void guest_thread(void *) { guest_run(); g_halted = 1; }
 
 int main(int, char **) {
     g_log = fopen("sdmc:/switch/Rune-Frontier/Rune-Frontier.log", "w");
+    if (g_log) setvbuf(g_log, NULL, _IOFBF, 1 << 16);
     host_log("Rune Frontier: uji boot, versi " RFF_TEKS(RFF_VERSI));
     MesaBo2Config cfg{};
     cfg.app_name = "Rune Factory Frontier";
@@ -158,10 +169,13 @@ int main(int, char **) {
     if (R_SUCCEEDED(ra)) ra = threadStart(&ta);
     host_log("suara=0x%X", ra);
 
+    // Profil CPU menjeda thread game dan grafis tiap 2 ms, jadi hanya jalan bila diminta (config.ini: profil=1)
     static Thread tp;
-    Result rp = threadCreate(&tp, profil_thread, NULL, NULL, 0x10000, 0x2B, 2);   // di atas pengurai gambar, agar bisa memotongnya
-    if (R_SUCCEEDED(rp)) rp = threadStart(&tp);
-    host_log("profil=0x%X", rp);
+    if (rff_profil()) {
+        Result rp = threadCreate(&tp, profil_thread, NULL, NULL, 0x10000, 0x2B, 2);   // di atas pengurai gambar
+        if (R_SUCCEEDED(rp)) rp = threadStart(&tp);
+        host_log("profil=0x%X", rp);
+    }
 
     Thread t;
     int started = 0;
@@ -188,6 +202,7 @@ int main(int, char **) {
             host_log("[rekam] mulai");
             g_dump_draws = 600;
         }
+        if (tick % 60 == 0) log_kirim();
         if (++tick % 300 == 0 && tick <= 36000) {
             guest_status();
             host_log("[layar] putaran=%llu frame_game_ditampilkan=%llu suara_putus=%u", (unsigned long long)tick, (unsigned long long)shown, (unsigned)g_underrun);
