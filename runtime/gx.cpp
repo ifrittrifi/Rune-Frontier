@@ -14,6 +14,8 @@
 #include <vector>
 #ifdef __SWITCH__
 // dua panggilan libnx saja; <switch.h> penuh tidak perlu di sini
+volatile uint32_t g_gxHandle;
+extern "C" uint32_t threadGetCurHandle(void);
 extern "C" uint32_t svcSetThreadCoreMask(uint32_t handle, int32_t core, uint32_t mask);
 extern "C" uint32_t svcSetThreadPriority(uint32_t handle, uint32_t priority);
 #endif
@@ -160,6 +162,7 @@ void parse(const std::vector<uint8_t> &chunk) {
 
 void *worker(void *) {
 #ifdef __SWITCH__
+    g_gxHandle = threadGetCurHandle();   // untuk profil
     svcSetThreadCoreMask(0xFFFF8000u /* thread ini */, 2, 1u << 2);
     svcSetThreadPriority(0xFFFF8000u /* thread ini */, 0x2C);
 #endif
