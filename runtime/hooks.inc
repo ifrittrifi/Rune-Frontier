@@ -92,3 +92,16 @@ SKIP(800EFCB0, "dbg_sibuk2", ([](CpuContext *x) {
     static uint32_t n, last = 99; __real_func_800EFCB0(x);
     if (x->gpr[3] != last && n < 300) { last = x->gpr[3]; n++; host_log("[sibuk] 800EFCB0=%u", last); }
 }(c)))
+extern "C" void __real_func_800EFB50(CpuContext *);
+SKIP(800EFB50, "dbg_penangan", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t id = x->gpr[3];
+    if (id == 106 && n < 1) {
+        n++;
+        const uint32_t list = 0x804B8960u, ofs = MemoryInline::Read32Slow(list + 8) & 0xFFFF;
+        for (uint32_t o = MemoryInline::Read32Slow(list), i = 0; o && i < 40; i++, o = MemoryInline::Read32Slow(o + ofs + 4)) {
+            const uint32_t v = MemoryInline::Read32Slow(o);
+            host_log("[obj] %08X vt=%08X cmd=%08X sibuk=%08X", o, v, MemoryInline::Read32Slow(v + 8), MemoryInline::Read32Slow(v + 20));
+        }
+    }
+    __real_func_800EFB50(x);
+}(c)))
