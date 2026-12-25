@@ -13,8 +13,17 @@ TRACE(8022FFE4, "OSSleepThread")
 // catat nama file yang diminta game, lalu jalankan fungsi aslinya
 extern "C" void __real_func_802348DC(CpuContext *);
 SKIP(802348DC, "DVDOpen", (host_log("[dvd] open \"%s\"", guest_str(c->gpr[3]).c_str()), __real_func_802348DC(c)))
-SKIP(80234DB8, "DVDReadAsyncPrio", dvd_read_async(c))
-SKIP(80234EA0, "DVDReadPrio", c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6]))
+// SEMENTARA (cabang uji)
+static void dbg_jejak(const char *tag, CpuContext *x) {
+    static uint32_t n;
+    if (!(x->gpr[5] == 0x2000 || x->gpr[5] == 0x80 || x->gpr[5] == 0x40 || x->gpr[5] == 0x100) || !MemoryInline::Read32Slow(0x804B9E64u) || n >= 40) return;
+    n++;
+    uint32_t a[9] = {}, sp = x->gpr[1];
+    for (int i = 0; i < 9 && sp >= 0x80000000u && sp < 0x94000000u; i++) { sp = MemoryInline::Read32Slow(sp); if (sp < 0x80000000u || sp >= 0x94000000u) break; a[i] = MemoryInline::Read32Slow(sp + 4); }
+    host_log("[j] %s len=%X off=%X r1=%X : %X %X %X %X %X %X %X %X %X", tag, x->gpr[5], x->gpr[6], x->gpr[1], a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]);
+}
+SKIP(80234DB8, "DVDReadAsyncPrio", (dbg_jejak("async", c), dvd_read_async(c)))
+SKIP(80234EA0, "DVDReadPrio", (dbg_jejak("sync", c), c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6])))
 TRACE(8024DAA8, "GXInit")
 extern "C" void __real_func_80251768(CpuContext *);
 SKIP(80251768, "GXCopyDisp", (__real_func_80251768(c), gx_flush()))
@@ -73,14 +82,51 @@ SKIP(800A6048, "muat_sumber", ([](CpuContext *x) {
     g_dvdDefer++; __real_func_800A6048(x); g_dvdDefer--;
     if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
 }(c)))
-// Persiapan suara stream (803086F4) meminta blok lewat 80309B04 lalu menambah hitungan blok SESUDAHNYA,
-// sedangkan callback selesai menguranginya. Bila callback langsung jalan, hitungan tidak pernah kembali ke
-// nol: suara tidak pernah siap dan dialog bersuara menunggu selamanya. Callback permintaan blok ditunda,
-// lalu diantar sesudah persiapan selesai. Pembacaan header di fungsi yang sama tidak boleh ditunda.
-extern "C" void __real_func_80309B04(CpuContext *);
-SKIP(80309B04, "minta_blok", (g_dvdDefer++, __real_func_80309B04(c), g_dvdDefer--))
 extern "C" void __real_func_803086F4(CpuContext *);
-SKIP(803086F4, "siapkan_stream", ([](CpuContext *x) {
+SKIP(803086F4, "dbg_803086F4", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
+    const bool on = n < 14 && h;
+    if (on) host_log("[j] masuk 803086F4(%08X,%08X) h=%08X", a, b, h);
     __real_func_803086F4(x);
-    if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
+    if (on) { n++; host_log("[j] keluar 803086F4 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_803089B4(CpuContext *);
+SKIP(803089B4, "dbg_803089B4", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
+    const bool on = n < 14 && h;
+    if (on) host_log("[j] masuk 803089B4(%08X,%08X) h=%08X", a, b, h);
+    __real_func_803089B4(x);
+    if (on) { n++; host_log("[j] keluar 803089B4 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_80308E0C(CpuContext *);
+SKIP(80308E0C, "dbg_80308E0C", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
+    const bool on = n < 14 && h;
+    if (on) host_log("[j] masuk 80308E0C(%08X,%08X) h=%08X", a, b, h);
+    __real_func_80308E0C(x);
+    if (on) { n++; host_log("[j] keluar 80308E0C -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_80309D30(CpuContext *);
+SKIP(80309D30, "dbg_80309D30", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
+    const bool on = n < 14 && h;
+    if (on) host_log("[j] masuk 80309D30(%08X,%08X) h=%08X", a, b, h);
+    __real_func_80309D30(x);
+    if (on) { n++; host_log("[j] keluar 80309D30 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_80309B04(CpuContext *);
+SKIP(80309B04, "dbg_80309B04", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
+    const bool on = n < 14 && h;
+    if (on) host_log("[j] masuk 80309B04(%08X,%08X) h=%08X", a, b, h);
+    __real_func_80309B04(x);
+    if (on) { n++; host_log("[j] keluar 80309B04 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
+}(c)))
+extern "C" void __real_func_80308C14(CpuContext *);
+SKIP(80308C14, "dbg_80308C14", ([](CpuContext *x) {
+    static uint32_t n; const uint32_t a = x->gpr[3], b = x->gpr[4], h = MemoryInline::Read32Slow(0x804B9E64u);
+    const bool on = n < 14 && h;
+    if (on) host_log("[j] masuk 80308C14(%08X,%08X) h=%08X", a, b, h);
+    __real_func_80308C14(x);
+    if (on) { n++; host_log("[j] keluar 80308C14 -> %X | 284=%08X 296=%08X 304=%08X", x->gpr[3], MemoryInline::Read32Slow(a + 284), MemoryInline::Read32Slow(a + 296), MemoryInline::Read32Slow(a + 304)); }
 }(c)))
