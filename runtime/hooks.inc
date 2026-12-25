@@ -73,3 +73,22 @@ SKIP(800A6048, "muat_sumber", ([](CpuContext *x) {
     g_dvdDefer++; __real_func_800A6048(x); g_dvdDefer--;
     if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
 }(c)))
+
+// SEMENTARA (hanya cabang uji): apa yang ditunggu dialog
+extern "C" void __real_func_8010D6F0(CpuContext *);
+SKIP(8010D6F0, "dbg_cmd", ([](CpuContext *x) {
+    static uint32_t n, last; const uint32_t id = x->gpr[3], a = x->gpr[5];
+    __real_func_8010D6F0(x);
+    const uint32_t k = id << 4 | (x->gpr[3] & 15);
+    if (k != last && n < 600) { last = k; n++; host_log("[cmd] id=%u argc=%u -> %u", id, a, x->gpr[3]); }
+}(c)))
+extern "C" void __real_func_80096E1C(CpuContext *);
+SKIP(80096E1C, "dbg_sibuk", ([](CpuContext *x) {
+    static uint32_t n, last = 99; __real_func_80096E1C(x);
+    if (x->gpr[3] != last && n < 300) { last = x->gpr[3]; n++; host_log("[sibuk] 80096E1C=%u", last); }
+}(c)))
+extern "C" void __real_func_800EFCB0(CpuContext *);
+SKIP(800EFCB0, "dbg_sibuk2", ([](CpuContext *x) {
+    static uint32_t n, last = 99; __real_func_800EFCB0(x);
+    if (x->gpr[3] != last && n < 300) { last = x->gpr[3]; n++; host_log("[sibuk] 800EFCB0=%u", last); }
+}(c)))
