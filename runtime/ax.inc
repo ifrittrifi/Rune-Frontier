@@ -44,7 +44,10 @@ static void ax_voice(uint8_t *pb, int32_t *left, int32_t *right) {
         yn2 = yn1;
         yn1 = v;
         if (cur != end) cur++;
-        else if (!looping) run = false;
+        // Suara sekali putar yang habis: seperti DSP Wii, posisi dipindah ke alamat loop (penyangga hening)
+        // lalu voice berhenti. Pustaka suara game memakai posisi itu untuk tahu suaranya sudah selesai;
+        // tanpa ini dialog bersuara menunggu selamanya.
+        else if (!looping) { cur = loop; run = false; }
         else {
             cur = loop;
             if (format == 0) {
