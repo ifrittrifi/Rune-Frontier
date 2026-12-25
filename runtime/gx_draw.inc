@@ -245,6 +245,20 @@ inline void vertex(Vtx &v, const uint8_t *p, Plan &pl) {
 }
 
 // ---------------- penyusunan daftar gambar ----------------
+// Alpha test GX (BP 0xF3) diringkas jadi satu ambang "alfa >= n". Yang didukung: ALWAYS, GREATER,
+// GEQUAL, NOTEQUAL 0 dengan gabungan AND/OR; bentuk lain dianggap lolos semua.
+uint32_t alpha_min() {
+    const uint32_t r = bpreg[0xF3];
+    auto satu = [](uint32_t op, uint32_t ref) -> uint32_t {
+        if (op == 6) return ref;
+        if (op == 4 || (op == 5 && ref == 0)) return std::min(ref + 1, 255u);
+        return 0;
+    };
+    const uint32_t a = satu((r >> 16) & 7, r & 255), b = satu((r >> 19) & 7, (r >> 8) & 255);
+    const uint32_t logika = (r >> 22) & 3;
+    return logika == 0 ? std::max(a, b) : logika == 1 ? std::min(a, b) : 0;
+}
+
 void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const uint32_t kind = op & 0xF8;
     if (kind >= 0xA8 || count < 3 || !size) return;   // garis/titik belum digambar
@@ -256,7 +270,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const uint32_t sampler = tex ? (tm & 15) | (tm & 16) : 0;
     const uint32_t zm = bpreg[0x40], bm = bpreg[0x41];
     const uint32_t state = (bm & 1) | (((bm >> 8) & 7) << 1) | (((bm >> 5) & 7) << 4) | (((bm >> 11) & 1) << 7) |
-                           ((zm & 1) << 8) | (((zm >> 4) & 1) << 9) | (((zm >> 1) & 7) << 10);
+                           ((zm & 1) << 8) | (((zm >> 4) & 1) << 9) | (((zm >> 1) & 7) << 10) | (alpha_min() << 13);
     static std::vector<Vtx> v;
     static Plan pl;
     plan_vertex(pl, op & 7, coord);

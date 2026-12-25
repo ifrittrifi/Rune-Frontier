@@ -2,7 +2,7 @@
 """Merakit dua shader renderer GX langsung ke SPIR-V (tanpa glslang). Hasil: runtime/shaders.h
 
 vertex  : in pos(vec4, loc 0), uv(vec2, loc 1), color(vec4, loc 2) -> gl_Position, uv, color
-fragment: hasil = color * texture(tex, uv)
+fragment: hasil = color * texture(tex, uv); piksel dibuang bila alfanya < konstanta 0 (alpha test GX)
 """
 import struct
 from pathlib import Path
@@ -86,6 +86,9 @@ def build(stage):
         tex = var(sampled, UNIFORM_CONSTANT, BINDING, 0)
         m.op(m.deco, 71, tex, SET, 0)
         iface = [uv, col, out]
+        boolean = m.t(20)
+        batas = m.v(50, f32, 0)                  # OpSpecConstant 0.0, SpecId 0
+        m.op(m.deco, 71, batas, 1, 0)
     m.op(m.entry, 15, 0 if stage == "vert" else 4, main, *string("main"), *iface)
     if stage == "frag":
         m.op(m.modes, 16, main, 7)     # OriginUpperLeft
@@ -99,7 +102,16 @@ def build(stage):
         store(out_col, load(v4, col))
     else:
         texel = m.c(87, v4, load(sampled, tex), load(v2, uv))   # ImageSampleImplicitLod
-        store(out, m.c(133, v4, load(v4, col), texel))          # FMul
+        hasil = m.c(133, v4, load(v4, col), texel)              # FMul
+        alfa = m.c(81, f32, hasil, 3)                           # CompositeExtract
+        buang = m.c(184, boolean, alfa, batas)                  # FOrdLessThan
+        kill, lanjut = m.id(), m.id()
+        m.op(m.code, 247, lanjut, 0)                            # SelectionMerge
+        m.op(m.code, 250, buang, kill, lanjut)
+        m.op(m.code, 248, kill)
+        m.op(m.code, 252)                                       # Kill
+        m.op(m.code, 248, lanjut)
+        store(out, hasil)
     m.op(m.code, 253)
     m.op(m.code, 56)
     return m.words()
