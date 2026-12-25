@@ -65,6 +65,33 @@ extern "C" void host_pad_get(HostPad *out) {
         if (p) p++;
     }
 }
+// Pelacak sementara: tepi pemanggil -> dipanggil selama 2 detik mulai detik SIM_LACAK.
+#include <dlfcn.h>
+#include <map>
+static std::map<std::pair<void *, void *>, uint64_t> g_edges;
+static volatile int g_lacak;
+static thread_local void *g_stack[512];
+static thread_local int g_depth;
+extern "C" __attribute__((no_instrument_function)) void __cyg_profile_func_enter(void *fn, void *) {
+    if (g_depth < 512) g_stack[g_depth] = fn;
+    if (g_lacak == 1) g_edges[{g_depth > 0 && g_depth <= 512 ? g_stack[g_depth - 1] : nullptr, fn}]++;
+    g_depth++;
+}
+extern "C" __attribute__((no_instrument_function)) void __cyg_profile_func_exit(void *, void *) { if (g_depth > 0) g_depth--; }
+static void lacak_tick() {
+    const char *e = getenv("SIM_LACAK");
+    if (!e) return;
+    const int t = now_s() - g_start;
+    if (g_lacak == 0 && t >= atoi(e)) g_lacak = 1;
+    else if (g_lacak == 1 && t >= atoi(e) + 2) {
+        g_lacak = 2;
+        usleep(300000);
+        FILE *f = fopen(getenv("SIM_LACAK_FILE"), "w");
+        auto name = [](void *p) { Dl_info d; return p && dladdr(p, &d) && d.dli_sname ? d.dli_sname : "-"; };
+        for (auto &x : g_edges) if (f) fprintf(f, "%s %s %llu\n", name(x.first.first), name(x.first.second), (unsigned long long)x.second);
+        if (f) fclose(f);
+    }
+}
 // rekam frame untuk sim/render.cpp
 static void save_frame(const GxFrame &fr, int sec) {
     const char *dir = getenv("SIM_FRAME");
@@ -125,6 +152,7 @@ int main(int argc, char **argv) {
     if (pthread_create(&t, &at, guest_thread, nullptr)) { perror("thread"); return 1; }
     for (int i = 1; i <= seconds && !g_done; i++) {
         sleep(1);
+        lacak_tick();
         if (i % 4 == 0) { GxFrame shot; if (gx_take_frame(shot)) save_frame(shot, i); }
         if (i % 10 == 0 && !g_done) { pthread_kill(g_fiberRunning ? g_fiberRunning : t, SIGUSR1); usleep(200000); }
     }
