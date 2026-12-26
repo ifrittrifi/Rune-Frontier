@@ -29,8 +29,8 @@ runtime)
   CLANG="clang++ --target=aarch64-none-elf --sysroot=$DKA/aarch64-none-elf -mcpu=cortex-a57+crypto -fPIE -ffunction-sections -femulated-tls -D__SWITCH__ -D_GNU_SOURCE $inc -std=gnu++17 -O1 -fno-fast-math -ffp-contract=off -fno-strict-aliasing -w -I$WC/runtime/include -I$MINE/runtime"
   for f in "$MINE/runtime/guest.cpp" "$MINE/runtime/memory.cpp" "$WC/runtime/src/ppc_helpers.cpp" \
            "$WC/runtime/src/ppc_quantized.cpp" "$WC/runtime/src/fpu_helpers.cpp"; do
-    opt=; [ "$(basename "$f")" = memory.cpp ] && opt=-O3   # dipanggil pada tiap akses memori guest
-    echo "clang $(basename "$f")"; $CLANG $opt -c "$f" -o "$O/$(basename "$f" .cpp).o"
+    # semuanya jalur panas: akses memori, pencampur suara, matematika paired-single
+    echo "clang $(basename "$f")"; $CLANG -O3 -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
   for f in "$MINE/runtime/main.cpp" "$MINE/runtime/gx.cpp" "$MINE/runtime/gpu.cpp" "$MINE/runtime/fiber.cpp" "$MB/src/mesabo2.cpp" "$MB/src/guard.cpp"; do
     echo "g++ $(basename "$f")"; $GXX $ARCH $HOSTINC -std=gnu++17 -O3 -DVK_NO_PROTOTYPES -DRFF_VERSI="$VERSI" -c "$f" -o "$O/$(basename "$f" .cpp).o"

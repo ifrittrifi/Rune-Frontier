@@ -26,12 +26,18 @@ std::vector<TranslatedFunctionInfo> g_info;
 const char *g_last = "-";
 uint32_t g_lastIndirect;
 uint64_t g_hooks, g_retrace;
+std::vector<uint16_t> g_nomor;   // (alamat - awal) / 4 -> nomor fungsi + 1; 0 = tidak ada
 }
 
 CpuContext &GetPersistentCpuContext() { return g_cpu; }
 
 const TranslatedFunctionInfo *TranslatedFunctionRegistry::FindByAddressPtrSlow(uint32_t address) {
     g_lastIndirect = address;
+    if (!g_nomor.empty()) {   // sekali baca, bukan pencarian biner di 17 ribu fungsi
+        const uint32_t jarak = address - g_info.front().address;
+        const uint32_t n = !(jarak & 3) && jarak / 4 < g_nomor.size() ? g_nomor[jarak / 4] : 0;
+        return n ? &g_info[n - 1] : nullptr;
+    }
     auto it = std::lower_bound(g_info.begin(), g_info.end(), address,
                                [](const TranslatedFunctionInfo &i, uint32_t a) { return i.address < a; });
     return it != g_info.end() && it->address == address ? &*it : nullptr;
@@ -44,6 +50,11 @@ void TranslatedFunctionRegistry::Finalize() {
     static std::vector<uint32_t> slots;
     const uint32_t base = g_info.front().address;
     const uint32_t span = (g_info.back().address - base) / 4 + 1;
+    if (g_info.size() < 0xFFFF) {
+        g_nomor.assign(span, 0);
+        for (size_t i = 0; i < g_info.size(); i++)
+            if (!((g_info[i].address - base) & 3)) g_nomor[(g_info[i].address - base) / 4] = uint16_t(i + 1);
+    }
     uintptr_t lo = UINTPTR_MAX, hi = 0;
     for (const auto &i : g_info) {
         const uintptr_t f = reinterpret_cast<uintptr_t>(i.rawCpuInvoker);

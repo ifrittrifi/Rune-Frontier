@@ -58,12 +58,14 @@ extern "C" void guest_idle_tick(void) {
         scene = MemoryInline::Read32Slow(0x805706E0u);
         host_log("[adegan] pindah ke nomor %u pada retrace %llu", scene, (unsigned long long)g_retrace);
     }
+#ifndef __SWITCH__   // hanya simulasi: di Switch rincian berkala ini membengkakkan log dan menambah tulisan ke SD
     // tiap 5 detik (maksimal 2 menit): di mana tiap thread menunggu, dan apa yang digambar
     if (g_retrace % 300 == 0 && g_retrace <= 7200) {
         thread_report(c->gpr[1]);
         g_dump_draws = 4;
         scene_report();
     }
+#endif
     ios_reply(c, MemoryInline::Read32Slow(sda - 28448), count, 0);   // callback pre-retrace
     ios_reply(c, MemoryInline::Read32Slow(sda - 28452), count, 0);   // callback post-retrace
     ios_reply(c, 0x802300D0u, sda - 28440, 0);                       // OSWakeupThread(antrean VI)

@@ -35,6 +35,8 @@ GxStats st{};
 uint32_t vcd_lo, vcd_hi, vat_a[8], vat_b[8], vat_c[8];
 uint32_t clear_ar, clear_gb;
 int dl_depth;
+// naik setiap kali register yang menentukan susunan/proyeksi vertex berubah, agar hasil hitungannya bisa dipakai ulang
+uint32_t g_susunan = 1;
 
 uint32_t be16(const uint8_t *p) { return (uint32_t(p[0]) << 8) | p[1]; }
 uint32_t be32(const uint8_t *p) { return (be16(p) << 16) | be16(p + 2); }
@@ -57,6 +59,12 @@ uint32_t vertex_size(uint32_t f) {
     const uint32_t fmt[8] = {(a >> 22) & 7, (b >> 1) & 7, (b >> 10) & 7, (b >> 19) & 7, (b >> 28) & 7, (c >> 6) & 7, (c >> 15) & 7, (c >> 24) & 7};
     for (int i = 0; i < 8; i++) n += attr((vcd_hi >> (2 * i)) & 3, comp_bytes(fmt[i]) * (cnt[i] ? 2 : 1));
     return n;
+}
+
+uint32_t vertex_size_cepat(uint32_t f) {
+    static uint32_t ukuran[8], versi[8];
+    if (versi[f] != g_susunan) { versi[f] = g_susunan; ukuran[f] = vertex_size(f); }
+    return ukuran[f];
 }
 
 uint32_t tevraw[8][2];   // [alamat][0 = warna, 1 = konstanta]
@@ -95,6 +103,7 @@ size_t one(const uint8_t *p, size_t len) {
         if (len < 6) return 0;
         uint8_t r = p[1]; uint32_t v = be32(p + 2);
         st.cp_loads++;
+        g_susunan++;
         if (r == 0x30) matidx = v; else if (r >= 0xA0 && r < 0xB0) arr_base[r - 0xA0] = v;
         else if (r >= 0xB0 && r < 0xC0) arr_stride[r - 0xB0] = v & 0xFF;
         else if (r == 0x50) vcd_lo = v; else if (r == 0x60) vcd_hi = v;
@@ -130,7 +139,7 @@ size_t one(const uint8_t *p, size_t len) {
     if (op >= 0x80 && op < 0xC0) {
         if (len < 3) return 0;
         uint32_t count = be16(p + 1);
-        const uint32_t vsize = vertex_size(op & 7);
+        const uint32_t vsize = vertex_size_cepat(op & 7);
         size_t n = 3 + size_t(count) * vsize;
         if (len < n) return 0;
         st.draws++; st.vertices += count;
@@ -155,7 +164,10 @@ pthread_cond_t q_work = PTHREAD_COND_INITIALIZER, q_done = PTHREAD_COND_INITIALI
 std::deque<std::vector<uint8_t>> queue;
 size_t q_bytes;
 uint64_t q_sent, q_finished, q_mark;
-std::vector<uint8_t> staging;     // hanya disentuh thread game yang sedang memegang giliran
+// Penampung byte FIFO, hanya disentuh thread game yang sedang memegang giliran. Larik biasa karena diisi jutaan
+// kali per detik dengan 1-4 byte; vector::insert jauh lebih mahal.
+uint8_t staging[CHUNK];
+size_t staged;
 bool worker_up, strict_sync;
 
 void parse(const std::vector<uint8_t> &chunk) {
@@ -205,17 +217,17 @@ void start_worker() {
 }
 
 void submit() {
-    if (staging.empty()) return;
+    if (!staged) return;
     if (!worker_up) start_worker();
+    std::vector<uint8_t> chunk(staging, staging + staged);
+    staged = 0;
     pthread_mutex_lock(&q_lock);
     while (q_bytes > QUEUE_MAX) pthread_cond_wait(&q_done, &q_lock);
-    q_bytes += staging.size();
-    queue.push_back(std::move(staging));
+    q_bytes += chunk.size();
+    queue.push_back(std::move(chunk));
     q_sent++;
     pthread_cond_signal(&q_work);
     pthread_mutex_unlock(&q_lock);
-    staging.clear();
-    staging.reserve(CHUNK + 64);
 }
 
 void wait_finished(uint64_t n) {
@@ -227,8 +239,21 @@ void wait_finished(uint64_t n) {
 
 extern "C" void gx_write(const uint8_t *data, uint32_t len) {
     st.bytes += len;
-    staging.insert(staging.end(), data, data + len);
-    if (staging.size() >= CHUNK) submit();
+    if (len < CHUNK - staged) {   // hampir selalu: 1, 2, atau 4 byte
+        uint8_t *tujuan = staging + staged;
+        if (len == 4) memcpy(tujuan, data, 4);
+        else if (len == 2) memcpy(tujuan, data, 2);
+        else if (len == 1) *tujuan = *data;
+        else memcpy(tujuan, data, len);
+        staged += len;
+        return;
+    }
+    while (len) {
+        const uint32_t muat = uint32_t(std::min<size_t>(len, CHUNK - staged));
+        memcpy(staging + staged, data, muat);
+        staged += muat; data += muat; len -= muat;
+        if (staged == CHUNK) submit();
+    }
 }
 extern "C" void gx_flush(void) { submit(); }
 // GXDrawDone: pada perangkat asli game menunggu GPU di sini. Mode cepat hanya menunggu frame
