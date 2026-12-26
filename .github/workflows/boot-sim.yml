@@ -98,7 +98,15 @@ jobs:
         run: |
           export SIM_TEKAN="$(jq -r '.inputs.tekan // ""' "$GITHUB_EVENT_PATH")" SIM_FRAME="$RUNNER_TEMP/frame" SIM_SUARA="$RUNNER_TEMP/suara.raw"
           mkdir -p "$SIM_FRAME"
-          "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" "$RUNNER_TEMP/disc/fst.bin" "$RUNNER_TEMP/disc/files" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
+          sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0 || true
+          sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" > /dev/null 2>&1 || echo "perf tidak terpasang"
+          P=""; if perf record -o /tmp/coba.data true > /dev/null 2>&1; then P="perf record -e cpu-clock -F 499 -o $RUNNER_TEMP/perf.data --"; fi
+          $P "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" "$RUNNER_TEMP/disc/fst.bin" "$RUNNER_TEMP/disc/files" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
+          if [ -n "$P" ]; then
+            echo "----- PERF thread"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --sort tid 2>/dev/null | grep -v "^#" | head -12
+            echo "----- PERF paruh akhir"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --time 60%-100% --sort tid,dso,sym 2>/dev/null | grep -v "^#" | head -90
+            echo "----- PERF selesai"
+          fi
           echo "----- jejak"; grep -a "\[nt\]\|\[thread\] [^p]\|\[nand\]\|\[ios\] open\|fatal\|kode keluar" sim.log | head -1500; echo "----- awal log"
           head -c 150000 sim.log; echo; echo "----- akhir log"; tail -c 60000 sim.log
 
