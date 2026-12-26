@@ -32,13 +32,24 @@ static void profil_tulis(ProfilSlot *tabel, const char *nama, uint32_t total) {
     }
     memset(tabel, 0, sizeof(ProfilSlot) * PROFIL_SLOT);
 }
+static bool g_profil_selalu;
 static void profil_thread(void *) {
     static ThreadContext ctx;
     const uint64_t basis = (uint64_t)&host_log;
-    uint64_t lapor = host_us() + 30000000;
     uint32_t total[2] = {0, 0}, gagal = 0;
+    uint64_t cek = host_us(), frame_lalu = 0;
+    bool lambat = false;
     for (;;) {
-        svcSleepThread(2000000);
+        // tiap detik: game menghasilkan kurang dari 25 frame per detik = lambat, mulai mencatat
+        const uint64_t kini = host_us();
+        if (kini - cek >= 1000000) {
+            GxStats s; gx_get_stats(&s);
+            lambat = frame_lalu && (s.frames - frame_lalu) * 1000000 < 25 * (kini - cek);
+            frame_lalu = s.frames;
+            cek = kini;
+        }
+        if (!g_profil_selalu && !lambat) { svcSleepThread(100000000); continue; }
+        svcSleepThread(5000000);
         const Handle hs[2] = {g_fiberHandle, g_gxHandle};
         for (int k = 0; k < 2; k++) {
             const Handle h = hs[k];
@@ -50,11 +61,10 @@ static void profil_thread(void *) {
             } else if (h && ++gagal == 100)
                 host_log("[profil] thread tidak bisa dijeda");
         }
-        if (host_us() >= lapor) {
-            if (total[0]) profil_tulis(g_profil[0], "profil", total[0]);
+        if (total[0] >= 2000) {   // sekitar 10 detik waktu lambat
+            profil_tulis(g_profil[0], "profil", total[0]);
             if (total[1]) profil_tulis(g_profil[1], "profil-gx", total[1]);
             total[0] = total[1] = 0;
-            lapor += 30000000;
         }
     }
 }
