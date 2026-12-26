@@ -72,3 +72,22 @@ SKIP(800A6048, "muat_sumber", ([](CpuContext *x) {
     g_dvdDefer++; __real_func_800A6048(x); g_dvdDefer--;
     if (!g_dvdDefer) { const uint32_t r = x->gpr[3]; while (dvd_deliver(x)) {} x->gpr[3] = r; }
 }(c)))
+// Pesan debug game (OSReport dkk. dan penangan assert NW4R). Di Wii retail tidak tampil di mana pun, tetapi
+// pemformatan printf-nya dikerjakan CPU terus-menerus dan memakan sebagian besar waktu thread game pada
+// adegan berat. Tidak dicetak lagi; tiap pesan berbeda cukup dicatat sekali ke log.
+static void pesan_game(const char *jenis, uint32_t fmt, uint32_t baris, uint32_t lr) {
+    static uint32_t sudah[40], n;
+    const uint32_t kunci = fmt ^ (baris << 20);
+    for (uint32_t i = 0; i < n; i++)
+        if (sudah[i] == kunci) return;
+    if (n >= 40) return;
+    sudah[n++] = kunci;
+    std::string teks = guest_str(fmt);
+    for (char &ch : teks)
+        if (ch == '\n' || ch == '\r') ch = ' ';
+    host_log("[game] %s baris=%u lr=0x%08X: %s", jenis, baris, lr, teks.c_str());
+}
+SKIP(80228554, "OSReport", pesan_game("OSReport", c->gpr[3], 0, c->lr))
+SKIP(802285E0, "OSVReport", pesan_game("OSVReport", c->gpr[3], 0, c->lr))
+// penangan assert: r3 = nama berkas, r4 = nomor baris, r5 = pesan
+SKIP(802E41C0, "assert_nw4r", (pesan_game("assert berkas", c->gpr[3], c->gpr[4], c->lr), pesan_game("assert pesan", c->gpr[5], c->gpr[4], c->lr)))
