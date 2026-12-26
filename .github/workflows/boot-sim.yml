@@ -56,6 +56,28 @@ jobs:
           dotnet translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
             translate-recursive 0x8000403C --project projects/rff/rff-usa.yml > "$RUNNER_TEMP/translate.log" 2>&1 || { tail -n 50 "$RUNNER_TEMP/translate.log"; exit 1; }
 
+      - name: Bandingkan terjemahan tanpa daftar Mario Kart
+        if: inputs.tekan == 'banding'
+        shell: bash
+        env:
+          RECOMP_GENERIC_DOL: ${{ github.workspace }}/mine/main.dol
+        run: |
+          set -euo pipefail
+          cd wc
+          mkdir -p projects/rff/native/src
+          sed -e 's#root: build/rff-usa#root: build/rff-bersih#' -e 's#native_abi_directories: \[\]#native_abi_directories: []\n  native_registration_root: projects/rff/native/src#' projects/rff/rff-usa.yml > projects/rff/rff-bersih.yml
+          dotnet translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
+            translate-recursive 0x8000403C --project projects/rff/rff-bersih.yml > "$RUNNER_TEMP/bersih.log" 2>&1 || { tail -n 50 "$RUNNER_TEMP/bersih.log"; exit 1; }
+          grep -h "guest-effect\|not inlinable" "$RUNNER_TEMP/translate.log" "$RUNNER_TEMP/bersih.log"
+          A=build/rff-usa/functions; B=build/rff-bersih/functions
+          echo "file: lama=$(ls $A | wc -l) bersih=$(ls $B | wc -l)"
+          diff -rq $A $B > /tmp/beda.txt || true
+          echo "FILE BERBEDA: $(wc -l < /tmp/beda.txt)"
+          sed 's#.*build/rff-usa/functions/##; s# and .*##' /tmp/beda.txt | head -400 | tr '\n' ' '; echo
+          echo "=== DIFF"
+          diff -r -U2 $A $B | head -700 || true
+          exit 1   # cukup sampai di sini, simulasi tidak dijalankan
+
       - name: Pulihkan cache objek
         uses: actions/cache/restore@v4
         with:
