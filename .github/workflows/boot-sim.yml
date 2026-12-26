@@ -103,8 +103,8 @@ jobs:
           P=""; if perf record -o /tmp/coba.data true > /dev/null 2>&1; then P="perf record -e cpu-clock -F 499 -o $RUNNER_TEMP/perf.data --"; fi
           $P "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" "$RUNNER_TEMP/disc/fst.bin" "$RUNNER_TEMP/disc/files" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
           if [ -n "$P" ]; then
-            echo "----- PERF thread"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --sort tid 2>/dev/null | grep -v "^#" | head -12
-            echo "----- PERF paruh akhir"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --time 60%-100% --sort tid,dso,sym 2>/dev/null | grep -v "^#" | head -90
+            echo "----- PERF thread"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --sort pid 2>&1 | grep -v "^#" | head -12
+            echo "----- PERF paruh akhir"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --time 60%-100% --sort pid,dso,sym 2>&1 | grep -v "^#" | head -90
             echo "----- PERF selesai"
           fi
           echo "----- jejak"; grep -a "\[nt\]\|\[thread\] [^p]\|\[nand\]\|\[ios\] open\|fatal\|kode keluar" sim.log | head -1500; echo "----- awal log"
