@@ -90,4 +90,9 @@ static void pesan_game(const char *jenis, uint32_t fmt, uint32_t baris, uint32_t
 SKIP(80228554, "OSReport", pesan_game("OSReport", c->gpr[3], 0, c->lr))
 SKIP(802285E0, "OSVReport", pesan_game("OSVReport", c->gpr[3], 0, c->lr))
 // penangan assert: r3 = nama berkas, r4 = nomor baris, r5 = pesan
-SKIP(802E41C0, "assert_nw4r", (pesan_game("assert berkas", c->gpr[3], c->gpr[4], c->lr), pesan_game("assert pesan", c->gpr[5], c->gpr[4], c->lr)))
+// Berkas layout yang tidak ditemukan (CMenuLayout baris 268) dicatat namanya: menunya akan rusak atau macet
+static void nama_layout(CpuContext *c) {
+    static uint32_t n;
+    if (c->lr == 0x800FE77Cu && n++ < 8) host_log("[game] layout tidak ditemukan: \"%s\"", guest_str(c->gpr[29] + 216).c_str());
+}
+SKIP(802E41C0, "assert_nw4r", (nama_layout(c), pesan_game("assert berkas", c->gpr[3], c->gpr[4], c->lr), pesan_game("assert pesan", c->gpr[5], c->gpr[4], c->lr)))
