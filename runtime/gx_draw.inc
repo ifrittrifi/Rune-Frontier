@@ -13,6 +13,7 @@ const uint8_t *phys(uint32_t a, uint32_t len) { return guest_ptr(0x80000000u | (
 void xf_write(uint32_t a, uint32_t v) {
     if (a < 0x1060) xf[a] = v;
     if (a == 0x1018) matidx = v;
+    if (a >= 0x1000) g_susunan++;
 }
 void xf_indexed(int array, uint32_t cmd) {
     const uint32_t index = cmd >> 16, len = ((cmd >> 12) & 0xF) + 1, at = cmd & 0xFFF;
@@ -346,9 +347,17 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const uint32_t state = (bm & 1) | (((bm >> 8) & 7) << 1) | (((bm >> 5) & 7) << 4) | (((bm >> 11) & 1) << 7) |
                            ((zm & 1) << 8) | (((zm >> 4) & 1) << 9) | (((zm >> 1) & 7) << 10) | (alpha_min() << 13);
     static std::vector<Vtx> v;
-    static Plan pl;
-    plan_vertex(pl, op & 7, coord);
-    v.resize(count);
+    // Susunan vertex hanya dihitung ulang bila registernya berubah; ribuan gambar per frame memakai susunan sama.
+    static Plan plans[8];
+    static uint32_t plan_versi[8], plan_coord[8];
+    const uint32_t f = op & 7;
+    Plan &pl = plans[f];
+    if (plan_versi[f] != g_susunan || plan_coord[f] != coord) {
+        plan_vertex(pl, f, coord);
+        plan_versi[f] = g_susunan; plan_coord[f] = coord;
+    }
+    pl.mtx_cached = ~0u;   // isi matriks bisa berubah di antara dua gambar
+    if (v.size() < count) v.resize(count);
     for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
     auto &out = g_build.vertices;
     const uint32_t first = uint32_t(out.size());
@@ -425,5 +434,6 @@ void present(uint32_t copy) {
 void draw_reset() {
     memset(xf, 0, sizeof xf); memset(bpreg, 0, sizeof bpreg); bp_mask = 0xFFFFFF; matidx = 0;
     memset(arr_base, 0, sizeof arr_base); memset(arr_stride, 0, sizeof arr_stride);
+    g_susunan++;
     textures.clear(); last_tex = nullptr; g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
 }
