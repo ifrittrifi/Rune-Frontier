@@ -169,9 +169,10 @@ int main(int, char **) {
     if (R_SUCCEEDED(ra)) ra = threadStart(&ta);
     host_log("suara=0x%X", ra);
 
-    // Profil CPU menjeda thread game dan grafis tiap 2 ms, jadi hanya jalan bila diminta (config.ini: profil=1)
+    // Profil CPU menjeda thread game dan grafis sebentar; secara otomatis hanya saat game melambat (lihat lebar.h)
     static Thread tp;
-    if (rff_profil()) {
+    g_profil_selalu = rff_profil() == 1;
+    if (rff_profil() != 0) {
         Result rp = threadCreate(&tp, profil_thread, NULL, NULL, 0x10000, 0x2B, 2);   // di atas pengurai gambar
         if (R_SUCCEEDED(rp)) rp = threadStart(&tp);
         host_log("profil=0x%X", rp);

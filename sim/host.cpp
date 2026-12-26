@@ -85,6 +85,7 @@ static void save_frame(const GxFrame &fr, int sec) {
         const uint32_t v[7] = {b.first, b.count, b.state, b.sampler, t != nullptr,
                                t ? (uint32_t)t->w : 0, t ? (uint32_t)t->h : 0};
         fwrite(v, 1, sizeof v, f);
+        fwrite(&b.tev, 1, sizeof b.tev, f);
         if (!t) continue;
         fwrite(&t->id, 1, 8, f);
         if (done.insert(t->id).second) fwrite(t->px.data(), 4, t->px.size(), f);

@@ -22,6 +22,7 @@ static bool load(const char*path,GxFrame&fr){
   for(auto&b:fr.batches){
     uint32_t v[7]; if(!get(v,sizeof v)) break;
     b.first=v[0]; b.count=v[1]; b.state=v[2]; b.sampler=v[3];
+    if(!get(&b.tev,sizeof b.tev)) break;
     if(!v[4]) continue;
     uint64_t id; get(&id,8); auto&t=tex[id];
     if(!t){ t=std::make_shared<GxTexture>(); t->id=id; t->w=v[5]; t->h=v[6]; t->px.resize((size_t)v[5]*v[6]); get(t->px.data(),t->px.size()*4); }

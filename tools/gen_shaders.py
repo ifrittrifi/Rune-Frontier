@@ -2,7 +2,7 @@
 """Merakit dua shader renderer GX langsung ke SPIR-V (tanpa glslang). Hasil: runtime/shaders.h
 
 vertex  : in pos(vec4, loc 0), uv(vec2, loc 1), color(vec4, loc 2) -> gl_Position, uv, color
-fragment: hasil = color * texture(tex, uv); piksel dibuang bila alfanya < konstanta 0 (alpha test GX)
+fragment: T = texture(tex, uv), R = color, hasil = k0 + k1*T + k2*R + k3*T*R (push constant, lihat tev.h); piksel dibuang bila alfanya < konstanta 0 (alpha test GX)
 """
 import struct
 from pathlib import Path
@@ -89,6 +89,15 @@ def build(stage):
         boolean = m.t(20)
         batas = m.v(50, f32, 0)                  # OpSpecConstant 0.0, SpecId 0
         m.op(m.deco, 71, batas, 1, 0)
+        blok = m.t(30, v4, v4, v4, v4)           # push constant: struct { vec4 k0, k1, k2, k3 }
+        m.op(m.deco, 71, blok, 2)                # Block
+        for i in range(4):
+            m.op(m.deco, 72, blok, i, 35, 16 * i)    # Offset
+        ptr_blok = m.t(32, 9, blok)
+        push = m.v(59, ptr_blok, 9)
+        ptr_v4 = m.t(32, 9, v4)
+        i32 = m.t(21, 32, 1)
+        nomor = [m.v(43, i32, i) for i in range(4)]
     m.op(m.entry, 15, 0 if stage == "vert" else 4, main, *string("main"), *iface)
     if stage == "frag":
         m.op(m.modes, 16, main, 7)     # OriginUpperLeft
@@ -102,7 +111,12 @@ def build(stage):
         store(out_col, load(v4, col))
     else:
         texel = m.c(87, v4, load(sampled, tex), load(v2, uv))   # ImageSampleImplicitLod
-        hasil = m.c(133, v4, load(v4, col), texel)              # FMul
+        warna = load(v4, col)
+        k = [load(v4, m.c(65, ptr_v4, push, nomor[i])) for i in range(4)]
+        tr = m.c(133, v4, texel, warna)                         # FMul
+        hasil = m.c(129, v4, k[0], m.c(133, v4, k[1], texel))   # FAdd
+        hasil = m.c(129, v4, hasil, m.c(133, v4, k[2], warna))
+        hasil = m.c(129, v4, hasil, m.c(133, v4, k[3], tr))
         alfa = m.c(81, f32, hasil, 3)                           # CompositeExtract
         buang = m.c(184, boolean, alfa, batas)                  # FOrdLessThan
         kill, lanjut = m.id(), m.id()

@@ -13,7 +13,7 @@
     X(vkCreateDescriptorSetLayout) X(vkCreatePipelineLayout) X(vkCreateGraphicsPipelines) X(vkCreateDescriptorPool) \
     X(vkAllocateDescriptorSets) X(vkFreeDescriptorSets) X(vkUpdateDescriptorSets) X(vkCreateSampler) X(vkCmdPipelineBarrier) \
     X(vkCmdCopyBufferToImage) X(vkCmdBeginRenderPass) X(vkCmdEndRenderPass) X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets) \
-    X(vkCmdBindVertexBuffers) X(vkCmdSetViewport) X(vkCmdSetScissor) X(vkCmdDraw) X(vkCmdBlitImage) X(vkCmdClearColorImage)
+    X(vkCmdBindVertexBuffers) X(vkCmdPushConstants) X(vkCmdSetViewport) X(vkCmdSetScissor) X(vkCmdDraw) X(vkCmdBlitImage) X(vkCmdClearColorImage)
 
 namespace {
 #define DECL(n) PFN_##n n##_;
@@ -285,12 +285,17 @@ bool render(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
         const VkDeviceSize zero = 0;
         vkCmdBindVertexBuffers_(cmd, 0, 1, &vertex_buf[slot].buf, &zero);
     }
+    const TevRumus *terpasang = nullptr;
     for (const GxBatch &b : f.batches) {
         const VkPipeline p = pipeline(b.state);
         const VkDescriptorSet set = descriptor(textures[b.tex ? b.tex->id : 0], b.tex ? b.sampler : 0);
         if (!p || !set) continue;
         vkCmdBindPipeline_(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
         vkCmdBindDescriptorSets_(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &set, 0, nullptr);
+        if (!terpasang || memcmp(terpasang, &b.tev, sizeof b.tev)) {
+            vkCmdPushConstants_(cmd, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof b.tev, &b.tev);
+            terpasang = &b.tev;
+        }
         vkCmdDraw_(cmd, b.count, 1, b.first, 0);
     }
     vkCmdEndRenderPass_(cmd);
@@ -328,7 +333,8 @@ bool gpu_init(const GpuDevice &dev) {
     li.bindingCount = 1; li.pBindings = &b;
     OK(vkCreateDescriptorSetLayout_(gd.device, &li, nullptr, &set_layout));
     VkPipelineLayoutCreateInfo pl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
-    pl.setLayoutCount = 1; pl.pSetLayouts = &set_layout;
+    const VkPushConstantRange pc{VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(TevRumus)};
+    pl.setLayoutCount = 1; pl.pSetLayouts = &set_layout; pl.pushConstantRangeCount = 1; pl.pPushConstantRanges = &pc;
     OK(vkCreatePipelineLayout_(gd.device, &pl, nullptr, &layout));
     const VkDescriptorPoolSize ps{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 4096};
     VkDescriptorPoolCreateInfo pi{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};

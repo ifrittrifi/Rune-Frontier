@@ -68,6 +68,7 @@ uint32_t vertex_size_cepat(uint32_t f) {
 }
 
 uint32_t tevraw[8][2];   // [alamat][0 = warna, 1 = konstanta]
+uint32_t g_tev_versi = 1;
 #include "gx_draw.inc"
 
 void bp(uint32_t v) {
@@ -76,8 +77,12 @@ void bp(uint32_t v) {
     if (reg == 0xFE) { bp_mask = data; return; }
     data = (bpreg[reg] & ~bp_mask) | (data & bp_mask);
     bp_mask = 0xFFFFFF;
+    const bool warna = (reg & 0xF8) == 0xE0;   // register warna dan konstanta berbagi alamat
+    // rumus TEV dihitung ulang hanya bila register yang menentukannya berubah
+    if ((warna ? tevraw[reg & 7][data >> 23] != data : bpreg[reg] != data) &&
+        (reg == 0 || (reg >= 0x28 && reg < 0x30) || reg >= 0xC0)) g_tev_versi++;
     bpreg[reg] = data;
-    if ((reg & 0xF8) == 0xE0) tevraw[reg & 7][data >> 23] = data;   // register warna dan konstanta berbagi alamat
+    if (warna) tevraw[reg & 7][data >> 23] = data;
     if (reg == 0x65) load_tlut(data);
     if (reg == 0x4F) clear_ar = data;
     else if (reg == 0x50) clear_gb = data;
