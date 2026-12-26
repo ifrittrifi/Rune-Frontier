@@ -4,6 +4,7 @@
 #include "host.h"
 #include "gx_frame.h"
 #include <map>
+#include <set>
 #include <algorithm>
 #ifdef __ARM_FEATURE_CRC32
 #include <arm_acle.h>
