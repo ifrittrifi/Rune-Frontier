@@ -24,6 +24,9 @@ translation:
 
 runtime:
   native_abi_directories: []
+  # Folder kosong: bawaan WiiCompiled adalah daftar fungsi Mario Kart Wii yang dikenali dari alamat saja,
+  # sehingga panggilan ke fungsi game ini di alamat yang sama diterjemahkan salah (nilai balik tidak dibaca).
+  native_registration_root: projects/rff/native/src
 
 output:
   root: build/rff-usa

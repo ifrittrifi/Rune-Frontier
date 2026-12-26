@@ -46,7 +46,7 @@ jobs:
           RECOMP_GENERIC_DOL: ${{ github.workspace }}/mine/main.dol
         run: |
           set -euo pipefail
-          mkdir -p wc/projects/rff
+          mkdir -p wc/projects/rff/native/src
           cp mine/rff-usa.yml mine/rff-map.txt wc/projects/rff/
           cd wc
           dotnet build translator/src/Translator.Cli/Translator.Cli.csproj -c Release
