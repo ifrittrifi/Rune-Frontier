@@ -77,4 +77,23 @@ for name, size in (("FlatHost", "Size"), ("ReadableHost", "8"), ("WritableHost",
 
 # x86-64 (simulasi) harus berperilaku sama dengan Switch: periksa saat jalan, bukan dilipat.
 sub(inc / "flat_memory.h", r"#define MKW_GUEST_FLAT_FIXED_PAGE_SIZE 1\n", "")
+# Tulisan ke FIFO GX (0xCC008000) lewat pointer jatuh ke jalur dingin berlapis (ColdWrite -> FlatWrite ->
+# Memory::Write -> Write*Slow -> gx_write). Jutaan kali per detik di adegan berat: kirim langsung ke pengurai.
+sub(mem, r"(?=template <typename T>\nMKW_MEMORY_FORCE_INLINE void WriteResolved\()",
+    lambda m: 'extern "C" void gx_write(const uint8_t* data, uint32_t len);\n'
+    "template <typename T>\n"
+    "MKW_MEMORY_FORCE_INLINE bool RffFifo(uint32_t address, T value) {\n"
+    "    if constexpr (sizeof(T) <= 4) {\n"
+    "        if (address == 0xCC008000u) {\n"
+    "            const T be = MaybeByteSwap(value);\n"
+    "            gx_write(reinterpret_cast<const uint8_t*>(&be), sizeof(T));\n"
+    "            return true;\n"
+    "        }\n"
+    "    }\n"
+    "    return false;\n"
+    "}\n\n")
+sub(mem, r"\[\[unlikely\]\] ColdWrite<WriteResolvedFallback<T>>\(address, value\);",
+    "if (RffFifo(address, value)) return;\n    [[unlikely]] ColdWrite<WriteResolvedFallback<T>>(address, value);")
+sub(mem, r"(if \(WriteResolvedScalar\(r, o, bits\)\) return;\n)(    \[\[unlikely\]\] (?:ColdWrite<)?WriteResolvedFallbackFloat32)",
+    lambda m: m.group(1) + "    if (RffFifo(a, bits)) return;\n" + m.group(2), count=4)
 print("patch_wc: ok")

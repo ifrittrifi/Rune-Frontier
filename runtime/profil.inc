@@ -17,7 +17,7 @@ static void profil_tulis(ProfilSlot *tabel, const char *nama, uint32_t total) {
     static uint16_t urut[PROFIL_SLOT];
     int ada = 0;
     for (int i = 0; i < PROFIL_SLOT; i++) if (tabel[i].n) urut[ada++] = (uint16_t)i;
-    const int ambil = ada < 320 ? ada : 320;
+    const int ambil = ada < 2000 ? ada : 2000;
     std::partial_sort(urut, urut + ambil, urut + ada, [tabel](uint16_t a, uint16_t b) { return tabel[a].n > tabel[b].n; });
     uint32_t tercakup = 0;
     for (int i = 0; i < ambil; i++) tercakup += tabel[urut[i]].n;
