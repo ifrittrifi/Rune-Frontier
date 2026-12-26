@@ -8,10 +8,6 @@ static void alarm_tick(CpuContext *c) {
     auto wr = [](uint32_t a, uint32_t v) { MemoryInline::Write32Slow(a, v); };
     const TranslatedFunctionInfo *waktu = TranslatedFunctionRegistry::FindByAddressPtr(0x802302BCu);   // OSGetTime
     const TranslatedFunctionInfo *sisip = TranslatedFunctionRegistry::FindByAddressPtr(0x8022672Cu);   // InsertAlarm
-    { auto g = [&](uint32_t a) { return guest_ptr(a, 4) ? rd(a) : 0u; };
-      static uint32_t last[6];
-      const uint32_t now[6] = {g(0x805709E4u), g(0x80578640u - 31840), g(0x80578640u - 29264), g(0x803D115Cu), g(0x80571278u), g(0x803AF118u)};
-      if (std::memcmp(now, last, sizeof now)) { std::memcpy(last, now, sizeof now); static int m; if (m++ < 80) host_log("[nt] layar=%u mode=%u ptr=0x%X kunci=%u save=%u perintah=%u", now[0], now[1], now[2], now[3], now[4], now[5]); } }
     for (int n = 0; n < 8; n++) {
         if (!rd(head) || !waktu) return;
         const CpuContext saved = *c;
