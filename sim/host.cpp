@@ -53,7 +53,9 @@ extern "C" void host_pad_get(HostPad *out) {
     const int t = now_s() - g_start;
     for (const char *p = getenv("SIM_TEKAN"); p && *p;) {
         int at = 0; unsigned b = 0;
-        if (sscanf(p, "%d:%x", &at, &b) == 2 && t == at) {
+        timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
+        // uji: tekanan arah hanya 150 ms agar kursor bergerak satu langkah
+        if (sscanf(p, "%d:%x", &at, &b) == 2 && t == at && (!(b & 0xC003) || ts.tv_nsec < 150000000)) {
             out->buttons |= b & 0xFFFF;
             // bit tambahan untuk stik kiri: kiri, kanan, atas, bawah
             if (b & 0x10000) out->lx = -1;
