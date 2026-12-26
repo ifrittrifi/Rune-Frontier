@@ -90,6 +90,7 @@ jobs:
           KUNCI="$KUNCI" openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KUNCI -in mine/sim/uji.enc | tar xz -C "$RUNNER_TEMP/seg"
           python3 mine/tools/susun_disc.py "$RUNNER_TEMP/seg" "$RUNNER_TEMP/disc/files"
           cp "$RUNNER_TEMP/seg/fst.bin" "$RUNNER_TEMP/disc/fst.bin"
+          if [ -f mine/sim/save.enc ]; then KUNCI="$KUNCI" openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KUNCI -in mine/sim/save.enc | tar xz -C "$RUNNER_TEMP"; fi
 
       - name: Jalankan simulasi
         env:
