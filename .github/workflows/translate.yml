@@ -35,7 +35,7 @@ jobs:
         env:
           RECOMP_GENERIC_DOL: ${{ github.workspace }}/mine/main.dol
         run: |
-          mkdir -p wc/projects/rff
+          mkdir -p wc/projects/rff/native/src
           cp mine/rff-usa.yml mine/rff-map.txt wc/projects/rff/
           cd wc
           dotnet translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
