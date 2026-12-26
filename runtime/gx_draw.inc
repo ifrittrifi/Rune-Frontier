@@ -372,6 +372,14 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const bool textured = (bpreg[0x00] & 15) && (urut & 0x40);
     const uint32_t map = urut & 7, coord = (urut >> 3) & 7;
     if (textured && from_efb_copy(map)) {
+        // gambar yang dilewati karena salinan EFB belum dibuat (kandidat bayangan/latar yang hilang): catat sekali per alamat
+        static std::set<uint32_t> tercatat;
+        const uint32_t reg = map & 4 ? 0x20 : 0, alamat = (bpreg[0x94 + reg + (map & 3)] & 0xFFFFFF) << 5;
+        if (tercatat.size() < 24 && tercatat.insert(alamat).second) {
+            const uint32_t info = bpreg[0x88 + reg + (map & 3)];
+            host_log("[efb] gambar dilewati: tekstur 0x%08X %ux%u fmt=%u n=%u", alamat, (info & 0x3FF) + 1,
+                     ((info >> 10) & 0x3FF) + 1, (info >> 20) & 15, count);
+        }
         if (g_dump_draws > 0) { g_dump_draws--; host_log("[gambar] dilewati: memakai salinan EFB, op=%02X n=%u", op, count); }
         return;
     }
