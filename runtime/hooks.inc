@@ -46,11 +46,8 @@ SKIP(80244D88, "__AXOutInitDSP", (void)0)
 // Kontrol gamepad (pad.inc): Classic Controller selalu terpasang di Wii Remote 1
 SKIP(8027A174, "WPADProbe", wpad_probe(c))
 SKIP(802BA63C, "KPADRead", kpad_read(c))
-// Video THP belum bisa diputar (di Switch pemutarnya macet di layar hitam), jadi dilewati:
-// "mulai" langsung berhasil tanpa membuka apa pun, dan status 1 berarti video sudah selesai
-// (adegan video di 0x80060B98 baru keluar bila status == 1; status 0 membuatnya terus menunggu).
-SKIP(80209B60, "film_mulai_dilewati", c->gpr[3] = 1)
-SKIP(80209BBC, "film_status", c->gpr[3] = 1)
+// JANGAN melewati 80209B60/80209BBC: itu layar simpan/muat jurnal (dulu dikira pemutar video). Melewatinya
+// membuat jurnal tidak pernah dimuat dan penyimpanan lewat buku harian tidak berjalan.
 // Pemutar video layar penuh (opening_a.thp dan lainnya). Di Switch game berhenti total setelah video
 // pembuka dilewati dengan tombol, jadi seluruh pemutarannya ditiadakan; pembungkusnya tetap berjalan.
 SKIP(800F23FC, "video_layar_penuh_dilewati", (void)0)
