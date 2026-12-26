@@ -227,7 +227,7 @@ uint32_t color_value(const uint8_t *p, uint32_t fmt) {
 // Susunan vertex sama untuk semua vertex dalam satu perintah gambar, jadi dihitung sekali:
 // letak tiap atribut, format, skala, dan register proyeksi.
 struct Attr { uint32_t mode, at, fmt, n, step; float scale; int array; uint32_t size; const uint8_t *base; uint32_t limit, stride; };
-struct Plan { bool mtx_direct, ortho, material; uint32_t mtx, mtx_cached, material_color; Attr pos, col, uv; float m[12], proj[6], vp[5]; };
+struct Plan { bool mtx_direct, ortho, material, tm_ada; uint32_t mtx, mtx_cached, material_color; int tm_byte; Attr pos, col, uv; float m[12], proj[6], vp[5], tm[8]; };
 
 void plan_vertex(Plan &pl, uint32_t f, uint32_t texwant) {
     const uint32_t a = vat_a[f], b = vat_b[f], cg = vat_c[f];
@@ -271,6 +271,28 @@ void plan_vertex(Plan &pl, uint32_t f, uint32_t texwant) {
     pl.material = !(xf[0x100E] & 1) && xf[0x1009];
     pl.material_color = __builtin_bswap32(xf[0x100C]);
 }
+// Matriks tekstur 2x4 (XF texgen): dipakai tata letak 2D untuk mengulang/menggeser tekstur (mis. garis putus-putus).
+// Hanya texgen biasa bersumber koordinat tekstur; pemetaan lingkungan dan proyeksi 3x4 belum ada.
+void muat_matriks(Plan &pl, uint32_t idx) {
+    for (int i = 0; i < 8; i++) pl.tm[i] = xff((idx * 4 + i) & 0xFF);
+    const float *t = pl.tm;
+    const bool satuan = t[0] == 1 && t[1] == 0 && t[2] + t[3] == 0 && t[4] == 0 && t[5] == 1 && t[6] + t[7] == 0;
+    const bool kosong = t[0] == 0 && t[1] == 0 && t[4] == 0 && t[5] == 0;
+    pl.tm_ada = !satuan && !kosong;
+}
+void matriks_tekstur(Plan &pl, uint32_t coord) {
+    pl.tm_ada = false;
+    pl.tm_byte = -1;
+    const uint32_t gen = xf[0x1040 + coord];
+    if ((gen & 2) || ((gen >> 4) & 7) || ((gen >> 7) & 31) < 5) return;
+    if ((vcd_lo >> (1 + coord)) & 1) {   // indeks matriks per vertex
+        int at = 0;
+        for (uint32_t i = 0; i <= coord; i++) at += (vcd_lo >> i) & 1;
+        pl.tm_byte = at;
+        return;
+    }
+    muat_matriks(pl, coord < 4 ? (matidx >> (6 + 6 * coord)) & 63 : (xf[0x1019] >> (6 * (coord - 4))) & 63);
+}
 // data atribut: langsung di aliran, atau lewat array berindeks
 inline const uint8_t *attribute(const uint8_t *v, const Attr &a) {
     const uint8_t *p = v + a.at;
@@ -295,6 +317,12 @@ inline void vertex(Vtx &v, const uint8_t *p, Plan &pl) {
     float uv[2] = {0, 0};
     if (pl.uv.mode) if (const uint8_t *d = attribute(p, pl.uv))
         for (uint32_t k = 0; k < pl.uv.n; k++) uv[k] = component(d + k * pl.uv.step, pl.uv.fmt, pl.uv.scale);
+    if (pl.tm_byte >= 0) muat_matriks(pl, p[pl.tm_byte] & 63);
+    if (pl.tm_ada) {
+        const float s = uv[0], t = uv[1];
+        uv[0] = pl.tm[0] * s + pl.tm[1] * t + pl.tm[2] + pl.tm[3];
+        uv[1] = pl.tm[4] * s + pl.tm[5] * t + pl.tm[6] + pl.tm[7];
+    }
     float e[3];
     for (int r = 0; r < 3; r++) e[r] = pl.m[4 * r] * pos[0] + pl.m[4 * r + 1] * pos[1] + pl.m[4 * r + 2] * pos[2] + pl.m[4 * r + 3];
     const float cx = pl.proj[0] * e[0] + (pl.ortho ? pl.proj[1] : pl.proj[1] * e[2]);
@@ -334,8 +362,15 @@ uint32_t alpha_min() {
 void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const uint32_t kind = op & 0xF8;
     if (kind >= 0xA8 || count < 3 || !size) return;   // garis/titik belum digambar
-    const bool textured = (bpreg[0x00] & 15) && (bpreg[0x28] & 0x40);
-    const uint32_t map = bpreg[0x28] & 7, coord = (bpreg[0x28] >> 3) & 7;
+    // tekstur diambil dari tahap TEV pertama yang memakainya
+    const uint32_t tahap = ((bpreg[0x00] >> 10) & 15) + 1;
+    uint32_t urut = bpreg[0x28];
+    for (uint32_t s = 0; s < tahap; s++) {
+        const uint32_t u = bpreg[0x28 + s / 2] >> ((s & 1) * 12);
+        if (u & 0x40) { urut = u; break; }
+    }
+    const bool textured = (bpreg[0x00] & 15) && (urut & 0x40);
+    const uint32_t map = urut & 7, coord = (urut >> 3) & 7;
     if (textured && from_efb_copy(map)) {
         if (g_dump_draws > 0) { g_dump_draws--; host_log("[gambar] dilewati: memakai salinan EFB, op=%02X n=%u", op, count); }
         return;
@@ -357,6 +392,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         plan_versi[f] = g_susunan; plan_coord[f] = coord;
     }
     pl.mtx_cached = ~0u;   // isi matriks bisa berubah di antara dua gambar
+    matriks_tekstur(pl, coord);
     if (v.size() < count) v.resize(count);
     for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
     auto &out = g_build.vertices;
@@ -395,9 +431,22 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
             host_log("[gambar] reg%d warna=%06X,%06X konstanta=%06X,%06X", i / 2, tevraw[i][0], tevraw[i + 1][0], tevraw[i][1], tevraw[i + 1][1]);
     }
     if (!n || out.size() > 600000) { out.resize(first); return; }
+    static TevRumus rumus;
+    static uint32_t rumus_versi;
+    static uint64_t rumus_tex;
+    const uint32_t fmt = (bpreg[0x88 + (map & 3) + (map & 4 ? 0x20 : 0)] >> 20) & 15;
+    const bool abu = fmt <= 1 || fmt == 14;
+    const uint64_t kunci = tex ? 1 + map * 2 + abu : 0;
+    if (rumus_versi != g_tev_versi || rumus_tex != kunci) {
+        rumus_versi = g_tev_versi;
+        rumus_tex = kunci;
+        const TevMasukan m{tahap, bpreg, tevraw, tex ? int(map) : -1, abu};
+        if (!tev_hitung(m, rumus)) rumus = tev_kali_biasa();
+    }
     auto &b = g_build.batches;
-    if (!b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex) b.back().count += n;
-    else b.push_back({first, n, state, sampler, std::move(tex)});
+    if (!b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex &&
+        !memcmp(&b.back().tev, &rumus, sizeof rumus)) b.back().count += n;
+    else b.push_back({first, n, state, sampler, std::move(tex), rumus});
 }
 
 void present(uint32_t copy) {
