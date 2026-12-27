@@ -474,8 +474,14 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const uint32_t paling = kind == 0x80 ? count / 4 * 6 : kind == 0x90 ? count / 3 * 3 : (count - 2) * 3;
     out.resize(size_t(first) + paling * (berbayang ? 2 : 1));
     GxVertex *tulis = out.data() + first;
+    bool saring = false;   // untuk bayangan: segitiga di luar peta tidak menggelapkan apa pun, tidak perlu dikirim
     auto tri = [&](uint32_t a, uint32_t b, uint32_t c) {
-        if (v[a].ok && v[b].ok && v[c].ok) { *tulis++ = v[a].g; *tulis++ = v[b].g; *tulis++ = v[c].g; }
+        if (!(v[a].ok && v[b].ok && v[c].ok)) return;
+        if (saring) for (int k = 0; k < 2; k++) {
+            const float x = v[a].g.uv[k], y = v[b].g.uv[k], z = v[c].g.uv[k];
+            if ((x <= 0 && y <= 0 && z <= 0) || (x >= 1 && y >= 1 && z >= 1)) return;
+        }
+        *tulis++ = v[a].g; *tulis++ = v[b].g; *tulis++ = v[c].g;
     };
     auto susun = [&]() {
         if (kind == 0x80) for (uint32_t i = 0; i + 3 < count; i += 4) { tri(i, i + 1, i + 2); tri(i, i + 2, i + 3); }
@@ -509,6 +515,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         }
         if (u1 > 0 && u0 < 1 && t1 > 0 && t0 < 1) {
             GxVertex *awal = tulis;
+            saring = true;
             susun();
             n_bayang = uint32_t(tulis - awal);
         }
