@@ -448,8 +448,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     pl.mtx_cached = ~0u;   // isi matriks bisa berubah di antara dua gambar
     matriks_tekstur(pl, coord);
     Bayangan bayang;
-    const bool berbayang = tahap_bayangan(tahap, map, bayang) && !(bpreg[0x41] & 0x800) &&
-                           (!(bpreg[0x41] & 1) || ((bpreg[0x41] >> 5) & 7) == 5);   // buram atau campur alfa biasa
+    const bool berbayang = tahap_bayangan(tahap, map, bayang) && !(bpreg[0x41] & 0x801);
     if (v.size() < count) v.resize(count);
     for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
     auto &out = g_build.vertices;
@@ -531,21 +530,6 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         const TevMasukan m{dua ? 1 : berbayang ? tahap - 1 : tahap, bpreg, tevraw, tex ? int(map) : -1, abu};
         if (!tev_hitung(m, rumus)) rumus = tev_kali_biasa();
     }
-    if (st.frames == 3150 && g_build.salinan.empty()) {   // sementara (uji): gambar sebelum salinan pertama = isi peta bayangan
-        static int sisa = 14; static unsigned semua, verts; semua++; verts += n;
-        if (sisa > 0 && (semua % 12) == 1) {
-            sisa--;
-            float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
-            for (uint32_t i = first; i < first + n; i++) {
-                const float x = (out[i].pos[0] / out[i].pos[3] + 1) * (GX_WIDTH / 2), y = (out[i].pos[1] / out[i].pos[3] + 1) * (GX_HEIGHT / 2);
-                x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y);
-            }
-            host_log("[peta] ke=%u kotak=(%.0f,%.0f)-(%.0f,%.0f) n=%u gen=%06X urut=%06X env=%06X,%06X,%06X,%06X blend=%06X z=%06X tex=%d warna=%08X rumus=%.2f,%.2f,%.2f/%.2f,%.2f,%.2f/%.2f,%.2f,%.2f/%.2f,%.2f,%.2f zw=%.3f,%.3f reg=%06X,%06X k=%06X,%06X ksel=%06X clear=%d %08X",
-                semua, x0, y0, x1, y1, n, bpreg[0], bpreg[0x28], bpreg[0xC0], bpreg[0xC1], bpreg[0xC2], bpreg[0xC3], bm, zm, tex ? 1 : 0, n ? out[first].color : 0,
-                rumus.k[0][0],rumus.k[0][1],rumus.k[0][2],rumus.k[1][0],rumus.k[1][1],rumus.k[1][2],rumus.k[2][0],rumus.k[2][1],rumus.k[2][2],rumus.k[3][0],rumus.k[3][1],rumus.k[3][2],
-                n ? out[first].pos[2] / out[first].pos[3] : 0, n ? out[first].pos[3] : 0, tevraw[2][0], tevraw[3][0], tevraw[0][1], tevraw[1][1], bpreg[0xF6], g_build.clear, g_build.clear_rgba);
-        }
-    }
     auto &b = g_build.batches;
     // gambar sesudah salinan EFB tidak boleh disatukan dengan gambar sebelumnya
     const bool terputus = !g_build.salinan.empty() && g_build.salinan.back().batch == b.size();
@@ -553,13 +537,8 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         !memcmp(&b.back().tev, &rumus, sizeof rumus)) b.back().count += n;
     else b.push_back({first, n, state, sampler, std::move(tex), rumus});
     if (n_bayang) {   // kalikan hasil gambar ini dengan peta bayangan
-        const uint32_t kali = state & ((1u << 8) | (7u << 10));   // sementara (uji): pola kotak, merah = tengah peta
-        static std::shared_ptr<const GxTexture> pola;
-        if (!pola) { std::vector<uint32_t> px(128 * 128); for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++)
-            px[y * 128 + x] = std::abs(x - 64) < 4 && std::abs(y - 64) < 4 ? rgba(255, 0, 0, 255) : (x % 8 == 0 || y % 8 == 0) ? rgba(0, 0, 0, 255) : rgba(x * 2, y * 2, 128, 255);
-            pola = std::make_shared<const GxTexture>(GxTexture{next_id++, 128, 128, std::move(px)}); }
-        bayang.tex = pola;   // sumber*tujuan, tanpa tulis Z
-        b.push_back({first + n, n_bayang, kali, 16, std::move(bayang.tex), TevRumus{{{0, 0, 0, 1}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}}});
+        const uint32_t kali = 1u | (2u << 1) | (state & ((1u << 8) | (7u << 10)));   // sumber*tujuan, tanpa tulis Z
+        b.push_back({first + n, n_bayang, kali, 16, std::move(bayang.tex), TevRumus{{{-7, -7, -7, 1}, {8, 8, 8, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}}});   // sementara (uji): dipertegas
     }
     if (!dua) return;
     const Salinan *salin2 = salinan_di(map2);
