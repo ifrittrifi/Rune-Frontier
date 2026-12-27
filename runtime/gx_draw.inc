@@ -553,7 +553,12 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         !memcmp(&b.back().tev, &rumus, sizeof rumus)) b.back().count += n;
     else b.push_back({first, n, state, sampler, std::move(tex), rumus});
     if (n_bayang) {   // kalikan hasil gambar ini dengan peta bayangan
-        const uint32_t kali = 1u | (2u << 1) | (state & ((1u << 8) | (7u << 10)));   // sumber*tujuan, tanpa tulis Z
+        const uint32_t kali = state & ((1u << 8) | (7u << 10));   // sementara (uji): pola kotak, merah = tengah peta
+        static std::shared_ptr<const GxTexture> pola;
+        if (!pola) { std::vector<uint32_t> px(128 * 128); for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++)
+            px[y * 128 + x] = std::abs(x - 64) < 4 && std::abs(y - 64) < 4 ? rgba(255, 0, 0, 255) : (x % 8 == 0 || y % 8 == 0) ? rgba(0, 0, 0, 255) : rgba(x * 2, y * 2, 128, 255);
+            pola = std::make_shared<const GxTexture>(GxTexture{next_id++, 128, 128, std::move(px)}); }
+        bayang.tex = pola;   // sumber*tujuan, tanpa tulis Z
         b.push_back({first + n, n_bayang, kali, 16, std::move(bayang.tex), TevRumus{{{0, 0, 0, 1}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}}});
     }
     if (!dua) return;
@@ -583,14 +588,6 @@ void sambung(GxFrame &a, GxFrame &b) {
 }
 
 void present(uint32_t copy) {
-    for (const GxSalin &c : g_build.salinan) {   // sementara (uji): tampilkan peta bayangan (tengahnya) di pojok kiri
-        if (!c.tujuan || c.tujuan->salin != SALIN_RRRR) continue;
-        const uint32_t first = uint32_t(g_build.vertices.size());
-        const float q[6][4] = {{-1, -0.2f, .4f, .4f}, {-0.4f, -0.2f, .6f, .4f}, {-0.4f, 0.6f, .6f, .6f}, {-1, -0.2f, .4f, .4f}, {-0.4f, 0.6f, .6f, .6f}, {-1, 0.6f, .4f, .6f}};
-        for (auto &k : q) { GxVertex v{}; v.pos[0] = k[0]; v.pos[1] = k[1]; v.pos[3] = 1; v.uv[0] = k[2]; v.uv[1] = k[3]; v.color = 0xFFFFFFFFu; g_build.vertices.push_back(v); }
-        g_build.batches.push_back({first, 6, 0, 16, c.tujuan, TevRumus{{{0, 0, 0, 1}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}}});
-        break;
-    }
     const uint32_t br = bpreg[0x4A];
     g_build.w = std::min<int>((br & 0x3FF) + 1, GX_WIDTH);
     g_build.h = std::min<int>(((br >> 10) & 0x3FF) + 1, GX_HEIGHT);
