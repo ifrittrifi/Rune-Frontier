@@ -96,13 +96,6 @@ void bp(uint32_t v) {
     else if (reg == 0x52) {                                       // salin EFB ke tekstur
         const uint32_t addr = (bpreg[0x4B] & 0xFFFFFF) << 5;
         efb_copies[addr] = efb_stamp(addr);
-        {   // sementara (uji): catat bentuk tiap salinan EFB
-            static std::set<uint64_t> ada; static unsigned urut;
-            if (ada.size() < 60 && ada.insert((uint64_t(addr) << 32) | data).second)
-                host_log("[salin] ke=0x%08X cmd=%06X asal=%06X ukuran=%06X pe=%06X cmode=%06X zmode=%06X vertex_sebelum=%zu frame=%u #%u",
-                         addr, data, bpreg[0x49], bpreg[0x4A], bpreg[0x43], bpreg[0x41], bpreg[0x40], g_build.vertices.size(), unsigned(st.frames), urut);
-            urut++;
-        }
     }
 }
 
