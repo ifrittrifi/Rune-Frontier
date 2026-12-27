@@ -395,6 +395,20 @@ uint32_t alpha_min() {
     return logika == 0 ? std::max(a, b) : logika == 1 ? std::min(a, b) : 0;
 }
 
+struct Bayangan { std::shared_ptr<const GxTexture> tex; uint32_t map, coord; };
+bool tahap_bayangan(uint32_t tahap, uint32_t map_utama, Bayangan &b) {
+    if (tahap < 2) return false;
+    const uint32_t t = tahap - 1, u = bpreg[0x28 + t / 2] >> ((t & 1) * 12);
+    b.map = u & 7; b.coord = (u >> 3) & 7;
+    if (!(u & 0x40) || b.map == map_utama || (bpreg[0xC0 + 2 * t] & 0xF7FFFF) != 0x00F08F) return false;
+    const uint32_t gen = xf[0x1040 + b.coord];
+    if (((gen >> 4) & 7) || ((gen >> 7) & 31)) return false;   // hanya texgen biasa bersumber posisi
+    const Salinan *s = salinan_di(b.map);
+    if (!s || !s->tex) return false;
+    b.tex = s->tex;
+    return true;
+}
+
 void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const uint32_t kind = op & 0xF8;
     if (kind >= 0xA8 || count < 3 || !size) return;   // garis/titik belum digambar
@@ -433,23 +447,56 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     }
     pl.mtx_cached = ~0u;   // isi matriks bisa berubah di antara dua gambar
     matriks_tekstur(pl, coord);
+    Bayangan bayang;
+    const bool berbayang = tahap_bayangan(tahap, map, bayang) && !(bpreg[0x41] & 0x801);
     if (v.size() < count) v.resize(count);
     for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
     auto &out = g_build.vertices;
     const uint32_t first = uint32_t(out.size());
     // ruang disiapkan sekali, lalu diisi lewat penunjuk (tanpa periksa kapasitas per vertex)
     const uint32_t paling = kind == 0x80 ? count / 4 * 6 : kind == 0x90 ? count / 3 * 3 : (count - 2) * 3;
-    out.resize(size_t(first) + paling);
+    out.resize(size_t(first) + paling * (berbayang ? 2 : 1));
     GxVertex *tulis = out.data() + first;
     auto tri = [&](uint32_t a, uint32_t b, uint32_t c) {
         if (v[a].ok && v[b].ok && v[c].ok) { *tulis++ = v[a].g; *tulis++ = v[b].g; *tulis++ = v[c].g; }
     };
-    if (kind == 0x80) for (uint32_t i = 0; i + 3 < count; i += 4) { tri(i, i + 1, i + 2); tri(i, i + 2, i + 3); }
-    else if (kind == 0x90) for (uint32_t i = 0; i + 2 < count; i += 3) tri(i, i + 1, i + 2);
-    else if (kind == 0x98) for (uint32_t i = 0; i + 2 < count; i++) tri(i, i + 1, i + 2);
-    else if (kind == 0xA0) for (uint32_t i = 1; i + 1 < count; i++) tri(0, i, i + 1);
+    auto susun = [&]() {
+        if (kind == 0x80) for (uint32_t i = 0; i + 3 < count; i += 4) { tri(i, i + 1, i + 2); tri(i, i + 2, i + 3); }
+        else if (kind == 0x90) for (uint32_t i = 0; i + 2 < count; i += 3) tri(i, i + 1, i + 2);
+        else if (kind == 0x98) for (uint32_t i = 0; i + 2 < count; i++) tri(i, i + 1, i + 2);
+        else if (kind == 0xA0) for (uint32_t i = 1; i + 1 < count; i++) tri(0, i, i + 1);
+    };
+    susun();
     const uint32_t n = uint32_t(tulis - (out.data() + first));
-    out.resize(size_t(first) + n);
+    uint32_t n_bayang = 0;
+    if (berbayang && n) {   // salinan vertex dengan koordinat proyeksi, dilewati bila seluruhnya di luar peta bayangan
+        const uint32_t c = bayang.coord;
+        uint32_t baris = c < 4 ? (matidx >> (6 + 6 * c)) & 63 : (xf[0x1019] >> (6 * (c - 4))) & 63;
+        float m[12], q[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+        for (int i = 0; i < 12; i++) m[i] = xff((baris * 4 + i) & 0xFF);
+        if (xf[0x1012] & 1) { const uint32_t pm = xf[0x1050 + c] & 63; for (int i = 0; i < 12; i++) q[i] = xff(0x500 + ((pm * 4 + i) & 0xFF)); }
+        const bool proyeksi = xf[0x1040 + c] & 2;
+        float u0 = 1e30f, u1 = -1e30f, t0 = 1e30f, t1 = -1e30f;
+        for (uint32_t i = 0; i < count; i++) {
+            float pos[3] = {0, 0, 0};
+            if (pl.pos.mode) if (const uint8_t *d = attribute(data + size_t(i) * size, pl.pos))
+                for (uint32_t k = 0; k < pl.pos.n; k++) pos[k] = component(d + k * pl.pos.step, pl.pos.fmt, pl.pos.scale);
+            float a[3], h[3];
+            for (int r = 0; r < 3; r++) a[r] = m[4 * r] * pos[0] + m[4 * r + 1] * pos[1] + m[4 * r + 2] * pos[2] + m[4 * r + 3];
+            if (!proyeksi) a[2] = 1;
+            for (int r = 0; r < 3; r++) h[r] = q[4 * r] * a[0] + q[4 * r + 1] * a[1] + q[4 * r + 2] * a[2] + q[4 * r + 3];
+            const float iq = h[2] != 0 ? 1.0f / h[2] : 1.0f;
+            v[i].g.uv[0] = h[0] * iq; v[i].g.uv[1] = h[1] * iq; v[i].g.color = 0xFFFFFFFFu;
+            u0 = std::min(u0, v[i].g.uv[0]); u1 = std::max(u1, v[i].g.uv[0]);
+            t0 = std::min(t0, v[i].g.uv[1]); t1 = std::max(t1, v[i].g.uv[1]);
+        }
+        if (u1 > 0 && u0 < 1 && t1 > 0 && t0 < 1) {
+            GxVertex *awal = tulis;
+            susun();
+            n_bayang = uint32_t(tulis - awal);
+        }
+    }
+    out.resize(size_t(first) + n + n_bayang);
     if (g_dump_draws > 0) {
         g_dump_draws--;
         const Vtx &a = v[0], &c = v[count > 2 ? 2 : 0];
@@ -476,52 +523,12 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     static uint64_t rumus_tex;
     const uint32_t fmt = (bpreg[0x88 + (map & 3) + (map & 4 ? 0x20 : 0)] >> 20) & 15;
     const bool abu = fmt <= 1 || fmt == 14;
-    const uint64_t kunci = (tex ? 1 + map * 2 + abu : 0) + (dua ? 64 : 0);
+    const uint64_t kunci = (tex ? 1 + map * 2 + abu : 0) + (dua ? 64 : 0) + (berbayang ? 128 : 0);
     if (rumus_versi != g_tev_versi || rumus_tex != kunci) {
         rumus_versi = g_tev_versi;
         rumus_tex = kunci;
-        const TevMasukan m{dua ? 1 : tahap, bpreg, tevraw, tex ? int(map) : -1, abu};
+        const TevMasukan m{dua ? 1 : berbayang ? tahap - 1 : tahap, bpreg, tevraw, tex ? int(map) : -1, abu};
         if (!tev_hitung(m, rumus)) rumus = tev_kali_biasa();
-    }
-    {   // sementara (uji): cari bayangan karakter di kebun
-        static unsigned mulai = 0; static int sisa = 3;
-        if (st.frames >= 3200 && !mulai) mulai = st.frames;
-        if (mulai && st.frames == mulai + 1 && sisa > 0) {
-            float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
-            for (uint32_t i = first; i < first + n; i++) {
-                const float x = (out[i].pos[0] / out[i].pos[3] + 1) * (GX_WIDTH / 2), y = (out[i].pos[1] / out[i].pos[3] + 1) * (GX_HEIGHT / 2);
-                x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y);
-            }
-            bool pakai = false;
-            for (uint32_t t = 0; t < tahap; t++) {
-                const uint32_t u = bpreg[0x28 + t / 2] >> ((t & 1) * 12);
-                if (!(u & 0x40)) continue;
-                const uint32_t mm = u & 7;
-                if ((bpreg[0x94 + (mm & 3) + (mm & 4 ? 0x20 : 0)] & 0xFFFFFF) == 0x04DDDA) pakai = true;
-            }
-            const bool dekat = x0 > 270 && x1 < 380 && y0 > 230 && y1 < 350 && (bm & 1);
-            static int sisa2 = 6;
-            if (pakai && sisa2 > 0 && out[first].pos[0] / out[first].pos[3] > -1 && out[first].pos[0] / out[first].pos[3] < 1) {
-                sisa2--;
-                const uint32_t mi = (matidx >> 12) & 63, pm = xf[0x1051] & 63, gi = (xf[0x1041] >> 7) & 31;
-                float m[12], q[12]; for (int i = 0; i < 12; i++) { m[i] = xff((mi * 4 + i) & 0xFF); q[i] = xff(0x500 + ((pm * 4 + i) & 0xFF)); }
-                float pos[3] = {0,0,0};
-                if (pl.pos.mode) if (const uint8_t *d = attribute(data, pl.pos)) for (uint32_t i = 0; i < pl.pos.n; i++) pos[i] = component(d + i * pl.pos.step, pl.pos.fmt, pl.pos.scale);
-                float nr[3]; for (int r = 0; r < 3; r++) nr[r] = m[4*r]*pos[0] + m[4*r+1]*pos[1] + m[4*r+2]*pos[2] + m[4*r+3];
-                float po[3]; for (int r = 0; r < 3; r++) po[r] = q[4*r]*nr[0] + q[4*r+1]*nr[1] + q[4*r+2]*nr[2] + q[4*r+3];
-                host_log("[bayang2] tahap2 env=%06X,%06X ksel=%06X,%06X gen=%06X src=%u matidx=%08X dual=%X post=%06X M=%g,%g,%g,%g/%g,%g,%g,%g/%g,%g,%g,%g P=%g,%g,%g,%g/%g,%g,%g,%g/%g,%g,%g,%g pos=%g,%g,%g hasil=%g,%g,%g reg=%06X,%06X,%06X,%06X k=%06X,%06X,%06X,%06X",
-                    bpreg[0xC4], bpreg[0xC5], bpreg[0xF6], bpreg[0xF7], xf[0x1041], gi, matidx, xf[0x1012], xf[0x1051],
-                    m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11], q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8],q[9],q[10],q[11], pos[0],pos[1],pos[2], po[0],po[1],po[2],
-                    tevraw[0][0], tevraw[1][0], tevraw[2][0], tevraw[3][0], tevraw[0][1], tevraw[1][1], tevraw[2][1], tevraw[3][1]);
-            }
-            if (pakai || dekat) {
-                sisa--;
-                host_log("[bayang] f=%u %s kotak=(%.0f,%.0f)-(%.0f,%.0f) n=%u gen=%06X tahap=%u urut=%06X,%06X env=%06X,%06X,%06X,%06X blend=%06X z=%06X tex=%d fmt=%u alamat=%06X warna=%08X uv=(%.2f,%.2f) alfacmp=%06X texgen=%06X,%06X z0=%.5f",
-                    unsigned(st.frames), pakai ? "PAKAI" : "dekat", x0, y0, x1, y1, n, bpreg[0], tahap, bpreg[0x28], bpreg[0x29],
-                    bpreg[0xC0], bpreg[0xC1], bpreg[0xC2], bpreg[0xC3], bm, zm, tex ? 1 : 0, fmt, bpreg[0x94 + (map & 3) + (map & 4 ? 0x20 : 0)],
-                    n ? out[first].color : 0, n ? out[first].uv[0] : 0, n ? out[first].uv[1] : 0, bpreg[0xF3], xf[0x1040], xf[0x1041], n ? out[first].pos[2] / out[first].pos[3] : 0);
-            }
-        }
     }
     auto &b = g_build.batches;
     // gambar sesudah salinan EFB tidak boleh disatukan dengan gambar sebelumnya
@@ -529,6 +536,10 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     if (!terputus && !b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex &&
         !memcmp(&b.back().tev, &rumus, sizeof rumus)) b.back().count += n;
     else b.push_back({first, n, state, sampler, std::move(tex), rumus});
+    if (n_bayang) {   // kalikan hasil gambar ini dengan peta bayangan
+        const uint32_t kali = 1u | (2u << 1) | (state & ((1u << 8) | (7u << 10)));   // sumber*tujuan, tanpa tulis Z
+        b.push_back({first + n, n_bayang, kali, 16, std::move(bayang.tex), TevRumus{{{0, 0, 0, 1}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}}});
+    }
     if (!dua) return;
     const Salinan *salin2 = salinan_di(map2);
     if (salin2 && !salin2->tex) return;

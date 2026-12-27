@@ -93,14 +93,8 @@ void bp(uint32_t v) {
         st.frames++;
         present(data);
     }
-    else if (reg == 0x52) {                                       // salin EFB ke tekstur
-    {   // sementara (uji)
-        static unsigned mulai = 0; static int sisa = 20;
-        if (st.frames >= 3200 && !mulai) mulai = st.frames;
-        if (mulai && st.frames <= mulai + 1 && sisa > 0) { sisa--; host_log("[rinci-salin] f=%u ke=%06X cmd=%06X asal=%06X ukuran=%06X", unsigned(st.frames), bpreg[0x4B], data, bpreg[0x49], bpreg[0x4A]); }
-    }
+    else if (reg == 0x52)                                         // salin EFB ke tekstur
         efb_salin(data, unsigned(st.frames), rgba(clear_ar & 255, (clear_gb >> 8) & 255, clear_gb & 255, (clear_ar >> 8) & 255));
-    }
 }
 
 size_t run(const uint8_t *p, size_t len);
