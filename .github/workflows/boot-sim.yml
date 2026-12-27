@@ -21,7 +21,9 @@ permissions:
 jobs:
   sim:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 300
+    env:
+      PGO: buat
     steps:
       - uses: actions/checkout@v4
         with:
@@ -96,6 +98,7 @@ jobs:
         env:
           SECONDS_LIMIT: ${{ inputs.seconds }}
         run: |
+          export LLVM_PROFILE_FILE="$RUNNER_TEMP/pgo-%p.profraw"
           export SIM_TEKAN="$(jq -r '.inputs.tekan // ""' "$GITHUB_EVENT_PATH")" SIM_FRAME="$RUNNER_TEMP/frame" SIM_SUARA="$RUNNER_TEMP/suara.raw"
           mkdir -p "$SIM_FRAME"
           sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0 || true
@@ -103,7 +106,7 @@ jobs:
           P=""; if perf record -o /tmp/coba.data true > /dev/null 2>&1; then P="perf record -e cpu-clock -F 499 -o $RUNNER_TEMP/perf.data --"; fi
           $P "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" "$RUNNER_TEMP/disc/fst.bin" "$RUNNER_TEMP/disc/files" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
           if [ -n "$P" ]; then
-            echo "----- PERF thread"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --sort pid 2>&1 | grep -v "^#" | head -12
+            echo "----- PERF thread"; perf report -i "$RUNNER_TEMP/perf.data" --no-children -n --sort pid 2>&1 | grep -v "^#" | head -12
             echo "----- PERF paruh akhir"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --time 40%-70% --sort pid,dso,sym 2>&1 | grep -v "^#" | head -90
             echo "----- PERF selesai"
           fi
@@ -119,6 +122,8 @@ jobs:
           cd "$RUNNER_TEMP/frame"
           "$RUNNER_TEMP/render" *.bin
           mkdir jpg
+          llvm-profdata merge --text "$RUNNER_TEMP"/pgo-*.profraw -o /tmp/profil.proftext 2>&1 || llvm-profdata-18 merge --text "$RUNNER_TEMP"/pgo-*.profraw -o /tmp/profil.proftext
+          gzip -9 -c /tmp/profil.proftext > jpg/profil.proftext.gz; ls -l jpg/profil.proftext.gz
           for f in *.ppm; do convert "$f" -resize 480x270 -quality 70 "jpg/${f%.bin.ppm}.jpg"; done
           KUNCI=$(jq -r '.inputs.kunci // ""' "$GITHUB_EVENT_PATH")
           echo "::add-mask::$KUNCI"

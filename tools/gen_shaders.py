@@ -137,7 +137,7 @@ def build(stage):
         if stage == "frag_bayang":   # warna x bayangan; alfa tetap, jadi bentuk helai rumput tidak berubah
             s4 = m.c(87, v4, load(sampled, peta), load(v2, uv2))
             s4 = m.c(82, v4, satu, s4, 3)
-            hasil = m.c(133, v4, hasil, s4)
+            hasil = m.c(133, v4, m.c(133, v4, m.c(133, v4, hasil, s4), s4), s4)
         store(out, hasil)
     m.op(m.code, 253)
     m.op(m.code, 56)
