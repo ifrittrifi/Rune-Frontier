@@ -86,7 +86,17 @@ static void save_frame(const GxFrame &fr, int sec) {
         fwrite(&b.tev, 1, sizeof b.tev, f);
         if (!t) continue;
         fwrite(&t->id, 1, 8, f);
+        fwrite(&t->salin, 1, 1, f);
         if (done.insert(t->id).second) fwrite(t->px.data(), 4, t->px.size(), f);
+    }
+    const uint32_t ns = (uint32_t)fr.salinan.size();
+    fwrite(&ns, 1, 4, f);
+    for (const auto &c : fr.salinan) {
+        const uint64_t id = c.tujuan ? c.tujuan->id : 0;
+        const uint32_t v[9] = {c.batch, c.x, c.y, c.w, c.h, c.hapus, c.rgba,
+                               c.tujuan ? (uint32_t)c.tujuan->w : 0, c.tujuan ? (uint32_t)c.tujuan->h : 0};
+        const uint8_t mode = c.tujuan ? c.tujuan->salin : 0;
+        fwrite(v, 1, sizeof v, f); fwrite(&c.z, 1, 4, f); fwrite(&id, 1, 8, f); fwrite(&mode, 1, 1, f);
     }
     fclose(f);
 }

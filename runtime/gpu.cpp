@@ -13,7 +13,7 @@
     X(vkCreateDescriptorSetLayout) X(vkCreatePipelineLayout) X(vkCreateGraphicsPipelines) X(vkCreateDescriptorPool) \
     X(vkAllocateDescriptorSets) X(vkFreeDescriptorSets) X(vkUpdateDescriptorSets) X(vkCreateSampler) X(vkCmdPipelineBarrier) \
     X(vkCmdCopyBufferToImage) X(vkCmdBeginRenderPass) X(vkCmdEndRenderPass) X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets) \
-    X(vkCmdBindVertexBuffers) X(vkCmdPushConstants) X(vkCmdSetViewport) X(vkCmdSetScissor) X(vkCmdDraw) X(vkCmdBlitImage) X(vkCmdClearColorImage)
+    X(vkCmdBindVertexBuffers) X(vkCmdPushConstants) X(vkCmdSetViewport) X(vkCmdSetScissor) X(vkCmdDraw) X(vkCmdBlitImage) X(vkCmdClearColorImage) X(vkCmdClearAttachments)
 
 namespace {
 #define DECL(n) PFN_##n n##_;
@@ -51,7 +51,7 @@ uint32_t mem_type(uint32_t bits, VkMemoryPropertyFlags want) {
         if (bits >> i & 1) return i;
     return 0;
 }
-bool make_image(Image &o, int w, int h, VkFormat fmt, VkImageUsageFlags usage, VkImageAspectFlags aspect) {
+bool make_image(Image &o, int w, int h, VkFormat fmt, VkImageUsageFlags usage, VkImageAspectFlags aspect, uint8_t mode = 0) {
     VkImageCreateInfo ci{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
     ci.imageType = VK_IMAGE_TYPE_2D; ci.format = fmt; ci.extent = {uint32_t(w), uint32_t(h), 1};
     ci.mipLevels = 1; ci.arrayLayers = 1; ci.samples = VK_SAMPLE_COUNT_1_BIT; ci.usage = usage;
@@ -63,6 +63,14 @@ bool make_image(Image &o, int w, int h, VkFormat fmt, VkImageUsageFlags usage, V
     OK(vkBindImageMemory_(gd.device, o.image, o.mem, 0));
     VkImageViewCreateInfo vi{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
     vi.image = o.image; vi.viewType = VK_IMAGE_VIEW_TYPE_2D; vi.format = fmt; vi.subresourceRange = {aspect, 0, 1, 0, 1};
+    const VkComponentSwizzle R = VK_COMPONENT_SWIZZLE_R, G = VK_COMPONENT_SWIZZLE_G, B = VK_COMPONENT_SWIZZLE_B,
+                             A = VK_COMPONENT_SWIZZLE_A, S = VK_COMPONENT_SWIZZLE_ONE;
+    if (mode == SALIN_RGB1) vi.components = {R, G, B, S};
+    else if (mode == SALIN_RRRR) vi.components = {R, R, R, R};
+    else if (mode == SALIN_RRRA) vi.components = {R, R, R, A};
+    else if (mode == SALIN_GGGG) vi.components = {G, G, G, G};
+    else if (mode == SALIN_BBBB) vi.components = {B, B, B, B};
+    else if (mode == SALIN_AAAA) vi.components = {A, A, A, A};
     OK(vkCreateImageView_(gd.device, &vi, nullptr, &o.view));
     return true;
 }
@@ -227,12 +235,24 @@ bool upload(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
     want(&white);
     for (const GxBatch &b : f.batches)
         if (b.tex) want(b.tex.get());
+    for (const GxSalin &c : f.salinan)
+        if (c.tujuan) want(c.tujuan.get());
     VkDeviceSize total = 0;
     for (const GxTexture *t : todo) total += t->px.size() * 4;
     if (total && !grow(staging[slot], total, VK_BUFFER_USAGE_TRANSFER_SRC_BIT)) return false;
     VkDeviceSize at = 0;
     for (const GxTexture *t : todo) {
         Tex &x = textures[t->id];
+        if (t->salin) {   // tujuan salinan EFB: mulai dari hitam, diisi GPU
+            if (!make_image(x.img, t->w * rff_resolusi(), t->h * rff_resolusi(), VK_FORMAT_R8G8B8A8_UNORM,
+                            VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT, t->salin)) return false;
+            barrier(cmd, x.img.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+            const VkClearColorValue nol{{0, 0, 0, 0}};
+            const VkImageSubresourceRange semua{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+            vkCmdClearColorImage_(cmd, x.img.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &nol, 1, &semua);
+            barrier(cmd, x.img.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            continue;
+        }
         if (!make_image(x.img, t->w, t->h, VK_FORMAT_R8G8B8A8_UNORM,
                         VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT)) return false;
         memcpy(staging[slot].map + at, t->px.data(), t->px.size() * 4);
@@ -286,7 +306,38 @@ bool render(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
         vkCmdBindVertexBuffers_(cmd, 0, 1, &vertex_buf[slot].buf, &zero);
     }
     const TevRumus *terpasang = nullptr;
-    for (const GxBatch &b : f.batches) {
+    size_t ke = 0;
+    // salinan EFB: render pass dijeda, daerahnya disalin ke tekstur, lalu dilanjutkan (dan dihapus bila diminta)
+    auto salin = [&](const GxSalin &c) {
+        if (c.tujuan) {
+            Tex &x = textures[c.tujuan->id];
+            vkCmdEndRenderPass_(cmd);
+            barrier(cmd, x.img.image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+            VkImageBlit g{};
+            g.srcSubresource = g.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+            g.srcOffsets[0] = {c.x * s, c.y * s, 0};
+            g.srcOffsets[1] = {(c.x + c.w) * s, (c.y + c.h) * s, 1};
+            g.dstOffsets[1] = {c.tujuan->w * s, c.tujuan->h * s, 1};
+            vkCmdBlitImage_(cmd, color.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, x.img.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                            1, &g, VK_FILTER_LINEAR);
+            barrier(cmd, x.img.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            VkRenderPassBeginInfo lanjut = bi;
+            lanjut.renderPass = pass_load;
+            vkCmdBeginRenderPass_(cmd, &lanjut, VK_SUBPASS_CONTENTS_INLINE);
+        }
+        if (c.hapus) {
+            VkClearAttachment at[2]{};
+            at[0].aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+            for (int i = 0; i < 4; i++) at[0].clearValue.color.float32[i] = float((c.rgba >> (8 * i)) & 255) / 255.0f;
+            at[1].aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+            at[1].clearValue.depthStencil.depth = c.z;
+            const VkClearRect r{{{c.x * s, c.y * s}, {uint32_t(c.w * s), uint32_t(c.h * s)}}, 0, 1};
+            vkCmdClearAttachments_(cmd, 2, at, 1, &r);
+        }
+    };
+    for (size_t i = 0; i < f.batches.size(); i++) {
+        while (ke < f.salinan.size() && f.salinan[ke].batch <= i) salin(f.salinan[ke++]);
+        const GxBatch &b = f.batches[i];
         const VkPipeline p = pipeline(b.state);
         const VkDescriptorSet set = descriptor(textures[b.tex ? b.tex->id : 0], b.tex ? b.sampler : 0);
         if (!p || !set) continue;
@@ -298,6 +349,7 @@ bool render(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
         }
         vkCmdDraw_(cmd, b.count, 1, b.first, 0);
     }
+    while (ke < f.salinan.size()) salin(f.salinan[ke++]);
     vkCmdEndRenderPass_(cmd);
     have_image = true;
     shown_w = f.w; shown_h = f.h;
