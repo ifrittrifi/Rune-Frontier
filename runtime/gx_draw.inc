@@ -537,7 +537,10 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         !memcmp(&b.back().tev, &rumus, sizeof rumus)) b.back().count += n;
     else b.push_back({first, n, state, sampler, std::move(tex), rumus});
     if (n_bayang) {   // kalikan hasil gambar ini dengan peta bayangan
-        const uint32_t kali = 1u | (2u << 1) | (state & ((1u << 8) | (7u << 10)));   // sumber*tujuan, tanpa tulis Z
+        const uint32_t kali = state & ((1u << 8) | (7u << 10));   // sementara (uji): timpa dengan isi peta bayangan
+        { static unsigned f, n_b, n_v; static float lo[2] = {1e30f, 1e30f}, hi[2] = {-1e30f, -1e30f};
+          if (f != unsigned(st.frames)) { if (f > 3100 && f < 3106) host_log("[bayang3] f=%u pass=%u vertex=%u", f, n_b, n_v); f = unsigned(st.frames); n_b = n_v = 0; }
+          n_b++; n_v += n_bayang; (void)lo; (void)hi; }   // sumber*tujuan, tanpa tulis Z
         b.push_back({first + n, n_bayang, kali, 16, std::move(bayang.tex), TevRumus{{{0, 0, 0, 1}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}}});
     }
     if (!dua) return;
