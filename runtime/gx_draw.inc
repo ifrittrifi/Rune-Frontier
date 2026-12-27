@@ -380,6 +380,17 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
             host_log("[efb] gambar dilewati: tekstur 0x%08X %ux%u fmt=%u n=%u", alamat, (info & 0x3FF) + 1,
                      ((info >> 10) & 0x3FF) + 1, (info >> 20) & 15, count);
         }
+        {
+            static std::set<std::pair<uint32_t, uint64_t>> ada;
+            const uint64_t k = (uint64_t(bpreg[0xC0]) << 32) | (uint64_t(bpreg[0x41]) << 8) | (bpreg[0x00] >> 10 & 15);
+            const uint32_t alamat = (bpreg[0x94 + (map & 3) + (map & 4 ? 0x20 : 0)] & 0xFFFFFF) << 5;
+            if (ada.size() < 60 && ada.insert({alamat, k}).second) {
+                host_log("[pakai] 0x%08X op=%02X n=%u gen=%06X order=%06X,%06X c0=%06X a0=%06X c1=%06X a1=%06X cmode=%06X zmode=%06X frame=%u",
+                         alamat, op, count, bpreg[0], bpreg[0x28], bpreg[0x29], bpreg[0xC0], bpreg[0xC1], bpreg[0xC2], bpreg[0xC3], bpreg[0x41], bpreg[0x40], unsigned(st.frames));
+                const uint32_t ti = (map & 4 ? 0x20 : 0) + (map & 3);
+                host_log("[pakai] info=%06X reg=%06X %06X %06X %06X %06X %06X %06X %06X", bpreg[0x88 + ti], bpreg[0xE0], bpreg[0xE1], bpreg[0xE2], bpreg[0xE3], bpreg[0xE4], bpreg[0xE5], bpreg[0xE6], bpreg[0xE7]);
+            }
+        }
         if (g_dump_draws > 0) { g_dump_draws--; host_log("[gambar] dilewati: memakai salinan EFB, op=%02X n=%u", op, count); }
         return;
     }
