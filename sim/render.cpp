@@ -23,10 +23,13 @@ static bool load(const char*path,GxFrame&fr){
     uint32_t v[7]; if(!get(v,sizeof v)) break;
     b.first=v[0]; b.count=v[1]; b.state=v[2]; b.sampler=v[3];
     if(!get(&b.tev,sizeof b.tev)) break;
-    if(!v[4]) continue;
+    if(v[4]){
     uint64_t id; get(&id,8); uint8_t mode=0; get(&mode,1); auto&t=tex[id];
     if(!t){ t=std::make_shared<GxTexture>(); t->id=id; t->w=v[5]; t->h=v[6]; t->salin=mode; if(!mode){ t->px.resize((size_t)v[5]*v[6]); get(t->px.data(),t->px.size()*4); } }
     b.tex=t;
+    }
+    uint64_t sid=0; uint32_t sv[3]={}; get(&sid,8); get(sv,sizeof sv);
+    if(sid){ auto&t=tex[sid]; if(!t){ t=std::make_shared<GxTexture>(); t->id=sid; t->w=sv[0]; t->h=sv[1]; t->salin=sv[2]; } b.bayang=t; }
   }
   uint32_t ns=0; get(&ns,4); fr.salinan.resize(ns);
   for(auto&c:fr.salinan){

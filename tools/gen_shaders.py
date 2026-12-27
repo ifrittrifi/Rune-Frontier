@@ -2,7 +2,7 @@
 """Merakit dua shader renderer GX langsung ke SPIR-V (tanpa glslang). Hasil: runtime/shaders.h
 
 vertex  : in pos(vec4, loc 0), uv(vec2, loc 1), color(vec4, loc 2) -> gl_Position, uv, color
-fragment: T = texture(tex, uv), R = color, hasil = k0 + k1*T + k2*R + k3*T*R (push constant, lihat tev.h); piksel dibuang bila alfanya < konstanta 0 (alpha test GX)
+fragment (varian "frag_bayang" juga mengalikan warna dengan peta bayangan di set 1, koordinat uv2 loc 3): T = texture(tex, uv), R = color, hasil = k0 + k1*T + k2*R + k3*T*R (push constant, lihat tev.h); piksel dibuang bila alfanya < konstanta 0 (alpha test GX)
 """
 import struct
 from pathlib import Path
@@ -73,10 +73,12 @@ def build(stage):
         pos = var(v4, INPUT, LOCATION, 0)
         uv = var(v2, INPUT, LOCATION, 1)
         col = var(v4, INPUT, LOCATION, 2)
+        uv2 = var(v2, INPUT, LOCATION, 3)
+        out_uv2 = var(v2, OUTPUT, LOCATION, 2)
         out_pos = var(v4, OUTPUT, BUILTIN, 0)
         out_uv = var(v2, OUTPUT, LOCATION, 0)
         out_col = var(v4, OUTPUT, LOCATION, 1)
-        iface = [pos, uv, col, out_pos, out_uv, out_col]
+        iface = [pos, uv, col, uv2, out_pos, out_uv, out_col, out_uv2]
     else:
         uv = var(v2, INPUT, LOCATION, 0)
         col = var(v4, INPUT, LOCATION, 1)
@@ -86,6 +88,12 @@ def build(stage):
         tex = var(sampled, UNIFORM_CONSTANT, BINDING, 0)
         m.op(m.deco, 71, tex, SET, 0)
         iface = [uv, col, out]
+        if stage == "frag_bayang":
+            uv2 = var(v2, INPUT, LOCATION, 2)
+            peta = var(sampled, UNIFORM_CONSTANT, BINDING, 0)
+            m.op(m.deco, 71, peta, SET, 1)
+            satu = m.v(43, f32, 0x3F800000)
+            iface += [uv2, peta]
         boolean = m.t(20)
         batas = m.v(50, f32, 0)                  # OpSpecConstant 0.0, SpecId 0
         m.op(m.deco, 71, batas, 1, 0)
@@ -99,7 +107,7 @@ def build(stage):
         i32 = m.t(21, 32, 1)
         nomor = [m.v(43, i32, i) for i in range(4)]
     m.op(m.entry, 15, 0 if stage == "vert" else 4, main, *string("main"), *iface)
-    if stage == "frag":
+    if stage != "vert":
         m.op(m.modes, 16, main, 7)     # OriginUpperLeft
     m.op(m.code, 54, void, main, 0, fnty)
     m.op(m.code, 248, m.id())          # OpLabel
@@ -109,6 +117,7 @@ def build(stage):
         store(out_pos, load(v4, pos))
         store(out_uv, load(v2, uv))
         store(out_col, load(v4, col))
+        store(out_uv2, load(v2, uv2))
     else:
         texel = m.c(87, v4, load(sampled, tex), load(v2, uv))   # ImageSampleImplicitLod
         warna = load(v4, col)
@@ -125,6 +134,10 @@ def build(stage):
         m.op(m.code, 248, kill)
         m.op(m.code, 252)                                       # Kill
         m.op(m.code, 248, lanjut)
+        if stage == "frag_bayang":   # warna x bayangan; alfa tetap, jadi bentuk helai rumput tidak berubah
+            s4 = m.c(87, v4, load(sampled, peta), load(v2, uv2))
+            s4 = m.c(82, v4, satu, s4, 3)
+            hasil = m.c(133, v4, hasil, s4)
         store(out, hasil)
     m.op(m.code, 253)
     m.op(m.code, 56)
@@ -132,7 +145,7 @@ def build(stage):
 
 
 out = ["// Dibuat oleh tools/gen_shaders.py; jangan diedit.", "#pragma once", "#include <stdint.h>"]
-for stage in ("vert", "frag"):
+for stage in ("vert", "frag", "frag_bayang"):
     w = build(stage)
     out.append(f"static const uint32_t k_{stage}_spv[] = {{")
     out += ["    " + " ".join(f"0x{x:08X}," for x in w[i:i + 8]) for i in range(0, len(w), 8)]

@@ -155,17 +155,6 @@ std::shared_ptr<const GxTexture> texture(uint32_t map) {
     return c.tex;
 }
 
-// Pengali bayangan dikumpulkan lalu digambar sekali, supaya gambar permukaan tetap bisa disatukan.
-std::vector<GxVertex> bayang_v;
-std::shared_ptr<const GxTexture> bayang_tex;
-uint32_t bayang_state;
-void tuang_bayangan() {
-    if (bayang_v.empty()) return;
-    const uint32_t first = uint32_t(g_build.vertices.size()), n = uint32_t(bayang_v.size());
-    g_build.vertices.insert(g_build.vertices.end(), bayang_v.begin(), bayang_v.end());
-    g_build.batches.push_back({first, n, bayang_state, 16, bayang_tex, TevRumus{{{0, 0, 0, 1}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}}});
-    bayang_v.clear();
-}
 // Salinan EFB ke tekstur (bayangan, efek layar, latar menu). Memori guest tidak diisi: GPU menyalin ke gambarnya
 // sendiri, dan tekstur di alamat itu memakai gambar tersebut selama memorinya belum dipakai untuk hal lain.
 struct Salinan { uint64_t cap; std::shared_ptr<const GxTexture> tex; unsigned frame; unsigned dicek; };
@@ -186,7 +175,6 @@ const Salinan *salinan_di(uint32_t map) {
     return nullptr;
 }
 void efb_salin(uint32_t perintah, unsigned frame, uint32_t rgba_hapus) {
-    tuang_bayangan();
     const uint32_t addr = (bpreg[0x4B] & 0xFFFFFF) << 5;
     const uint32_t x = bpreg[0x49] & 0x3FF, y = (bpreg[0x49] >> 10) & 0x3FF;
     uint32_t w = (bpreg[0x4A] & 0x3FF) + 1, h = ((bpreg[0x4A] >> 10) & 0x3FF) + 1;
@@ -462,44 +450,26 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     pl.mtx_cached = ~0u;   // isi matriks bisa berubah di antara dua gambar
     matriks_tekstur(pl, coord);
     Bayangan bayang;
-    const bool berbayang = tahap_bayangan(tahap, map, bayang) && !(bpreg[0x41] & 0x800) &&
-                           (!(bpreg[0x41] & 1) || ((bpreg[0x41] >> 5) & 7) == 5);   // buram atau campur alfa biasa
+    const bool berbayang = tahap_bayangan(tahap, map, bayang);
     if (v.size() < count) v.resize(count);
     for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
-    // gambar tembus pandang atau tanpa tulis Z harus berada di atas bayangan: pengali yang tertunda digambar dulu
-    if (!berbayang && ((bpreg[0x41] & 0x801) || !(bpreg[0x40] & 1) || !(bpreg[0x40] & 16))) tuang_bayangan();
     auto &out = g_build.vertices;
     const uint32_t first = uint32_t(out.size());
     // ruang disiapkan sekali, lalu diisi lewat penunjuk (tanpa periksa kapasitas per vertex)
     const uint32_t paling = kind == 0x80 ? count / 4 * 6 : kind == 0x90 ? count / 3 * 3 : (count - 2) * 3;
-    out.resize(size_t(first) + paling * (berbayang ? 2 : 1));
+    out.resize(size_t(first) + paling);
     GxVertex *tulis = out.data() + first;
-    bool saring = false;   // untuk bayangan: segitiga di luar peta tidak menggelapkan apa pun, tidak perlu dikirim
     auto tri = [&](uint32_t a, uint32_t b, uint32_t c) {
         if (!(v[a].ok && v[b].ok && v[c].ok)) return;
-        if (saring) for (int k = 0; k < 2; k++) {
-            const float x = v[a].g.uv[k], y = v[b].g.uv[k], z = v[c].g.uv[k];
-            if ((x <= 0 && y <= 0 && z <= 0) || (x >= 1 && y >= 1 && z >= 1)) return;
-        }
         *tulis++ = v[a].g; *tulis++ = v[b].g; *tulis++ = v[c].g;
     };
-    auto susun = [&]() {
-        if (kind == 0x80) for (uint32_t i = 0; i + 3 < count; i += 4) { tri(i, i + 1, i + 2); tri(i, i + 2, i + 3); }
-        else if (kind == 0x90) for (uint32_t i = 0; i + 2 < count; i += 3) tri(i, i + 1, i + 2);
-        else if (kind == 0x98) for (uint32_t i = 0; i + 2 < count; i++) tri(i, i + 1, i + 2);
-        else if (kind == 0xA0) for (uint32_t i = 1; i + 1 < count; i++) tri(0, i, i + 1);
-    };
-    susun();
-    const uint32_t n = uint32_t(tulis - (out.data() + first));
-    uint32_t n_bayang = 0;
-    if (berbayang && n) {   // salinan vertex dengan koordinat proyeksi, dilewati bila seluruhnya di luar peta bayangan
+    if (berbayang) {   // koordinat peta bayangan (proyeksi dari posisi) per vertex
         const uint32_t c = bayang.coord;
         uint32_t baris = c < 4 ? (matidx >> (6 + 6 * c)) & 63 : (xf[0x1019] >> (6 * (c - 4))) & 63;
         float m[12], q[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
         for (int i = 0; i < 12; i++) m[i] = xff((baris * 4 + i) & 0xFF);
         if (xf[0x1012] & 1) { const uint32_t pm = xf[0x1050 + c] & 63; for (int i = 0; i < 12; i++) q[i] = xff(0x500 + ((pm * 4 + i) & 0xFF)); }
         const bool proyeksi = xf[0x1040 + c] & 2;
-        float u0 = 1e30f, u1 = -1e30f, t0 = 1e30f, t1 = -1e30f;
         for (uint32_t i = 0; i < count; i++) {
             float pos[3] = {0, 0, 0};
             if (pl.pos.mode) if (const uint8_t *d = attribute(data + size_t(i) * size, pl.pos))
@@ -509,25 +479,17 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
             if (!proyeksi) a[2] = 1;
             for (int r = 0; r < 3; r++) h[r] = q[4 * r] * a[0] + q[4 * r + 1] * a[1] + q[4 * r + 2] * a[2] + q[4 * r + 3];
             const float iq = h[2] != 0 ? 1.0f / h[2] : 1.0f;
-            v[i].g.uv[0] = h[0] * iq; v[i].g.uv[1] = h[1] * iq; v[i].g.color = 0xFFFFFFFFu;
-            u0 = std::min(u0, v[i].g.uv[0]); u1 = std::max(u1, v[i].g.uv[0]);
-            t0 = std::min(t0, v[i].g.uv[1]); t1 = std::max(t1, v[i].g.uv[1]);
-        }
-        if (u1 > 0 && u0 < 1 && t1 > 0 && t0 < 1) {
-            GxVertex *awal = tulis;
-            saring = true;
-            susun();
-            n_bayang = uint32_t(tulis - awal);
+            v[i].g.uv2[0] = h[0] * iq; v[i].g.uv2[1] = h[1] * iq;
         }
     }
-    if (n_bayang) {   // pindahkan ke penampung
-        if (bayang_tex != bayang.tex) bayang_v.clear();
-        if (bayang_v.empty()) {
-            bayang_tex = bayang.tex;
-            bayang_state = 1u | (2u << 1) | (bpreg[0x40] & 1) << 8 | ((bpreg[0x40] >> 1) & 7) << 10;   // sumber*tujuan, tanpa tulis Z
-        }
-        bayang_v.insert(bayang_v.end(), out.data() + first + n, out.data() + first + n + n_bayang);
-    }
+    auto susun = [&]() {
+        if (kind == 0x80) for (uint32_t i = 0; i + 3 < count; i += 4) { tri(i, i + 1, i + 2); tri(i, i + 2, i + 3); }
+        else if (kind == 0x90) for (uint32_t i = 0; i + 2 < count; i += 3) tri(i, i + 1, i + 2);
+        else if (kind == 0x98) for (uint32_t i = 0; i + 2 < count; i++) tri(i, i + 1, i + 2);
+        else if (kind == 0xA0) for (uint32_t i = 1; i + 1 < count; i++) tri(0, i, i + 1);
+    };
+    susun();
+    const uint32_t n = uint32_t(tulis - (out.data() + first));
     out.resize(size_t(first) + n);
     if (g_dump_draws > 0) {
         g_dump_draws--;
@@ -565,9 +527,9 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     auto &b = g_build.batches;
     // gambar sesudah salinan EFB tidak boleh disatukan dengan gambar sebelumnya
     const bool terputus = !g_build.salinan.empty() && g_build.salinan.back().batch == b.size();
-    if (!terputus && !b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex &&
+    if (!terputus && !b.empty() && b.back().state == state && b.back().bayang == (berbayang ? bayang.tex : nullptr) && b.back().sampler == sampler && b.back().tex == tex &&
         !memcmp(&b.back().tev, &rumus, sizeof rumus)) b.back().count += n;
-    else b.push_back({first, n, state, sampler, std::move(tex), rumus});
+    else b.push_back({first, n, state, sampler, std::move(tex), rumus, berbayang ? bayang.tex : nullptr});
     if (!dua) return;
     const Salinan *salin2 = salinan_di(map2);
     if (salin2 && !salin2->tex) return;
@@ -583,7 +545,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     if (!tev_hitung(m2, tambah)) return;
     const uint32_t tm2 = bpreg[0x80 + (map2 & 3) + (map2 & 4 ? 0x20 : 0)];
     const uint32_t state2 = (state & ~0xFFu) | 1 | (1u << 1) | (1u << 4);   // tambah: sumber*1 + tujuan*1
-    b.push_back({first, n, state2, (tm2 & 15) | (tm2 & 16), std::move(tex2), tambah});   // memakai vertex yang sama
+    b.push_back({first, n, state2, (tm2 & 15) | (tm2 & 16), std::move(tex2), tambah, berbayang ? bayang.tex : nullptr});   // memakai vertex yang sama
 }
 
 void sambung(GxFrame &a, GxFrame &b) {
@@ -595,7 +557,6 @@ void sambung(GxFrame &a, GxFrame &b) {
 }
 
 void present(uint32_t copy) {
-    tuang_bayangan();
     const uint32_t br = bpreg[0x4A];
     g_build.w = std::min<int>((br & 0x3FF) + 1, GX_WIDTH);
     g_build.h = std::min<int>(((br >> 10) & 0x3FF) + 1, GX_HEIGHT);
@@ -639,5 +600,5 @@ void draw_reset() {
     memset(xf, 0, sizeof xf); memset(bpreg, 0, sizeof bpreg); bp_mask = 0xFFFFFF; matidx = 0;
     memset(arr_base, 0, sizeof arr_base); memset(arr_stride, 0, sizeof arr_stride);
     g_susunan++;
-    textures.clear(); last_tex = nullptr; efb_copies.clear(); gambar_salin.clear(); bayang_v.clear(); bayang_tex.reset(); g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
+    textures.clear(); last_tex = nullptr; efb_copies.clear(); gambar_salin.clear(); g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
 }
