@@ -96,3 +96,50 @@ static void nama_layout(CpuContext *c) {
     if (c->lr == 0x800FE77Cu && n++ < 8) host_log("[game] layout tidak ditemukan: \"%s\"", guest_str(c->gpr[29] + 216).c_str());
 }
 SKIP(802E41C0, "assert_nw4r", (nama_layout(c), pesan_game("assert berkas", c->gpr[3], c->gpr[4], c->lr), pesan_game("assert pesan", c->gpr[5], c->gpr[4], c->lr)))
+
+// Efek gema (AXFX reverb, dipanggil pustaka suara game tiap 3 ms). Pencampur suara kita (ax.inc) tidak
+// memakai keluaran aux, jadi hasilnya tidak pernah terdengar, tetapi hitungannya memakan sekitar 7% waktu
+// thread game. Dilewati; fungsi asli hanya dipanggil untuk menangani tanda di +176 (keluar cepat).
+extern "C" void __real_func_802482AC(CpuContext *);
+extern "C" void __wrap_func_802482AC(CpuContext *c) {
+    {   // sementara (uji): apakah masukan gema memang hening?
+        static unsigned n, isi, tanda;
+        n++;
+        for (int k = 0; k < 3; k++) { const uint32_t p = MemoryInline::Read32Slow(c->gpr[3] + 4 * k);
+            const uint8_t *m = p ? guest_ptr(p, 384) : nullptr; if (m) for (int i = 0; i < 384; i++) if (m[i]) { isi++; i = 384; } }
+        if (MemoryInline::Read32Slow(c->gpr[4] + 176)) tanda++;
+        if (n % 3000 == 1) host_log("[rinci-gema] panggilan=%u penyangga_berisi=%u tanda=%u", n, isi, tanda);
+    }
+    if (MemoryInline::Read32Slow(c->gpr[4] + 176)) __real_func_802482AC(c);
+}
+
+// PSMTXConcat (r5 = r3 x r4, matriks 3x4 float) versi asli: dipanggil sangat sering, dan hasil terjemahan
+// paired single-nya jauh lebih mahal. Urutan operasi dan pembulatannya sama dengan instruksi aslinya.
+static inline void mtx_gabung(const float *a, const float *b, float *d) {
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 4; j++) {
+            float h = b[j] * a[4 * i];
+            h = __builtin_fmaf(b[4 + j], a[4 * i + 1], h);
+            h = __builtin_fmaf(b[8 + j], a[4 * i + 2], h);
+            if (j >= 2) h = __builtin_fmaf(j == 3 ? 1.0f : 0.0f, a[4 * i + 3], h);
+            d[4 * i + j] = h;
+        }
+}
+extern "C" void __real_func_802337A0(CpuContext *);
+extern "C" void __wrap_func_802337A0(CpuContext *c) {
+    const uint8_t *pa = guest_ptr(c->gpr[3], 48), *pb = guest_ptr(c->gpr[4], 48);
+    uint8_t *pd = const_cast<uint8_t *>(guest_ptr(c->gpr[5], 48));
+    if (!pa || !pb || !pd) { __real_func_802337A0(c); return; }   // di luar RAM biasa (mis. locked cache)
+    uint32_t w[12]; float a[12], b[12], d[12];
+    memcpy(w, pa, 48); for (int i = 0; i < 12; i++) { w[i] = __builtin_bswap32(w[i]); memcpy(&a[i], &w[i], 4); }
+    memcpy(w, pb, 48); for (int i = 0; i < 12; i++) { w[i] = __builtin_bswap32(w[i]); memcpy(&b[i], &w[i], 4); }
+    mtx_gabung(a, b, d);
+    for (int i = 0; i < 12; i++) { memcpy(&w[i], &d[i], 4); w[i] = __builtin_bswap32(w[i]); }
+    {   // sementara (uji): bandingkan dengan fungsi asli
+        static unsigned n, beda;
+        __real_func_802337A0(c);
+        n++;
+        if (memcmp(pd, w, 48)) { if (beda++ < 4) for (int i = 0; i < 12; i++) if (memcmp(pd + 4 * i, &w[i], 4)) { host_log("[rinci-mtx] beda elemen %d asli=%02X%02X%02X%02X baru=%08X", i, pd[4*i], pd[4*i+1], pd[4*i+2], pd[4*i+3], __builtin_bswap32(w[i])); break; } }
+        if (n % 200000 == 1) host_log("[rinci-mtx] panggilan=%u beda=%u", n, beda);
+    }
+}
