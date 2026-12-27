@@ -476,6 +476,25 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         const TevMasukan m{tahap, bpreg, tevraw, tex ? int(map) : -1, abu};
         if (!tev_hitung(m, rumus)) rumus = tev_kali_biasa();
     }
+    {   // sementara (uji): rinci gambar yang memakai salinan EFB pada dua frame di kebun
+        static unsigned mulai = 0;
+        if (salin && st.frames >= 3200) {
+            if (!mulai) mulai = st.frames;
+            static int sisa = 80;
+            if (st.frames <= mulai + 1 && sisa > 0) {
+                sisa--;
+                const GxVertex &v0 = out[first], &v1 = out[first + 2];
+                uint32_t m1 = (bpreg[0x28] >> 12) & 7;
+                host_log("[rinci] f=%u salinan_ke=%zu alamat=%06X peta=%u tahap=%u urut=%06X env=%06X,%06X,%06X,%06X ksel=%06X peta2_alamat=%06X blend=%06X warna=%08X pos=(%.0f,%.0f)-(%.0f,%.0f) uv=(%.2f,%.2f)-(%.2f,%.2f) n=%u rumus=%.2f,%.2f,%.2f,%.2f/%.2f,%.2f,%.2f,%.2f/%.2f,%.2f,%.2f,%.2f/%.2f,%.2f,%.2f,%.2f",
+                    unsigned(st.frames), g_build.salinan.size(), bpreg[0x94 + (map & 3) + (map & 4 ? 0x20 : 0)], map, tahap, bpreg[0x28],
+                    bpreg[0xC0], bpreg[0xC1], bpreg[0xC2], bpreg[0xC3], bpreg[0xF6], bpreg[0x94 + (m1 & 3) + (m1 & 4 ? 0x20 : 0)], bm, v0.color,
+                    (v0.pos[0]/v0.pos[3]+1)*320, (v0.pos[1]/v0.pos[3]+1)*240, (v1.pos[0]/v1.pos[3]+1)*320, (v1.pos[1]/v1.pos[3]+1)*240,
+                    v0.uv[0], v0.uv[1], v1.uv[0], v1.uv[1], n,
+                    rumus.k[0][0],rumus.k[0][1],rumus.k[0][2],rumus.k[0][3], rumus.k[1][0],rumus.k[1][1],rumus.k[1][2],rumus.k[1][3],
+                    rumus.k[2][0],rumus.k[2][1],rumus.k[2][2],rumus.k[2][3], rumus.k[3][0],rumus.k[3][1],rumus.k[3][2],rumus.k[3][3]);
+            }
+        }
+    }
     auto &b = g_build.batches;
     // gambar sesudah salinan EFB tidak boleh disatukan dengan gambar sebelumnya
     const bool terputus = !g_build.salinan.empty() && g_build.salinan.back().batch == b.size();
