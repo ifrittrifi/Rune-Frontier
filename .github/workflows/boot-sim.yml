@@ -107,7 +107,7 @@ jobs:
             echo "----- PERF paruh akhir"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --time 40%-70% --sort pid,dso,sym 2>&1 | grep -v "^#" | head -90
             echo "----- PERF selesai"
           fi
-          echo "----- jejak"; grep -a "\[nt\]\|\[thread\] [^p]\|\[nand\]\|\[ios\] open\|fatal\|kode keluar" sim.log | head -1500; echo "----- awal log"
+          echo "----- jejak"; grep -a "\[salin\]\|\[pakai\]" sim.log | head -200; grep -a "\[nt\]\|\[thread\] [^p]\|\[nand\]\|\[ios\] open\|fatal\|kode keluar" sim.log | head -1500; echo "----- awal log"
           head -c 150000 sim.log; echo; echo "----- akhir log"; tail -c 60000 sim.log
 
       - name: Render tangkapan layar (lavapipe), hasil terenkripsi ke log
