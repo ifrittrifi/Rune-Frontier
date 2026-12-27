@@ -20,9 +20,25 @@ AR=${AR:-$DKA/bin/aarch64-none-elf-ar}
 ARCH=${ARCH:--fPIE}
 FLAGS="$ARCH -std=c++20 -O2 -fno-fast-math -ffp-contract=off -fno-strict-aliasing -w -I$INC -I$SRC"
 BUDGET=${BUDGET:-19200}
+# PGO: tools/pgo/profil.proftext.gz = hitungan jalur panas yang direkam di simulasi (PGO=buat saat merekam).
+# Profil tingkat sumber, jadi rekaman x86-64 berlaku juga untuk AArch64. Tanpa llvm-profdata: kompilasi biasa.
+PROFIL=$(dirname "$0")/pgo/profil.proftext.gz
+PGOID=tanpa
+if [ "${PGO:-}" = buat ]; then
+  FLAGS="$FLAGS -fprofile-instr-generate"; PGOID=buat
+elif [ -f "$PROFIL" ]; then
+  command -v llvm-profdata >/dev/null || { apt-get update -qq && apt-get install -y -qq llvm >/dev/null; } || true
+  mkdir -p "$OUT/pgo"
+  if gzip -dc "$PROFIL" > "$OUT/pgo/profil.proftext" && llvm-profdata merge "$OUT/pgo/profil.proftext" -o "$OUT/pgo/profil.profdata"; then
+    FLAGS="$FLAGS -fprofile-instr-use=$OUT/pgo/profil.profdata"; PGOID=$(sha256sum "$PROFIL" | cut -d' ' -f1)
+  else
+    echo "PERINGATAN: profil PGO tidak bisa dibaca, kompilasi tanpa PGO"
+  fi
+fi
+echo "PGO: $PGOID"
 INCREMENTAL=${INCREMENTAL:-0}
 mkdir -p "$OUT/obj" "$OUT/log" "$CACHE"
-GLOBAL=$( { "$CXX" --version | head -1; echo "$ARCH -O2 -std=c++20"; sha256sum "$0" | cut -d' ' -f1
+GLOBAL=$( { "$CXX" --version | head -1; echo "$ARCH -O2 -std=c++20 pgo=$PGOID"; sha256sum "$0" | cut -d' ' -f1
   cd "$INC" && find . -type f -print0 | sort -z | xargs -0 sha256sum; cd "$SRC" && find . -name '*.h' -print0 | sort -z | xargs -0 -r sha256sum; } | sha256sum | cut -d' ' -f1)
 # precompiled header: mempercepat ribuan file yang memakai header yang sama
 if [ -f "$INC/guest_abi/guest_abi.h" ]; then

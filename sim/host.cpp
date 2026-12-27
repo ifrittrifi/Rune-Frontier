@@ -108,6 +108,7 @@ static void save_frame(const GxFrame &fr, int sec) {
     fclose(f);
 }
 static volatile sig_atomic_t g_done;
+extern "C" int __llvm_profile_write_file(void) __attribute__((weak));   // ada hanya saat merekam profil PGO
 extern pthread_t g_fiberRunning;
 static void on_crash(int sig) {
     host_log("[crash] sinyal %d", sig);
@@ -151,5 +152,6 @@ int main(int argc, char **argv) {
     guest_status();
     host_log(g_done ? "SIMULASI: kode game selesai/kembali" : "SIMULASI: batas waktu %d detik, game masih berjalan", seconds);
     fflush(stdout);
+    if (__llvm_profile_write_file) __llvm_profile_write_file();
     _exit(0);
 }
