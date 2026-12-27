@@ -27,9 +27,10 @@ PGOID=tanpa
 if [ "${PGO:-}" = buat ]; then
   FLAGS="$FLAGS -fprofile-instr-generate"; PGOID=buat
 elif [ -f "$PROFIL" ]; then
-  command -v llvm-profdata >/dev/null || { apt-get update -qq && apt-get install -y -qq llvm >/dev/null; } || true
+  PD=$(command -v llvm-profdata || ls /usr/bin/llvm-profdata-* 2>/dev/null | sort -V | tail -1) || true
+  [ -n "$PD" ] || { apt-get update -qq && apt-get install -y -qq llvm >/dev/null && PD=$(command -v llvm-profdata); } || true
   mkdir -p "$OUT/pgo"
-  if gzip -dc "$PROFIL" > "$OUT/pgo/profil.proftext" && llvm-profdata merge "$OUT/pgo/profil.proftext" -o "$OUT/pgo/profil.profdata"; then
+  if gzip -dc "$PROFIL" > "$OUT/pgo/profil.proftext" && "${PD:-llvm-profdata}" merge "$OUT/pgo/profil.proftext" -o "$OUT/pgo/profil.profdata"; then
     FLAGS="$FLAGS -fprofile-instr-use=$OUT/pgo/profil.profdata"; PGOID=$(sha256sum "$PROFIL" | cut -d' ' -f1)
   else
     echo "PERINGATAN: profil PGO tidak bisa dibaca, kompilasi tanpa PGO"
