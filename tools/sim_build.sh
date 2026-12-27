@@ -30,5 +30,6 @@ WRAP=""
 for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$MINE/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$'); do
   WRAP="$WRAP -Wl,--wrap=func_$a"
 done
-clang++ -fuse-ld=lld -rdynamic -pthread $WRAP "$O"/*.o "$LIB" -lm -o "$OUT/sim"
+PGOL=""; [ "${PGO:-}" = buat ] && PGOL=-fprofile-instr-generate
+clang++ $PGOL -fuse-ld=lld -rdynamic -pthread $WRAP "$O"/*.o "$LIB" -lm -o "$OUT/sim"
 ls -lh "$OUT/sim"
