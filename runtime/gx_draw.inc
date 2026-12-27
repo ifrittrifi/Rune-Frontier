@@ -183,7 +183,8 @@ void efb_salin(uint32_t perintah, unsigned frame, uint32_t rgba_hapus) {
     const uint32_t setengah = (perintah >> 9) & 1, tw = std::max(w >> setengah, 1u), th = std::max(h >> setengah, 1u);
     const uint32_t efb = bpreg[0x43] & 7;   // 0 = RGB8 (tanpa alfa), 1 = RGBA6, 3 = Z24
     uint8_t mode = SALIN_RGBA;
-    if (fmt == 0 || fmt == 1 || fmt == 8) mode = SALIN_RRRR;
+    if ((perintah & (1u << 15)) && fmt <= 3) mode = fmt <= 1 ? SALIN_GGGG : SALIN_RRRA;   // salinan kecerahan: hijau sebagai pendekatan
+    else if (fmt == 0 || fmt == 1 || fmt == 8) mode = SALIN_RRRR;
     else if (fmt == 2 || fmt == 3) mode = SALIN_RRRA;
     else if (fmt == 4) mode = SALIN_RGB1;
     else if (fmt == 7) mode = SALIN_AAAA;
@@ -416,7 +417,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     const uint32_t urut2 = bpreg[0x28] >> 12, map2 = urut2 & 7, env2 = bpreg[0xC2];
     const uint32_t b2 = (env2 >> 8) & 15;
     const bool dua = tahap == 2 && textured && (bpreg[0x28] & 0x40) && (urut2 & 0x40) && map2 != map && !(bpreg[0x41] & 0x801) &&
-                     (env2 & 0x7FF00F) == 0 && ((env2 >> 12) & 15) == 15 && ((env2 >> 4) & 15) == 8 && (b2 == 10 || b2 == 12 || b2 == 14);
+                     (env2 & 0xF7000F) == 0 && ((env2 >> 12) & 15) == 15 && ((env2 >> 4) & 15) == 8 && (b2 == 10 || b2 == 12 || b2 == 14);
     const uint32_t zm = bpreg[0x40], bm = bpreg[0x41];
     const uint32_t state = (bm & 1) | (((bm >> 8) & 7) << 1) | (((bm >> 5) & 7) << 4) | (((bm >> 11) & 1) << 7) |
                            ((zm & 1) << 8) | (((zm >> 4) & 1) << 9) | (((zm >> 1) & 7) << 10) | (alpha_min() << 13);
