@@ -86,10 +86,15 @@ static void save_frame(const GxFrame &fr, int sec) {
                                t ? (uint32_t)t->w : 0, t ? (uint32_t)t->h : 0};
         fwrite(v, 1, sizeof v, f);
         fwrite(&b.tev, 1, sizeof b.tev, f);
-        if (!t) continue;
-        fwrite(&t->id, 1, 8, f);
-        fwrite(&t->salin, 1, 1, f);
-        if (done.insert(t->id).second) fwrite(t->px.data(), 4, t->px.size(), f);
+        if (t) {
+            fwrite(&t->id, 1, 8, f);
+            fwrite(&t->salin, 1, 1, f);
+            if (done.insert(t->id).second) fwrite(t->px.data(), 4, t->px.size(), f);
+        }
+        const GxTexture *s = b.bayang.get();
+        const uint64_t sid = s ? s->id : 0;
+        const uint32_t sv[3] = {s ? (uint32_t)s->w : 0, s ? (uint32_t)s->h : 0, s ? (uint32_t)s->salin : 0};
+        fwrite(&sid, 1, 8, f); fwrite(sv, 1, sizeof sv, f);
     }
     const uint32_t ns = (uint32_t)fr.salinan.size();
     fwrite(&ns, 1, 4, f);

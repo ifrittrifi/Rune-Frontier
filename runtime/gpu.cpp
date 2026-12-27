@@ -32,7 +32,7 @@ VkRenderPass pass_clear, pass_load;
 VkFramebuffer framebuffer;
 VkDescriptorSetLayout set_layout;
 VkPipelineLayout layout;
-VkShaderModule vert, frag;
+VkShaderModule vert, frag, frag_bayang;
 VkDescriptorPool pool;
 VkSampler samplers[32];
 std::map<uint32_t, VkPipeline> pipelines;
@@ -132,7 +132,7 @@ VkPipeline pipeline(uint32_t state) {
     for (int i = 0; i < 2; i++) {
         st[i].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
         st[i].stage = i ? VK_SHADER_STAGE_FRAGMENT_BIT : VK_SHADER_STAGE_VERTEX_BIT;
-        st[i].module = i ? frag : vert;
+        st[i].module = i ? (state >> 31 ? frag_bayang : frag) : vert;
         st[i].pName = "main";
     }
     // bit 13-20: alfa terkecil yang lolos alpha test (0 = semua lolos)
@@ -142,12 +142,13 @@ VkPipeline pipeline(uint32_t state) {
     const VkSpecializationInfo khusus{1, &entri, sizeof batas, &batas};
     st[1].pSpecializationInfo = &khusus;
     VkVertexInputBindingDescription bind{0, sizeof(GxVertex), VK_VERTEX_INPUT_RATE_VERTEX};
-    VkVertexInputAttributeDescription attr[3] = {{0, 0, VK_FORMAT_R32G32B32A32_SFLOAT, 0},
+    VkVertexInputAttributeDescription attr[4] = {{0, 0, VK_FORMAT_R32G32B32A32_SFLOAT, 0},
                                                  {1, 0, VK_FORMAT_R32G32_SFLOAT, 16},
-                                                 {2, 0, VK_FORMAT_R8G8B8A8_UNORM, 24}};
+                                                 {2, 0, VK_FORMAT_R8G8B8A8_UNORM, 24},
+                                                 {3, 0, VK_FORMAT_R32G32_SFLOAT, 28}};
     VkPipelineVertexInputStateCreateInfo vi{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
     vi.vertexBindingDescriptionCount = 1; vi.pVertexBindingDescriptions = &bind;
-    vi.vertexAttributeDescriptionCount = 3; vi.pVertexAttributeDescriptions = attr;
+    vi.vertexAttributeDescriptionCount = 4; vi.pVertexAttributeDescriptions = attr;
     VkPipelineInputAssemblyStateCreateInfo ia{VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO};
     ia.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     VkPipelineViewportStateCreateInfo vp{VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO};
@@ -235,6 +236,8 @@ bool upload(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
     want(&white);
     for (const GxBatch &b : f.batches)
         if (b.tex) want(b.tex.get());
+    for (const GxBatch &b : f.batches)
+        if (b.bayang) want(b.bayang.get());
     for (const GxSalin &c : f.salinan)
         if (c.tujuan) want(c.tujuan.get());
     VkDeviceSize total = 0;
@@ -338,11 +341,13 @@ bool render(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
     for (size_t i = 0; i < f.batches.size(); i++) {
         while (ke < f.salinan.size() && f.salinan[ke].batch <= i) salin(f.salinan[ke++]);
         const GxBatch &b = f.batches[i];
-        const VkPipeline p = pipeline(b.state);
+        const VkPipeline p = pipeline(b.state | (b.bayang ? 1u << 31 : 0));
         const VkDescriptorSet set = descriptor(textures[b.tex ? b.tex->id : 0], b.tex ? b.sampler : 0);
-        if (!p || !set) continue;
+        const VkDescriptorSet peta = b.bayang ? descriptor(textures[b.bayang->id], 16) : VK_NULL_HANDLE;
+        if (!p || !set || (b.bayang && !peta)) continue;
         vkCmdBindPipeline_(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
         vkCmdBindDescriptorSets_(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &set, 0, nullptr);
+        if (peta) vkCmdBindDescriptorSets_(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 1, 1, &peta, 0, nullptr);
         if (!terpasang || memcmp(terpasang, &b.tev, sizeof b.tev)) {
             vkCmdPushConstants_(cmd, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof b.tev, &b.tev);
             terpasang = &b.tev;
@@ -380,13 +385,16 @@ bool gpu_init(const GpuDevice &dev) {
     OK(vkCreateShaderModule_(gd.device, &si, nullptr, &vert));
     si.codeSize = sizeof k_frag_spv; si.pCode = k_frag_spv;
     OK(vkCreateShaderModule_(gd.device, &si, nullptr, &frag));
+    si.codeSize = sizeof k_frag_bayang_spv; si.pCode = k_frag_bayang_spv;
+    OK(vkCreateShaderModule_(gd.device, &si, nullptr, &frag_bayang));
     const VkDescriptorSetLayoutBinding b{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr};
     VkDescriptorSetLayoutCreateInfo li{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
     li.bindingCount = 1; li.pBindings = &b;
     OK(vkCreateDescriptorSetLayout_(gd.device, &li, nullptr, &set_layout));
     VkPipelineLayoutCreateInfo pl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     const VkPushConstantRange pc{VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(TevRumus)};
-    pl.setLayoutCount = 1; pl.pSetLayouts = &set_layout; pl.pushConstantRangeCount = 1; pl.pPushConstantRanges = &pc;
+    const VkDescriptorSetLayout dua_set[2] = {set_layout, set_layout};
+    pl.setLayoutCount = 2; pl.pSetLayouts = dua_set; pl.pushConstantRangeCount = 1; pl.pPushConstantRanges = &pc;
     OK(vkCreatePipelineLayout_(gd.device, &pl, nullptr, &layout));
     const VkDescriptorPoolSize ps{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 4096};
     VkDescriptorPoolCreateInfo pi{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
