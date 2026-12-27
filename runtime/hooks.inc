@@ -102,14 +102,6 @@ SKIP(802E41C0, "assert_nw4r", (nama_layout(c), pesan_game("assert berkas", c->gp
 // thread game. Dilewati; fungsi asli hanya dipanggil untuk menangani tanda di +176 (keluar cepat).
 extern "C" void __real_func_802482AC(CpuContext *);
 extern "C" void __wrap_func_802482AC(CpuContext *c) {
-    {   // sementara (uji): apakah masukan gema memang hening?
-        static unsigned n, isi, tanda;
-        n++;
-        for (int k = 0; k < 3; k++) { const uint32_t p = MemoryInline::Read32Slow(c->gpr[3] + 4 * k);
-            const uint8_t *m = p ? guest_ptr(p, 384) : nullptr; if (m) for (int i = 0; i < 384; i++) if (m[i]) { isi++; i = 384; } }
-        if (MemoryInline::Read32Slow(c->gpr[4] + 176)) tanda++;
-        if (n % 3000 == 1) host_log("[rinci-gema] panggilan=%u penyangga_berisi=%u tanda=%u", n, isi, tanda);
-    }
     if (MemoryInline::Read32Slow(c->gpr[4] + 176)) __real_func_802482AC(c);
 }
 
@@ -135,11 +127,5 @@ extern "C" void __wrap_func_802337A0(CpuContext *c) {
     memcpy(w, pb, 48); for (int i = 0; i < 12; i++) { w[i] = __builtin_bswap32(w[i]); memcpy(&b[i], &w[i], 4); }
     mtx_gabung(a, b, d);
     for (int i = 0; i < 12; i++) { memcpy(&w[i], &d[i], 4); w[i] = __builtin_bswap32(w[i]); }
-    {   // sementara (uji): bandingkan dengan fungsi asli
-        static unsigned n, beda;
-        __real_func_802337A0(c);
-        n++;
-        if (memcmp(pd, w, 48)) { if (beda++ < 4) for (int i = 0; i < 12; i++) if (memcmp(pd + 4 * i, &w[i], 4)) { host_log("[rinci-mtx] beda elemen %d asli=%02X%02X%02X%02X baru=%08X", i, pd[4*i], pd[4*i+1], pd[4*i+2], pd[4*i+3], __builtin_bswap32(w[i])); break; } }
-        if (n % 200000 == 1) host_log("[rinci-mtx] panggilan=%u beda=%u", n, beda);
-    }
+    memcpy(pd, w, 48);
 }
