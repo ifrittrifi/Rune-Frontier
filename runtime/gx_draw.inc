@@ -484,7 +484,7 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         if (!tev_hitung(m, rumus)) rumus = tev_kali_biasa();
     }
     {   // sementara (uji): cari bayangan karakter di kebun
-        static unsigned mulai = 0; static int sisa = 120;
+        static unsigned mulai = 0; static int sisa = 3;
         if (st.frames >= 3200 && !mulai) mulai = st.frames;
         if (mulai && st.frames == mulai + 1 && sisa > 0) {
             float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
@@ -500,6 +500,20 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
                 if ((bpreg[0x94 + (mm & 3) + (mm & 4 ? 0x20 : 0)] & 0xFFFFFF) == 0x04DDDA) pakai = true;
             }
             const bool dekat = x0 > 270 && x1 < 380 && y0 > 230 && y1 < 350 && (bm & 1);
+            static int sisa2 = 6;
+            if (pakai && sisa2 > 0 && out[first].pos[0] / out[first].pos[3] > -1 && out[first].pos[0] / out[first].pos[3] < 1) {
+                sisa2--;
+                const uint32_t mi = (matidx >> 12) & 63, pm = xf[0x1051] & 63, gi = (xf[0x1041] >> 7) & 31;
+                float m[12], q[12]; for (int i = 0; i < 12; i++) { m[i] = xff((mi * 4 + i) & 0xFF); q[i] = xff(0x500 + ((pm * 4 + i) & 0xFF)); }
+                float pos[3] = {0,0,0};
+                if (pl.pos.mode) if (const uint8_t *d = attribute(data, pl.pos)) for (uint32_t i = 0; i < pl.pos.n; i++) pos[i] = component(d + i * pl.pos.step, pl.pos.fmt, pl.pos.scale);
+                float nr[3]; for (int r = 0; r < 3; r++) nr[r] = m[4*r]*pos[0] + m[4*r+1]*pos[1] + m[4*r+2]*pos[2] + m[4*r+3];
+                float po[3]; for (int r = 0; r < 3; r++) po[r] = q[4*r]*nr[0] + q[4*r+1]*nr[1] + q[4*r+2]*nr[2] + q[4*r+3];
+                host_log("[bayang2] tahap2 env=%06X,%06X ksel=%06X,%06X gen=%06X src=%u matidx=%08X dual=%X post=%06X M=%g,%g,%g,%g/%g,%g,%g,%g/%g,%g,%g,%g P=%g,%g,%g,%g/%g,%g,%g,%g/%g,%g,%g,%g pos=%g,%g,%g hasil=%g,%g,%g reg=%06X,%06X,%06X,%06X k=%06X,%06X,%06X,%06X",
+                    bpreg[0xC4], bpreg[0xC5], bpreg[0xF6], bpreg[0xF7], xf[0x1041], gi, matidx, xf[0x1012], xf[0x1051],
+                    m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],m[10],m[11], q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8],q[9],q[10],q[11], pos[0],pos[1],pos[2], po[0],po[1],po[2],
+                    tevraw[0][0], tevraw[1][0], tevraw[2][0], tevraw[3][0], tevraw[0][1], tevraw[1][1], tevraw[2][1], tevraw[3][1]);
+            }
             if (pakai || dekat) {
                 sisa--;
                 host_log("[bayang] f=%u %s kotak=(%.0f,%.0f)-(%.0f,%.0f) n=%u gen=%06X tahap=%u urut=%06X,%06X env=%06X,%06X,%06X,%06X blend=%06X z=%06X tex=%d fmt=%u alamat=%06X warna=%08X uv=(%.2f,%.2f) alfacmp=%06X texgen=%06X,%06X z0=%.5f",
