@@ -411,6 +411,12 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     std::shared_ptr<const GxTexture> tex = salin ? salin->tex : textured ? alpha_mask(texture(map), coord) : nullptr;
     const uint32_t tm = bpreg[0x80 + (map & 3) + (map & 4 ? 0x20 : 0)];
     const uint32_t sampler = tex ? (tm & 15) | (tm & 16) : 0;
+    // Dua tahap dengan tekstur berbeda, tahap kedua murni menambahkan (hasil = sebelumnya + b*T2), mis. penggabungan
+    // efek cahaya: digambar dua kali, yang kedua dengan pencampuran tambah.
+    const uint32_t urut2 = bpreg[0x28] >> 12, map2 = urut2 & 7, env2 = bpreg[0xC2];
+    const uint32_t b2 = (env2 >> 8) & 15;
+    const bool dua = tahap == 2 && textured && (bpreg[0x28] & 0x40) && (urut2 & 0x40) && map2 != map && !(bpreg[0x41] & 0x801) &&
+                     (env2 & 0x7FF00F) == 0 && ((env2 >> 12) & 15) == 15 && ((env2 >> 4) & 15) == 8 && (b2 == 10 || b2 == 12 || b2 == 14);
     const uint32_t zm = bpreg[0x40], bm = bpreg[0x41];
     const uint32_t state = (bm & 1) | (((bm >> 8) & 7) << 1) | (((bm >> 5) & 7) << 4) | (((bm >> 11) & 1) << 7) |
                            ((zm & 1) << 8) | (((zm >> 4) & 1) << 9) | (((zm >> 1) & 7) << 10) | (alpha_min() << 13);
@@ -469,11 +475,11 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     static uint64_t rumus_tex;
     const uint32_t fmt = (bpreg[0x88 + (map & 3) + (map & 4 ? 0x20 : 0)] >> 20) & 15;
     const bool abu = fmt <= 1 || fmt == 14;
-    const uint64_t kunci = tex ? 1 + map * 2 + abu : 0;
+    const uint64_t kunci = (tex ? 1 + map * 2 + abu : 0) + (dua ? 64 : 0);
     if (rumus_versi != g_tev_versi || rumus_tex != kunci) {
         rumus_versi = g_tev_versi;
         rumus_tex = kunci;
-        const TevMasukan m{tahap, bpreg, tevraw, tex ? int(map) : -1, abu};
+        const TevMasukan m{dua ? 1 : tahap, bpreg, tevraw, tex ? int(map) : -1, abu};
         if (!tev_hitung(m, rumus)) rumus = tev_kali_biasa();
     }
     auto &b = g_build.batches;
@@ -482,6 +488,22 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     if (!terputus && !b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex &&
         !memcmp(&b.back().tev, &rumus, sizeof rumus)) b.back().count += n;
     else b.push_back({first, n, state, sampler, std::move(tex), rumus});
+    if (!dua) return;
+    const Salinan *salin2 = salinan_di(map2);
+    if (salin2 && !salin2->tex) return;
+    std::shared_ptr<const GxTexture> tex2 = salin2 ? salin2->tex : texture(map2);
+    if (!tex2) return;
+    static uint32_t bp2[256];   // hanya tahap kedua, tanpa suku "sebelumnya"
+    bp2[0x28] = urut2;
+    bp2[0xC0] = env2 | 15;
+    bp2[0xC1] = (7u << 13) | (7u << 10) | (7u << 7) | (7u << 4);
+    bp2[0xF6] = bpreg[0xF6] >> 10;
+    TevRumus tambah;
+    const TevMasukan m2{1, bp2, tevraw, int(map2), false};
+    if (!tev_hitung(m2, tambah)) return;
+    const uint32_t tm2 = bpreg[0x80 + (map2 & 3) + (map2 & 4 ? 0x20 : 0)];
+    const uint32_t state2 = (state & ~0xFFu) | 1 | (1u << 1) | (1u << 4);   // tambah: sumber*1 + tujuan*1
+    b.push_back({first, n, state2, (tm2 & 15) | (tm2 & 16), std::move(tex2), tambah});   // memakai vertex yang sama
 }
 
 void sambung(GxFrame &a, GxFrame &b) {
