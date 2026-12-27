@@ -483,22 +483,29 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         const TevMasukan m{dua ? 1 : tahap, bpreg, tevraw, tex ? int(map) : -1, abu};
         if (!tev_hitung(m, rumus)) rumus = tev_kali_biasa();
     }
-    {   // sementara (uji): rinci gambar yang memakai salinan EFB pada dua frame di kebun
-        static unsigned mulai = 0;
-        if (salin && st.frames >= 3200) {
-            if (!mulai) mulai = st.frames;
-            static int sisa = 80;
-            if (st.frames <= mulai + 1 && sisa > 0) {
+    {   // sementara (uji): cari bayangan karakter di kebun
+        static unsigned mulai = 0; static int sisa = 120;
+        if (st.frames >= 3200 && !mulai) mulai = st.frames;
+        if (mulai && st.frames == mulai + 1 && sisa > 0) {
+            float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+            for (uint32_t i = first; i < first + n; i++) {
+                const float x = (out[i].pos[0] / out[i].pos[3] + 1) * (GX_WIDTH / 2), y = (out[i].pos[1] / out[i].pos[3] + 1) * (GX_HEIGHT / 2);
+                x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y);
+            }
+            bool pakai = false;
+            for (uint32_t t = 0; t < tahap; t++) {
+                const uint32_t u = bpreg[0x28 + t / 2] >> ((t & 1) * 12);
+                if (!(u & 0x40)) continue;
+                const uint32_t mm = u & 7;
+                if ((bpreg[0x94 + (mm & 3) + (mm & 4 ? 0x20 : 0)] & 0xFFFFFF) == 0x04DDDA) pakai = true;
+            }
+            const bool dekat = x0 > 270 && x1 < 380 && y0 > 230 && y1 < 350 && (bm & 1);
+            if (pakai || dekat) {
                 sisa--;
-                const GxVertex &v0 = out[first], &v1 = out[first + 2];
-                uint32_t m1 = (bpreg[0x28] >> 12) & 7;
-                host_log("[rinci] f=%u salinan_ke=%zu alamat=%06X peta=%u tahap=%u urut=%06X env=%06X,%06X,%06X,%06X ksel=%06X peta2_alamat=%06X blend=%06X warna=%08X pos=(%.0f,%.0f)-(%.0f,%.0f) uv=(%.2f,%.2f)-(%.2f,%.2f) n=%u rumus=%.2f,%.2f,%.2f,%.2f/%.2f,%.2f,%.2f,%.2f/%.2f,%.2f,%.2f,%.2f/%.2f,%.2f,%.2f,%.2f",
-                    unsigned(st.frames), g_build.salinan.size(), bpreg[0x94 + (map & 3) + (map & 4 ? 0x20 : 0)], map, tahap, bpreg[0x28],
-                    bpreg[0xC0], bpreg[0xC1], bpreg[0xC2], bpreg[0xC3], bpreg[0xF6], bpreg[0x94 + (m1 & 3) + (m1 & 4 ? 0x20 : 0)], bm, v0.color,
-                    (v0.pos[0]/v0.pos[3]+1)*320, (v0.pos[1]/v0.pos[3]+1)*240, (v1.pos[0]/v1.pos[3]+1)*320, (v1.pos[1]/v1.pos[3]+1)*240,
-                    v0.uv[0], v0.uv[1], v1.uv[0], v1.uv[1], n,
-                    rumus.k[0][0],rumus.k[0][1],rumus.k[0][2],rumus.k[0][3], rumus.k[1][0],rumus.k[1][1],rumus.k[1][2],rumus.k[1][3],
-                    rumus.k[2][0],rumus.k[2][1],rumus.k[2][2],rumus.k[2][3], rumus.k[3][0],rumus.k[3][1],rumus.k[3][2],rumus.k[3][3]);
+                host_log("[bayang] f=%u %s kotak=(%.0f,%.0f)-(%.0f,%.0f) n=%u gen=%06X tahap=%u urut=%06X,%06X env=%06X,%06X,%06X,%06X blend=%06X z=%06X tex=%d fmt=%u alamat=%06X warna=%08X uv=(%.2f,%.2f) alfacmp=%06X texgen=%06X,%06X z0=%.5f",
+                    unsigned(st.frames), pakai ? "PAKAI" : "dekat", x0, y0, x1, y1, n, bpreg[0], tahap, bpreg[0x28], bpreg[0x29],
+                    bpreg[0xC0], bpreg[0xC1], bpreg[0xC2], bpreg[0xC3], bm, zm, tex ? 1 : 0, fmt, bpreg[0x94 + (map & 3) + (map & 4 ? 0x20 : 0)],
+                    n ? out[first].color : 0, n ? out[first].uv[0] : 0, n ? out[first].uv[1] : 0, bpreg[0xF3], xf[0x1040], xf[0x1041], n ? out[first].pos[2] / out[first].pos[3] : 0);
             }
         }
     }
