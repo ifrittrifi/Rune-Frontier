@@ -448,7 +448,8 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     pl.mtx_cached = ~0u;   // isi matriks bisa berubah di antara dua gambar
     matriks_tekstur(pl, coord);
     Bayangan bayang;
-    const bool berbayang = tahap_bayangan(tahap, map, bayang) && !(bpreg[0x41] & 0x801);
+    const bool berbayang = tahap_bayangan(tahap, map, bayang) && !(bpreg[0x41] & 0x800) &&
+                           (!(bpreg[0x41] & 1) || ((bpreg[0x41] >> 5) & 7) == 5);   // buram atau campur alfa biasa
     if (v.size() < count) v.resize(count);
     for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
     auto &out = g_build.vertices;
