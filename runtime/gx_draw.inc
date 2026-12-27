@@ -155,9 +155,20 @@ std::shared_ptr<const GxTexture> texture(uint32_t map) {
     return c.tex;
 }
 
+// Pengali bayangan dikumpulkan lalu digambar sekali, supaya gambar permukaan tetap bisa disatukan.
+std::vector<GxVertex> bayang_v;
+std::shared_ptr<const GxTexture> bayang_tex;
+uint32_t bayang_state;
+void tuang_bayangan() {
+    if (bayang_v.empty()) return;
+    const uint32_t first = uint32_t(g_build.vertices.size()), n = uint32_t(bayang_v.size());
+    g_build.vertices.insert(g_build.vertices.end(), bayang_v.begin(), bayang_v.end());
+    g_build.batches.push_back({first, n, bayang_state, 16, bayang_tex, TevRumus{{{0, 0, 0, 1}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}}});
+    bayang_v.clear();
+}
 // Salinan EFB ke tekstur (bayangan, efek layar, latar menu). Memori guest tidak diisi: GPU menyalin ke gambarnya
 // sendiri, dan tekstur di alamat itu memakai gambar tersebut selama memorinya belum dipakai untuk hal lain.
-struct Salinan { uint64_t cap; std::shared_ptr<const GxTexture> tex; unsigned frame; };
+struct Salinan { uint64_t cap; std::shared_ptr<const GxTexture> tex; unsigned frame; unsigned dicek; };
 std::map<uint32_t, Salinan> efb_copies;                                  // alamat -> salinan terakhir
 std::map<std::pair<uint64_t, uint32_t>, std::shared_ptr<const GxTexture>> gambar_salin;   // gambar GPU dipakai ulang
 uint64_t efb_stamp(uint32_t addr) {
@@ -168,11 +179,14 @@ const Salinan *salinan_di(uint32_t map) {
     const uint32_t addr = (bpreg[0x94 + (map & 3) + (map & 4 ? 0x20 : 0)] & 0xFFFFFF) << 5;
     const auto it = efb_copies.find(addr);
     if (it == efb_copies.end()) return nullptr;
-    if (it->second.cap == efb_stamp(addr)) return &it->second;
+    Salinan &c = it->second;
+    if (c.dicek == unsigned(st.frames)) return &c;   // ribuan gambar per frame: memori tidak di-hash ulang
+    if (c.cap == efb_stamp(addr)) { c.dicek = unsigned(st.frames); return &c; }
     efb_copies.erase(it);   // memorinya sudah dipakai untuk tekstur lain
     return nullptr;
 }
 void efb_salin(uint32_t perintah, unsigned frame, uint32_t rgba_hapus) {
+    tuang_bayangan();
     const uint32_t addr = (bpreg[0x4B] & 0xFFFFFF) << 5;
     const uint32_t x = bpreg[0x49] & 0x3FF, y = (bpreg[0x49] >> 10) & 0x3FF;
     uint32_t w = (bpreg[0x4A] & 0x3FF) + 1, h = ((bpreg[0x4A] >> 10) & 0x3FF) + 1;
@@ -200,7 +214,7 @@ void efb_salin(uint32_t perintah, unsigned frame, uint32_t rgba_hapus) {
         if (!g) g = std::make_shared<const GxTexture>(GxTexture{next_id++, int(tw), int(th), {}, mode});
         tujuan = g;
     }
-    c = Salinan{efb_stamp(addr), tujuan, frame};
+    c = Salinan{efb_stamp(addr), tujuan, frame, frame};
     const bool hapus = perintah & (1u << 11);
     if (!tujuan && !hapus) return;
     g_build.salinan.push_back({uint32_t(g_build.batches.size()), std::move(tujuan), uint16_t(x), uint16_t(y), uint16_t(w), uint16_t(h),
@@ -452,6 +466,8 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
                            (!(bpreg[0x41] & 1) || ((bpreg[0x41] >> 5) & 7) == 5);   // buram atau campur alfa biasa
     if (v.size() < count) v.resize(count);
     for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
+    // gambar tembus pandang atau tanpa tulis Z harus berada di atas bayangan: pengali yang tertunda digambar dulu
+    if (!berbayang && ((bpreg[0x41] & 0x801) || !(bpreg[0x40] & 1) || !(bpreg[0x40] & 16))) tuang_bayangan();
     auto &out = g_build.vertices;
     const uint32_t first = uint32_t(out.size());
     // ruang disiapkan sekali, lalu diisi lewat penunjuk (tanpa periksa kapasitas per vertex)
@@ -497,7 +513,15 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
             n_bayang = uint32_t(tulis - awal);
         }
     }
-    out.resize(size_t(first) + n + n_bayang);
+    if (n_bayang) {   // pindahkan ke penampung
+        if (bayang_tex != bayang.tex) bayang_v.clear();
+        if (bayang_v.empty()) {
+            bayang_tex = bayang.tex;
+            bayang_state = 1u | (2u << 1) | (bpreg[0x40] & 1) << 8 | ((bpreg[0x40] >> 1) & 7) << 10;   // sumber*tujuan, tanpa tulis Z
+        }
+        bayang_v.insert(bayang_v.end(), out.data() + first + n, out.data() + first + n + n_bayang);
+    }
+    out.resize(size_t(first) + n);
     if (g_dump_draws > 0) {
         g_dump_draws--;
         const Vtx &a = v[0], &c = v[count > 2 ? 2 : 0];
@@ -537,10 +561,6 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     if (!terputus && !b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex &&
         !memcmp(&b.back().tev, &rumus, sizeof rumus)) b.back().count += n;
     else b.push_back({first, n, state, sampler, std::move(tex), rumus});
-    if (n_bayang) {   // kalikan hasil gambar ini dengan peta bayangan
-        const uint32_t kali = 1u | (2u << 1) | (state & ((1u << 8) | (7u << 10)));   // sumber*tujuan, tanpa tulis Z
-        b.push_back({first + n, n_bayang, kali, 16, std::move(bayang.tex), TevRumus{{{-7, -7, -7, 1}, {8, 8, 8, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}}});   // sementara (uji): dipertegas
-    }
     if (!dua) return;
     const Salinan *salin2 = salinan_di(map2);
     if (salin2 && !salin2->tex) return;
@@ -568,6 +588,7 @@ void sambung(GxFrame &a, GxFrame &b) {
 }
 
 void present(uint32_t copy) {
+    tuang_bayangan();
     const uint32_t br = bpreg[0x4A];
     g_build.w = std::min<int>((br & 0x3FF) + 1, GX_WIDTH);
     g_build.h = std::min<int>(((br >> 10) & 0x3FF) + 1, GX_HEIGHT);
@@ -611,5 +632,5 @@ void draw_reset() {
     memset(xf, 0, sizeof xf); memset(bpreg, 0, sizeof bpreg); bp_mask = 0xFFFFFF; matidx = 0;
     memset(arr_base, 0, sizeof arr_base); memset(arr_stride, 0, sizeof arr_stride);
     g_susunan++;
-    textures.clear(); last_tex = nullptr; efb_copies.clear(); gambar_salin.clear(); g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
+    textures.clear(); last_tex = nullptr; efb_copies.clear(); gambar_salin.clear(); bayang_v.clear(); bayang_tex.reset(); g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
 }
