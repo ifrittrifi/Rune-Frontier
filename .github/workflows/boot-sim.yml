@@ -22,8 +22,6 @@ jobs:
   sim:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
-    env:
-      PGO: buat
     steps:
       - uses: actions/checkout@v4
         with:
@@ -122,8 +120,6 @@ jobs:
           cd "$RUNNER_TEMP/frame"
           "$RUNNER_TEMP/render" *.bin
           mkdir jpg
-          llvm-profdata merge --text "$RUNNER_TEMP"/pgo-*.profraw -o /tmp/profil.proftext 2>&1 || llvm-profdata-18 merge --text "$RUNNER_TEMP"/pgo-*.profraw -o /tmp/profil.proftext
-          gzip -9 -c /tmp/profil.proftext > jpg/profil.proftext.gz; ls -l jpg/profil.proftext.gz
           for f in *.ppm; do convert "$f" -resize 480x270 -quality 70 "jpg/${f%.bin.ppm}.jpg"; done
           KUNCI=$(jq -r '.inputs.kunci // ""' "$GITHUB_EVENT_PATH")
           echo "::add-mask::$KUNCI"
