@@ -96,17 +96,4 @@ sub(mem, r"\[\[unlikely\]\] ColdWrite<WriteResolvedFallback<T>>\(address, value\
     "if (RffFifo(address, value)) return;\n    [[unlikely]] ColdWrite<WriteResolvedFallback<T>>(address, value);")
 sub(mem, r"(if \(WriteResolvedScalar\(r, o, bits\)\) return;\n)(    \[\[unlikely\]\] (?:ColdWrite<)?WriteResolvedFallbackFloat32)",
     lambda m: m.group(1) + "    if (RffFifo(a, bits)) return;\n" + m.group(2), count=4)
-# Semua tulis biasa (stfs/stw/sth dengan offset) lewat ColdWrite -> FlatWrite* karena mode terperiksa selalu aktif
-# di sini: satu panggilan tambahan per tulis, dan tulisan FIFO masih menempuh jalur panjang. Buat langsung.
-for name in ("16", "32", "Float32", "Float32Native", "Float32KnownSingle", "Float32Shadow"):
-    bits = {"16": "value", "32": "value"}.get(name, {
-        "Float32": "ConvertPpcDoubleToSingleBits(value)", "Float32Native": "PpcBitCastToU32Inline(value)",
-        "Float32KnownSingle": "ConvertPpcKnownSingleToSingleBits(value)",
-        "Float32Shadow": "ConvertPpcShadowedSingleToSingleBits(value, shadow)"}.get(name))
-    sub(mem, rf"(MKW_MEMORY_FORCE_INLINE void FlatWrite{name}\(uint32_t address[^)]*\) \{{\n)",
-        lambda m: m.group(1) + f"    if (RffFifo(address, {bits})) return;\n")
-for name, extra in (("8", ""), ("16", ""), ("32", ""), ("Float32", ""), ("Float32Native", ""),
-                    ("Float32KnownSingle", ""), ("Float32Shadow", ", shadow"), ("Float64", "")):
-    sub(mem, rf"(void FlatWrite{name}D\(uint32_t base[^)]*\) \{{\n)",
-        lambda m: m.group(1) + f"    if (GuestFlat::RequiresCheckedAccess()) return FlatWrite{name}(FlatDispAddress<D>(base), value{extra});\n")
 print("patch_wc: ok")
