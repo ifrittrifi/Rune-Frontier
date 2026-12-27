@@ -155,20 +155,55 @@ std::shared_ptr<const GxTexture> texture(uint32_t map) {
     return c.tex;
 }
 
-// Tujuan salinan EFB ke tekstur. Salinannya belum dibuat (perender belum bisa membaca balik EFB), jadi
-// gambar yang memakainya dilewati: kalau tidak, efek layar penuh menutupi adegan dengan hitam.
-std::map<uint32_t, uint64_t> efb_copies;   // alamat -> isi saat disalin
+// Salinan EFB ke tekstur (bayangan, efek layar, latar menu). Memori guest tidak diisi: GPU menyalin ke gambarnya
+// sendiri, dan tekstur di alamat itu memakai gambar tersebut selama memorinya belum dipakai untuk hal lain.
+struct Salinan { uint64_t cap; std::shared_ptr<const GxTexture> tex; unsigned frame; };
+std::map<uint32_t, Salinan> efb_copies;                                  // alamat -> salinan terakhir
+std::map<std::pair<uint64_t, uint32_t>, std::shared_ptr<const GxTexture>> gambar_salin;   // gambar GPU dipakai ulang
 uint64_t efb_stamp(uint32_t addr) {
     const uint8_t *p = phys(addr, 4096);
     return p ? hash_bytes(0xCBF29CE484222325ull, p, 4096) : 0;
 }
-bool from_efb_copy(uint32_t map) {
+const Salinan *salinan_di(uint32_t map) {
     const uint32_t addr = (bpreg[0x94 + (map & 3) + (map & 4 ? 0x20 : 0)] & 0xFFFFFF) << 5;
     const auto it = efb_copies.find(addr);
-    if (it == efb_copies.end()) return false;
-    if (it->second == efb_stamp(addr)) return true;
+    if (it == efb_copies.end()) return nullptr;
+    if (it->second.cap == efb_stamp(addr)) return &it->second;
     efb_copies.erase(it);   // memorinya sudah dipakai untuk tekstur lain
-    return false;
+    return nullptr;
+}
+void efb_salin(uint32_t perintah, unsigned frame, uint32_t rgba_hapus) {
+    const uint32_t addr = (bpreg[0x4B] & 0xFFFFFF) << 5;
+    const uint32_t x = bpreg[0x49] & 0x3FF, y = (bpreg[0x49] >> 10) & 0x3FF;
+    uint32_t w = (bpreg[0x4A] & 0x3FF) + 1, h = ((bpreg[0x4A] >> 10) & 0x3FF) + 1;
+    if (x >= GX_WIDTH || y >= GX_HEIGHT) return;
+    w = std::min(w, uint32_t(GX_WIDTH) - x);
+    h = std::min(h, uint32_t(GX_HEIGHT) - y);
+    const uint32_t tpf = (perintah >> 3) & 15, fmt = (tpf >> 1) | ((tpf & 1) << 3);
+    const uint32_t setengah = (perintah >> 9) & 1, tw = std::max(w >> setengah, 1u), th = std::max(h >> setengah, 1u);
+    const uint32_t efb = bpreg[0x43] & 7;   // 0 = RGB8 (tanpa alfa), 1 = RGBA6, 3 = Z24
+    uint8_t mode = SALIN_RGBA;
+    if (fmt == 0 || fmt == 1 || fmt == 8) mode = SALIN_RRRR;
+    else if (fmt == 2 || fmt == 3) mode = SALIN_RRRA;
+    else if (fmt == 4) mode = SALIN_RGB1;
+    else if (fmt == 7) mode = SALIN_AAAA;
+    else if (fmt == 9) mode = SALIN_GGGG;
+    else if (fmt == 10) mode = SALIN_BBBB;
+    if (mode == SALIN_RGBA && efb != 1) mode = SALIN_RGB1;
+    Salinan &c = efb_copies[addr];
+    const bool sekali = !c.tex || frame - c.frame > 1;
+    std::shared_ptr<const GxTexture> tujuan;
+    if (efb != 3) {   // salinan kedalaman belum dibuat: gambar yang memakainya dilewati
+        if (gambar_salin.size() > 64) gambar_salin.clear();
+        auto &g = gambar_salin[{(uint64_t(addr) << 32) | (tw << 16) | th, mode}];
+        if (!g) g = std::make_shared<const GxTexture>(GxTexture{next_id++, int(tw), int(th), {}, mode});
+        tujuan = g;
+    }
+    c = Salinan{efb_stamp(addr), tujuan, frame};
+    const bool hapus = perintah & (1u << 11);
+    if (!tujuan && !hapus) return;
+    g_build.salinan.push_back({uint32_t(g_build.batches.size()), std::move(tujuan), uint16_t(x), uint16_t(y), uint16_t(w), uint16_t(h),
+                               uint8_t(hapus), uint8_t(sekali), rgba_hapus, float(bpreg[0x51] & 0xFFFFFF) / 16777215.0f});
 }
 
 // Masker alfa: atlas daun dll. berupa CMPR tanpa alfa, transparansinya ada di tekstur kedua (I4/I8)
@@ -371,19 +406,9 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     }
     const bool textured = (bpreg[0x00] & 15) && (urut & 0x40);
     const uint32_t map = urut & 7, coord = (urut >> 3) & 7;
-    if (textured && from_efb_copy(map)) {
-        // gambar yang dilewati karena salinan EFB belum dibuat (kandidat bayangan/latar yang hilang): catat sekali per alamat
-        static std::set<uint32_t> tercatat;
-        const uint32_t reg = map & 4 ? 0x20 : 0, alamat = (bpreg[0x94 + reg + (map & 3)] & 0xFFFFFF) << 5;
-        if (tercatat.size() < 24 && tercatat.insert(alamat).second) {
-            const uint32_t info = bpreg[0x88 + reg + (map & 3)];
-            host_log("[efb] gambar dilewati: tekstur 0x%08X %ux%u fmt=%u n=%u", alamat, (info & 0x3FF) + 1,
-                     ((info >> 10) & 0x3FF) + 1, (info >> 20) & 15, count);
-        }
-        if (g_dump_draws > 0) { g_dump_draws--; host_log("[gambar] dilewati: memakai salinan EFB, op=%02X n=%u", op, count); }
-        return;
-    }
-    std::shared_ptr<const GxTexture> tex = textured ? alpha_mask(texture(map), coord) : nullptr;
+    const Salinan *salin = textured ? salinan_di(map) : nullptr;
+    if (salin && !salin->tex) return;   // salinan kedalaman
+    std::shared_ptr<const GxTexture> tex = salin ? salin->tex : textured ? alpha_mask(texture(map), coord) : nullptr;
     const uint32_t tm = bpreg[0x80 + (map & 3) + (map & 4 ? 0x20 : 0)];
     const uint32_t sampler = tex ? (tm & 15) | (tm & 16) : 0;
     const uint32_t zm = bpreg[0x40], bm = bpreg[0x41];
@@ -452,9 +477,19 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         if (!tev_hitung(m, rumus)) rumus = tev_kali_biasa();
     }
     auto &b = g_build.batches;
-    if (!b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex &&
+    // gambar sesudah salinan EFB tidak boleh disatukan dengan gambar sebelumnya
+    const bool terputus = !g_build.salinan.empty() && g_build.salinan.back().batch == b.size();
+    if (!terputus && !b.empty() && b.back().state == state && b.back().sampler == sampler && b.back().tex == tex &&
         !memcmp(&b.back().tev, &rumus, sizeof rumus)) b.back().count += n;
     else b.push_back({first, n, state, sampler, std::move(tex), rumus});
+}
+
+void sambung(GxFrame &a, GxFrame &b) {
+    const uint32_t base = uint32_t(a.vertices.size()), nb = uint32_t(a.batches.size());
+    a.vertices.insert(a.vertices.end(), b.vertices.begin(), b.vertices.end());
+    for (GxBatch &x : b.batches) { x.first += base; a.batches.push_back(std::move(x)); }
+    for (GxSalin &x : b.salinan) { x.batch += nb; a.salinan.push_back(std::move(x)); }
+    a.w = b.w; a.h = b.h;
 }
 
 void present(uint32_t copy) {
@@ -468,12 +503,21 @@ void present(uint32_t copy) {
     pthread_mutex_lock(&front_lock);
     if (g_has_ready && !g_build.clear && g_ready.vertices.size() + g_build.vertices.size() < 600000) {
         // frame sebelumnya belum diambil dan yang ini melanjutkannya: gabungkan
-        const uint32_t base = uint32_t(g_ready.vertices.size());
-        g_ready.vertices.insert(g_ready.vertices.end(), g_build.vertices.begin(), g_build.vertices.end());
-        for (GxBatch &b : g_build.batches) { b.first += base; g_ready.batches.push_back(std::move(b)); }
-        g_ready.w = g_build.w; g_ready.h = g_build.h;
-    } else
-        g_ready = std::move(g_build);
+        sambung(g_ready, g_build);
+    } else {
+        // frame lama dibuang, kecuali bagian yang membuat salinan sekali jalan (mis. latar menu)
+        size_t perlu = 0;
+        if (g_has_ready) for (size_t i = 0; i < g_ready.salinan.size(); i++) if (g_ready.salinan[i].sekali && g_ready.salinan[i].tujuan) perlu = i + 1;
+        if (perlu) {
+            const uint32_t nb = g_ready.salinan[perlu - 1].batch;
+            g_ready.salinan.resize(perlu);
+            g_ready.batches.resize(nb);
+            g_ready.vertices.resize(nb ? g_ready.batches[nb - 1].first + g_ready.batches[nb - 1].count : 0);
+            g_ready.salinan.push_back({nb, nullptr, 0, 0, uint16_t(GX_WIDTH), uint16_t(GX_HEIGHT), 1, 0, g_build.clear_rgba, 1.0f});
+            sambung(g_ready, g_build);
+        } else
+            g_ready = std::move(g_build);
+    }
     g_has_ready = true;
     const size_t last = g_ready.vertices.size();
     pthread_mutex_unlock(&front_lock);
@@ -492,5 +536,5 @@ void draw_reset() {
     memset(xf, 0, sizeof xf); memset(bpreg, 0, sizeof bpreg); bp_mask = 0xFFFFFF; matidx = 0;
     memset(arr_base, 0, sizeof arr_base); memset(arr_stride, 0, sizeof arr_stride);
     g_susunan++;
-    textures.clear(); last_tex = nullptr; g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
+    textures.clear(); last_tex = nullptr; efb_copies.clear(); gambar_salin.clear(); g_build = GxFrame{}; g_ready = GxFrame{}; g_has_ready = false;
 }

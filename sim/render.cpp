@@ -24,9 +24,17 @@ static bool load(const char*path,GxFrame&fr){
     b.first=v[0]; b.count=v[1]; b.state=v[2]; b.sampler=v[3];
     if(!get(&b.tev,sizeof b.tev)) break;
     if(!v[4]) continue;
-    uint64_t id; get(&id,8); auto&t=tex[id];
-    if(!t){ t=std::make_shared<GxTexture>(); t->id=id; t->w=v[5]; t->h=v[6]; t->px.resize((size_t)v[5]*v[6]); get(t->px.data(),t->px.size()*4); }
+    uint64_t id; get(&id,8); uint8_t mode=0; get(&mode,1); auto&t=tex[id];
+    if(!t){ t=std::make_shared<GxTexture>(); t->id=id; t->w=v[5]; t->h=v[6]; t->salin=mode; if(!mode){ t->px.resize((size_t)v[5]*v[6]); get(t->px.data(),t->px.size()*4); } }
     b.tex=t;
+  }
+  uint32_t ns=0; get(&ns,4); fr.salinan.resize(ns);
+  for(auto&c:fr.salinan){
+    uint32_t v[9]; uint64_t id; uint8_t mode; if(!(get(v,sizeof v)&&get(&c.z,4)&&get(&id,8)&&get(&mode,1))) break;
+    c.batch=v[0]; c.x=v[1]; c.y=v[2]; c.w=v[3]; c.h=v[4]; c.hapus=v[5]; c.sekali=0; c.rgba=v[6];
+    if(!id) continue;
+    auto&t=tex[id]; if(!t){ t=std::make_shared<GxTexture>(); t->id=id; t->w=v[7]; t->h=v[8]; t->salin=mode; }
+    c.tujuan=t;
   }
   fclose(f); return ok;
 }

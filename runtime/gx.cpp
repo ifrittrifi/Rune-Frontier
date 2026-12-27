@@ -1,6 +1,6 @@
 // Grafis: mengurai aliran perintah GX (FIFO) milik game, mentransformasi vertex di CPU (gx_draw.inc),
 // lalu menyerahkan daftar segitiga per frame ke GPU (gpu.cpp).
-// Belum: TEV bertingkat, scissor, pencahayaan, kabut, tekstur hasil salinan EFB.
+// Belum: TEV bertingkat, scissor, pencahayaan, kabut, salinan kedalaman EFB.
 #include "host.h"
 #include "gx_frame.h"
 #include <map>
@@ -93,10 +93,8 @@ void bp(uint32_t v) {
         st.frames++;
         present(data);
     }
-    else if (reg == 0x52) {                                       // salin EFB ke tekstur
-        const uint32_t addr = (bpreg[0x4B] & 0xFFFFFF) << 5;
-        efb_copies[addr] = efb_stamp(addr);
-    }
+    else if (reg == 0x52)                                         // salin EFB ke tekstur
+        efb_salin(data, unsigned(st.frames), rgba(clear_ar & 255, (clear_gb >> 8) & 255, clear_gb & 255, (clear_ar >> 8) & 255));
 }
 
 size_t run(const uint8_t *p, size_t len);
