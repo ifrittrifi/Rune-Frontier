@@ -531,6 +531,21 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
         const TevMasukan m{dua ? 1 : berbayang ? tahap - 1 : tahap, bpreg, tevraw, tex ? int(map) : -1, abu};
         if (!tev_hitung(m, rumus)) rumus = tev_kali_biasa();
     }
+    if (st.frames == 3150 && g_build.salinan.empty()) {   // sementara (uji): gambar sebelum salinan pertama = isi peta bayangan
+        static int sisa = 14; static unsigned semua, verts; semua++; verts += n;
+        if (sisa > 0 && (semua % 12) == 1) {
+            sisa--;
+            float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+            for (uint32_t i = first; i < first + n; i++) {
+                const float x = (out[i].pos[0] / out[i].pos[3] + 1) * (GX_WIDTH / 2), y = (out[i].pos[1] / out[i].pos[3] + 1) * (GX_HEIGHT / 2);
+                x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y);
+            }
+            host_log("[peta] ke=%u kotak=(%.0f,%.0f)-(%.0f,%.0f) n=%u gen=%06X urut=%06X env=%06X,%06X,%06X,%06X blend=%06X z=%06X tex=%d warna=%08X rumus=%.2f,%.2f,%.2f/%.2f,%.2f,%.2f/%.2f,%.2f,%.2f/%.2f,%.2f,%.2f zw=%.3f,%.3f reg=%06X,%06X k=%06X,%06X ksel=%06X clear=%d %08X",
+                semua, x0, y0, x1, y1, n, bpreg[0], bpreg[0x28], bpreg[0xC0], bpreg[0xC1], bpreg[0xC2], bpreg[0xC3], bm, zm, tex ? 1 : 0, n ? out[first].color : 0,
+                rumus.k[0][0],rumus.k[0][1],rumus.k[0][2],rumus.k[1][0],rumus.k[1][1],rumus.k[1][2],rumus.k[2][0],rumus.k[2][1],rumus.k[2][2],rumus.k[3][0],rumus.k[3][1],rumus.k[3][2],
+                n ? out[first].pos[2] / out[first].pos[3] : 0, n ? out[first].pos[3] : 0, tevraw[2][0], tevraw[3][0], tevraw[0][1], tevraw[1][1], bpreg[0xF6], g_build.clear, g_build.clear_rgba);
+        }
+    }
     auto &b = g_build.batches;
     // gambar sesudah salinan EFB tidak boleh disatukan dengan gambar sebelumnya
     const bool terputus = !g_build.salinan.empty() && g_build.salinan.back().batch == b.size();
