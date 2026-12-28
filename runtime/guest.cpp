@@ -89,9 +89,7 @@ void ShowRuntimeFatalPopup(std::string_view what, std::string_view details) noex
     host_guest_halt();
 }
 
-extern "C" void GX_HLE_FIFO_Write8(uint8_t v) { gx_write(&v, 1); }
-extern "C" void GX_HLE_FIFO_Write16(uint16_t v) { v = __builtin_bswap16(v); gx_write(reinterpret_cast<uint8_t *>(&v), 2); }
-extern "C" void GX_HLE_FIFO_Write32(uint32_t v) { v = __builtin_bswap32(v); gx_write(reinterpret_cast<uint8_t *>(&v), 4); }
+// GX_HLE_FIFO_Write8/16/32 ada di gx.cpp (langsung menulis ke penampung)
 extern "C" void GX_HLE_FIFO_WriteFloat(float f) { uint32_t v; __builtin_memcpy(&v, &f, 4); GX_HLE_FIFO_Write32(v); }
 extern "C" void GX_HLE_FIFO_WriteCommand(uint8_t c, uint32_t a, uint32_t b) { GX_HLE_FIFO_Write8(c); GX_HLE_FIFO_Write32(a); GX_HLE_FIFO_Write32(b); }
 extern "C" void GX_HLE_FIFO_WriteBurst(const uint8_t *d, uint32_t n) { gx_write(d, n); }
