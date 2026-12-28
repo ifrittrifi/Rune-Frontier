@@ -59,27 +59,85 @@ jobs:
       - name: Jadikan panggilan antarfungsi langsung
         run: python3 mine/tools/panggil_langsung.py wc/build/rff-usa/functions
 
-      - name: Ambil MesaBO2-Switch (dipin)
-        uses: actions/checkout@v4
+      - name: Pulihkan cache objek
+        uses: actions/cache/restore@v4
         with:
-          repository: ifrittrifi/MesaBO2-Switch
-          ref: ec3db004e54066cacac044e3f051ec8e1e208472
-          path: mb
-          persist-credentials: false
+          path: ${{ runner.temp }}/objcache
+          key: rff-sim-obj-${{ github.run_id }}
+          restore-keys: rff-sim-obj-
 
-      - name: Cek kompilasi AArch64 (sebagian, tanpa NRO)
+      - name: Kompilasi (x86-64)
+        id: compile
+        run: |
+          mkdir -p "$RUNNER_TEMP/objcache" "$RUNNER_TEMP/out"
+          CXX=clang++ AR=ar ARCH="-march=x86-64-v3" INCREMENTAL=1 bash mine/tools/compile_recomp.sh \
+            "$GITHUB_WORKSPACE/wc/build/rff-usa/functions" "$GITHUB_WORKSPACE/wc/runtime/include" \
+            "$RUNNER_TEMP/out" "$RUNNER_TEMP/objcache"
+
+      - name: Simpan cache objek
+        if: always() && steps.compile.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/objcache
+          key: rff-sim-obj-${{ github.run_id }}
+
+      - name: Bangun simulasi
+        run: MINE="$GITHUB_WORKSPACE/mine" WC="$GITHUB_WORKSPACE/wc" OUT="$RUNNER_TEMP/out" bash mine/tools/sim_build.sh
+
+      - name: Buka data uji (terenkripsi)
         run: |
           set -euo pipefail
-          out="$(sh mb/tools/fetch-sdk.sh "$RUNNER_TEMP/sdk")"
-          M="$(echo "$out" | tail -n1)"; M="${M#MESA_SDK=}"
-          F=wc/build/rff-usa/functions
-          mkdir -p sampel "$RUNNER_TEMP/cek" "$RUNNER_TEMP/obj"
-          cp $F/*.h sampel/ 2>/dev/null || true
-          set +o pipefail
-          { ls $F/*.cpp | head -150; grep -l "FlatReadRam" $F/*.cpp | head -60; grep -l "ResolveRangeHost" $F/*.cpp | head -30
-            grep -l "Psq" $F/*.cpp | head -80; grep -l "FlatWriteRam" $F/*.cpp | head -30; echo $F/func_8022F310.cpp; } | sort -u | xargs -I{} cp {} sampel/
-          set -o pipefail
-          ls sampel | wc -l
-          docker run --rm -e MINE=/src/mine -e WC=/src/wc -e MB=/src/mb -e MESA_SDK=/mesa-sdk -e OUT=/out \
-            -v "$GITHUB_WORKSPACE:/src:ro" -v "$M:/mesa-sdk:ro" -v "$RUNNER_TEMP/cek:/out" -v "$RUNNER_TEMP/obj:/objcache" \
-            devkitpro/devkita64:latest bash -c 'set -e; bash /src/mine/tools/switch_build.sh runtime; bash /src/mine/tools/compile_recomp.sh /src/sampel /src/wc/runtime/include /out /objcache'
+          KUNCI=$(jq -r '.inputs.kunci // ""' "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$KUNCI"
+          mkdir -p "$RUNNER_TEMP/seg" "$RUNNER_TEMP/disc/files"
+          KUNCI="$KUNCI" openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KUNCI -in mine/sim/uji.enc | tar xz -C "$RUNNER_TEMP/seg"
+          python3 mine/tools/susun_disc.py "$RUNNER_TEMP/seg" "$RUNNER_TEMP/disc/files"
+          cp "$RUNNER_TEMP/seg/fst.bin" "$RUNNER_TEMP/disc/fst.bin"
+          if [ -f mine/sim/save.enc ]; then KUNCI="$KUNCI" openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KUNCI -in mine/sim/save.enc | tar xz -C "$RUNNER_TEMP"; fi
+
+      - name: Jalankan simulasi
+        env:
+          SECONDS_LIMIT: ${{ inputs.seconds }}
+        run: |
+          export LLVM_PROFILE_FILE="$RUNNER_TEMP/pgo-%p.profraw"
+          export SIM_TEKAN="$(jq -r '.inputs.tekan // ""' "$GITHUB_EVENT_PATH")" SIM_FRAME="$RUNNER_TEMP/frame" SIM_SUARA="$RUNNER_TEMP/suara.raw"
+          mkdir -p "$SIM_FRAME"
+          sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0 || true
+          sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" > /dev/null 2>&1 || echo "perf tidak terpasang"
+          P=""; if perf record -o /tmp/coba.data true > /dev/null 2>&1; then P="perf record -e cpu-clock -F 499 -o $RUNNER_TEMP/perf.data --"; fi
+          $P "$RUNNER_TEMP/out/sim" mine/main.dol "$SECONDS_LIMIT" "$RUNNER_TEMP/disc/fst.bin" "$RUNNER_TEMP/disc/files" > sim.log 2>&1 || echo "kode keluar $?" >> sim.log
+          if [ -n "$P" ]; then
+            echo "----- PERF thread"; perf report -i "$RUNNER_TEMP/perf.data" --no-children -n --sort pid 2>&1 | grep -v "^#" | head -12
+            echo "----- PERF paruh akhir"; perf report -i "$RUNNER_TEMP/perf.data" --no-children --time 40%-70% --sort pid,dso,sym 2>&1 | grep -v "^#" | head -90
+            echo "----- PERF selesai"
+          fi
+          echo "----- bayang"; grep -a "\[bayang\]\|\[salin\]" sim.log | head -500
+          echo "----- jejak"; grep -a "\[nt\]\|\[thread\] [^p]\|\[nand\]\|\[ios\] open\|fatal\|kode keluar" sim.log | head -1500; echo "----- awal log"
+          head -c 150000 sim.log; echo; echo "----- akhir log"; tail -c 60000 sim.log
+
+      - name: Render tangkapan layar (lavapipe), hasil terenkripsi ke log
+        if: always()
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan-dev imagemagick ffmpeg > /dev/null
+          g++ -std=gnu++17 -O2 -w -Imine/runtime mine/sim/render.cpp mine/runtime/gpu.cpp -ldl -o "$RUNNER_TEMP/render"
+          cd "$RUNNER_TEMP/frame"
+          "$RUNNER_TEMP/render" *.bin
+          mkdir jpg
+          for f in *.ppm; do convert "$f" -resize 480x270 -quality 70 "jpg/${f%.bin.ppm}.jpg"; done
+          KUNCI=$(jq -r '.inputs.kunci // ""' "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$KUNCI"
+          for n in f108; do [ -f $n.bin ] && gzip -c $n.bin > jpg/$n.bin.gz; done; ls -l jpg/*.gz || true
+          cp "$RUNNER_TEMP/lacak.txt" jpg/ || true
+          echo "MULAI-LAYAR"
+          ffmpeg -v error -f s16le -ar 32000 -ac 2 -i "$RUNNER_TEMP/suara.raw" -b:a 64k jpg/suara.mp3 || echo "tidak ada suara"
+          tar c -C jpg . | KUNCI="$KUNCI" openssl enc -aes-256-cbc -pbkdf2 -pass env:KUNCI | base64 -w 120
+          echo "SELESAI-LAYAR"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-log
+          path: sim.log
+          if-no-files-found: ignore
+          retention-days: 7
