@@ -75,8 +75,10 @@ jobs:
           F=wc/build/rff-usa/functions
           mkdir -p sampel "$RUNNER_TEMP/cek" "$RUNNER_TEMP/obj"
           cp $F/*.h sampel/ 2>/dev/null || true
+          set +o pipefail
           { ls $F/*.cpp | head -150; grep -l "FlatReadRam" $F/*.cpp | head -60; grep -l "ResolveRangeHost" $F/*.cpp | head -30
             grep -l "Psq" $F/*.cpp | head -80; grep -l "FlatWriteRam" $F/*.cpp | head -30; echo $F/func_8022F310.cpp; } | sort -u | xargs -I{} cp {} sampel/
+          set -o pipefail
           ls sampel | wc -l
           docker run --rm -e MINE=/src/mine -e WC=/src/wc -e MB=/src/mb -e MESA_SDK=/mesa-sdk -e OUT=/out \
             -v "$GITHUB_WORKSPACE:/src:ro" -v "$M:/mesa-sdk:ro" -v "$RUNNER_TEMP/cek:/out" -v "$RUNNER_TEMP/obj:/objcache" \
