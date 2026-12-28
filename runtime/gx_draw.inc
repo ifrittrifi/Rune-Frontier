@@ -193,6 +193,12 @@ void efb_salin(uint32_t perintah, unsigned frame, uint32_t rgba_hapus) {
     else if (fmt == 9) mode = SALIN_GGGG;
     else if (fmt == 10) mode = SALIN_BBBB;
     if (mode == SALIN_RGBA && efb != 1) mode = SALIN_RGB1;
+    {   // sementara (uji): tiap jenis salinan EFB sekali
+        static uint64_t lihat[24]; static int n;
+        const uint64_t k = (uint64_t(perintah) << 32) ^ (uint64_t(w) << 20) ^ (uint64_t(h) << 8) ^ efb;
+        bool baru = n < 24; for (int i = 0; i < n; i++) if (lihat[i] == k) baru = false;
+        if (baru) { lihat[n++] = k; host_log("[salin] perintah=%06X dari=%u,%u %ux%u fmt=%u efb=%u mode=%u alamat=0x%08X hapus=%u warna_hapus=%08X", perintah, x, y, w, h, fmt, efb, mode, addr, (perintah >> 11) & 1, rgba_hapus); }
+    }
     Salinan &c = efb_copies[addr];
     const bool sekali = !c.tex || frame - c.frame > 1;
     std::shared_ptr<const GxTexture> tujuan;
@@ -451,6 +457,28 @@ void draw(uint8_t op, const uint8_t *data, uint32_t count, uint32_t size) {
     matriks_tekstur(pl, coord);
     Bayangan bayang;
     const bool berbayang = tahap_bayangan(tahap, map, bayang);
+    if (berbayang) {   // sementara (uji): seluruh pengaturan TEV gambar berbayang
+        uint64_t h = 1469598103934665603ull;
+        auto aduk = [&](uint32_t x) { h = (h ^ x) * 1099511628211ull; };
+        aduk(bpreg[0x00]); aduk(bpreg[0x41]); aduk(bpreg[0x40]); aduk(bpreg[0xF3]);
+        for (int r = 0x28; r < 0x30; r++) aduk(bpreg[r]);
+        for (int r = 0xC0; r < 0xC0 + 2 * int(tahap); r++) aduk(bpreg[r]);
+        static uint64_t lihat[48]; static int nlihat;
+        bool baru = true;
+        for (int i = 0; i < nlihat; i++) if (lihat[i] == h) baru = false;
+        static int hitung; if (++hitung > 200000 && baru && nlihat < 48) {
+            lihat[nlihat++] = h;
+            host_log("[bayang] #%d tahap=%u gen=%06X blend=%06X z=%06X alphacmp=%06X peta=%ux%u map=%u coord=%u", nlihat, tahap, bpreg[0], bpreg[0x41], bpreg[0x40], bpreg[0xF3],
+                     bayang.tex->w, bayang.tex->h, bayang.map, bayang.coord);
+            for (uint32_t t = 0; t < tahap; t++) {
+                const uint32_t u = bpreg[0x28 + t / 2] >> ((t & 1) * 12);
+                const uint32_t m = u & 7, ti = bpreg[0x88 + (m & 3) + (m & 4 ? 0x20 : 0)];
+                const uint32_t c = (u >> 3) & 7;
+                host_log("[bayang]   tahap%u order=%03X env=%06X alfa=%06X map=%u fmt=%u %ux%u texgen=%06X", t, u & 0xFFF, bpreg[0xC0 + 2 * t], bpreg[0xC1 + 2 * t],
+                         m, (ti >> 20) & 15, (ti & 0x3FF) + 1, ((ti >> 10) & 0x3FF) + 1, xf[0x1040 + c]);
+            }
+        }
+    }
     if (v.size() < count) v.resize(count);
     for (uint32_t i = 0; i < count; i++) vertex(v[i], data + size_t(i) * size, pl);
     auto &out = g_build.vertices;
