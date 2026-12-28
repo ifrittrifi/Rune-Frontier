@@ -62,6 +62,7 @@ static void thread_report(uint32_t sp_now) {
 }
 
 static void thread_main(void *arg) {
+    pasang_dasar();
     GuestThread *t = static_cast<GuestThread *>(arg);
     g_me = t;
     g_cpu = t->cpu;

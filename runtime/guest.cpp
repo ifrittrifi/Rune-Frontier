@@ -15,6 +15,8 @@
 struct RegEntry { uint32_t address; void (*fn)(CpuContext *); };
 extern const RegEntry g_regTable[];       // dibuat saat build (reg_table.cpp), urut alamat
 extern const uint32_t g_regCount;
+extern uint8_t *g_rffBlokDasar;           // memory.cpp
+static inline void pasang_dasar() { g_rffDasar = g_rffBlokDasar; }   // register x28, sekali tiap thread game
 extern "C" void guest_mmio_status(void);
 
 extern "C" const uint8_t kMkwGuestRegion = 1;
@@ -148,6 +150,7 @@ static void trace(const char *name, CpuContext *c) {
 #include "hooks.inc"
 
 extern "C" void guest_run(void) {
+    pasang_dasar();
     g_info.resize(g_regCount);
     for (uint32_t i = 0; i < g_regCount; i++) {
         g_info[i].address = g_regTable[i].address;
