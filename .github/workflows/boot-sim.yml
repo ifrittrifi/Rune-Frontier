@@ -50,6 +50,9 @@ jobs:
           dotnet translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
             translate-recursive 0x8000403C --project projects/rff/rff-usa.yml > "$RUNNER_TEMP/translate.log" 2>&1 || { tail -n 50 "$RUNNER_TEMP/translate.log"; exit 1; }
 
+      - name: Jadikan panggilan antarfungsi langsung
+        run: python3 mine/tools/panggil_langsung.py wc/build/rff-usa/functions
+
       - name: Pulihkan cache objek
         uses: actions/cache/restore@v4
         with:
