@@ -6,13 +6,23 @@
 #include "host.h"
 #include <cstdio>
 #include <cstring>
+#ifdef __SWITCH__
+#include <malloc.h>
+#else
+#include <sys/mman.h>
+#endif
 
-namespace GuestFlat { bool g_requiresCheckedAccess = true; }
+// MEM1 dan MEM2 di satu blok host dengan jarak yang sama seperti di Wii, sehingga alamat host = dasar + alamat game
+// (tools/patch_wc.py). Celah di antaranya tidak dipakai.
+constexpr uint32_t MEM1_N = 0x01800000, MEM2_N = 0x04000000, BLOK_N = 0x10000000 + MEM2_N;
+uint8_t *g_rffBlokDasar;   // = blok - 0x80000000; disalin ke register x28 di awal tiap thread game (guest.cpp)
+#ifndef __SWITCH__
+uint8_t *g_rffDasar;
+#endif
 namespace RecompMod { std::atomic<uint8_t> g_executableWriteGuardPages[kExecutableWriteGuardPageCount]{}; }
 
 namespace {
-uint8_t mem1[0x01800000] __attribute__((aligned(64)));
-uint8_t mem2[0x04000000] __attribute__((aligned(64)));
+uint8_t *mem1, *mem2;
 uint8_t lcache[0x4000] __attribute__((aligned(64)));
 uint64_t mmio_reads, mmio_writes, bad;
 uint32_t last_mmio, idle_reads;
@@ -31,8 +41,8 @@ void map_fast(uint32_t base, uint8_t *host, uint32_t size) {
 uint8_t *ptr(uint32_t a, uint32_t len) {
     if (a >= 0xE0000000u) return (a - 0xE0000000u) + uint64_t(len) <= sizeof lcache ? lcache + (a - 0xE0000000u) : nullptr;
     uint32_t seg = a >> 28, off = a & 0x0FFFFFFF;
-    if ((seg == 0x0 || seg == 0x8 || seg == 0xC) && off + uint64_t(len) <= sizeof mem1) return mem1 + off;
-    if ((seg == 0x1 || seg == 0x9 || seg == 0xD) && off + uint64_t(len) <= sizeof mem2) return mem2 + off;
+    if ((seg == 0x0 || seg == 0x8 || seg == 0xC) && off + uint64_t(len) <= MEM1_N) return mem1 + off;
+    if ((seg == 0x1 || seg == 0x9 || seg == 0xD) && off + uint64_t(len) <= MEM2_N) return mem2 + off;
     return nullptr;
 }
 void bad_access(const char *what, uint32_t a) {
@@ -66,6 +76,7 @@ template <class T> T rd(uint32_t a) {
 }
 template <class T> void wr(uint32_t a, T v) {
     T be = swap(v);
+    if (a == 0xCC008000u) { gx_write(reinterpret_cast<const uint8_t *>(&be), sizeof(T)); return; }
     if (uint8_t *p = ptr(a, sizeof(T))) { std::memcpy(p, &be, sizeof(T)); return; }
     if (MemoryInline::IsGpuFifoAddress(a)) { gx_write(reinterpret_cast<const uint8_t *>(&be), sizeof(T)); return; }
     if (MemoryInline::IsMmioAddress(a)) {
@@ -112,11 +123,6 @@ void WriteResolvedFallbackFloat64(uint32_t a, double v) { WriteFloat64Slow(a, v)
 bool ResolveDeferredReads(uint32_t, size_t) { return true; }
 }  // namespace MemoryInline
 
-// Penjadwal game (SelectThread, 0x8022F310) harus tetap membaca lewat jalur "Slow", karena loop idlenya
-// hanya terdeteksi di sana. Saat build, objek fungsi itu diarahkan ke tabel kosong ini.
-extern "C" uintptr_t rff_sched_bias[MemoryInline::kPageCount];
-uintptr_t rff_sched_bias[MemoryInline::kPageCount];
-
 // dipakai ppc_helpers.cpp (dcbz)
 #include "memory.h"
 uint8_t *Memory::GetPointer(uint32_t a, size_t len) {
@@ -131,9 +137,28 @@ extern "C" void guest_mmio_status(void) {
              (unsigned long long)mmio_reads, (unsigned long long)mmio_writes, last_mmio, (unsigned long long)bad);
 }
 
+static bool siapkan_blok() {
+#ifdef __SWITCH__
+    // rata 2 MB: kernel bisa memetakannya dengan halaman besar
+    uint8_t *blok = static_cast<uint8_t *>(memalign(2u << 20, BLOK_N));
+#else
+    void *v = mmap(nullptr, BLOK_N, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    uint8_t *blok = v == MAP_FAILED ? nullptr : static_cast<uint8_t *>(v);
+#endif
+    if (!blok) { host_log("memori kurang: perlu %u MB. Buka lewat game (tahan R), bukan lewat album", BLOK_N >> 20); return false; }
+    mem1 = blok; mem2 = blok + 0x10000000;
+    std::memset(mem1, 0, MEM1_N); std::memset(mem2, 0, MEM2_N);
+    g_rffBlokDasar = reinterpret_cast<uint8_t *>(reinterpret_cast<uintptr_t>(blok) - 0x80000000u);
+#ifndef __SWITCH__
+    g_rffDasar = g_rffBlokDasar;
+#endif
+    return true;
+}
+
 extern "C" int guest_load_dol(const char *path) {
-    for (uint32_t base : {0x00000000u, 0x80000000u, 0xC0000000u}) map_fast(base, mem1, sizeof mem1);
-    for (uint32_t base : {0x10000000u, 0x90000000u, 0xD0000000u}) map_fast(base, mem2, sizeof mem2);
+    if (!siapkan_blok()) return 4;
+    for (uint32_t base : {0x00000000u, 0x80000000u, 0xC0000000u}) map_fast(base, mem1, MEM1_N);
+    for (uint32_t base : {0x10000000u, 0x90000000u, 0xD0000000u}) map_fast(base, mem2, MEM2_N);
     FILE *f = std::fopen(path, "rb");
     if (!f) { host_log("tidak bisa membuka %s", path); return 1; }
     uint8_t h[0x100];

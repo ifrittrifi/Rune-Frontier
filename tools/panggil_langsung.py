@@ -26,6 +26,15 @@ def main():
             fungsi[int(alamat, 16)] = (nama, int(mask, 16) & 0xFFFFC000)
     if not fungsi:
         sys.exit("panggil_langsung: tidak ada penanda RECOMP_REGISTRATION")
+    # Memori datar: tulisan "pasti RAM" hanya dipercaya kalau basisnya r1. Jejak tumpukan penerjemah mengabaikan urutan
+    # program, jadi register yang di tempat lain berisi alamat locked cache (0xE0000000) ikut dianggap tumpukan.
+    for f, s in isi.items():
+        t = re.sub(r"\bFlatWriteRam(\w*(?:<[^>]*>)?\((?!(?:cached_)?r1\b))", r"FlatWrite\1", s)
+        t = re.sub(r"\bFlatRead((?:8|16|32|Float32|Float64)D<[^>]*>\((?:cached_)?r1\b)", r"FlatReadRam\1", t)
+        t = re.sub(r"ResolveStackRangeHost\((\((?!r1 |r11 )[^()]*\)), (\w+)\)", r"ResolveRangeHost(\1, 0, \2, true, true)", t)
+        if t != s:
+            isi[f] = t
+            f.write_text(t)
     langsung = terjaga = tetap = 0
     for f, teks in isi.items():
         sendiri = {int(a, 16) for a, _, _ in DAFTAR.findall(teks)}

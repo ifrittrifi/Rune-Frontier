@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Tambal header WiiCompiled: semua akses memori guest lewat jalur terperiksa.
+"""Tambal header WiiCompiled: akses memori guest langsung (RAM satu blok host, dasarnya di register x28).
 
-Kode hasil rekompilasi punya jalur cepat (mis. FlatWriteRam* untuk stack) yang menulis
-langsung ke alamat tetap. Runtime kita belum memetakan memori di sana, jadi jalur itu crash.
+Selain RAM ber-cache (register perangkat keras, FIFO GX, locked cache) tetap lewat jalur "Slow" di runtime/memory.cpp.
+Bagian memori datar diambil dari Basara2-Switch.
 Pakai: patch_wc.py <dir WiiCompiled>
 """
 import re
@@ -20,15 +20,6 @@ def sub(path, pattern, repl, count=1):
     path.write_text(new)
 
 
-def by_size(prefix, addr, value=None):
-    lines = []
-    for size, bits in ((1, 8), (2, 16), (4, 32), (8, 64)):
-        call = f"Memory::{prefix}{bits}({addr}" + (f", static_cast<uint{bits}_t>({value}))" if value else ")")
-        body = f"{call}; return;" if value else f"return static_cast<T>({call});"
-        lines.append(f"    if constexpr (sizeof(T) == {size}) {{ {body} }}")
-    return "\n".join(lines) + "\n"
-
-
 # Semua thread guest berbagi satu CpuContext dan hanya satu yang berjalan pada satu waktu, jadi variabel ini
 # tidak perlu per-thread. Di Switch setiap akses thread_local lewat __emutls_get_address (~11% CPU).
 sub(inc / "cpu_context.h", r"inline thread_local CpuContext\* g_currentCpuContext", "inline CpuContext* g_currentCpuContext")
@@ -36,77 +27,133 @@ sub(inc / "exec_guard.h", r"inline thread_local uint32_t g_currentTranslatedExec
     "inline uint32_t g_currentTranslatedExecutionAddress")
 sub(inc / "dispatch.h", r"inline thread_local IndirectResolvedDispatchMemoEntry", "inline IndirectResolvedDispatchMemoEntry")
 
+def isi(path, tanda, badan, ke=0):
+    """Ganti badan fungsi yang diawali teks `tanda` (tepat sampai sebelum kurung kurawalnya)."""
+    t = path.read_text()
+    a = -1
+    for _ in range(ke + 1):
+        a = t.find(tanda, a + 1)
+        if a < 0:
+            sys.exit(f"patch_wc: {path.name}: '{tanda}' tidak ada")
+    b = t.index("{", a + len(tanda))
+    if t[a + len(tanda):b].strip():
+        sys.exit(f"patch_wc: {path.name}: '{tanda}' bukan awal badan fungsi")
+    n, z = 0, b
+    while True:
+        n += {"{": 1, "}": -1}.get(t[z], 0)
+        z += 1
+        if not n:
+            break
+    path.write_text(t[:b] + "{\n" + badan.strip("\n") + "\n}" + t[z:])
+
+
+# ---------------- memori datar ----------------
+# RAM game (0x80000000-0x93FFFFFF) diletakkan menyambung di satu blok host, jadi alamat host = dasar + alamat game.
+# `dasar` ditaruh di register x28 (Switch) sehingga tidak perlu dibaca dari memori. Selain RAM ber-cache (register
+# perangkat keras, FIFO GX, locked cache, alamat fisik) lewat jalur "Slow" runtime/memory.cpp seperti sebelumnya:
+# satu perbandingan bertanda, tanpa membaca tabel. func_8022F310 (penjadwal) dikompilasi dengan RFF_LAMBAT: semua
+# bacaannya lewat jalur "Slow", karena loop idle game terdeteksi di sana.
+flat = inc / "flat_memory.h"
+sub(flat, r"#define MKW_FLAT_GUEST_BASE .*\n", "#define MKW_FLAT_GUEST_BASE (g_rffDasar)\n")
+sub(flat, r"(?=namespace GuestFlat \{\n)", """#if defined(__SWITCH__)
+register uint8_t* g_rffDasar asm("x28");   // -ffixed-x28; diisi di awal tiap thread game (guest.cpp)
+#else
+extern uint8_t* g_rffDasar;
+#endif
+inline bool rff_ram(uint32_t a) {
+#ifdef RFF_LAMBAT
+    return false;
+#else
+    // 0x80000000-0xBFFFFFFF saja; penunjuk rusak (misalnya 0x40000042) harus sampai ke jalur lambat, bukan menghentikan game
+    return static_cast<int32_t>(a) < static_cast<int32_t>(0xC0000000u);
+#endif
+}
+
+""")
+sub(flat, r"#if defined\(MKW_GUEST_FLAT_FIXED_PAGE_SIZE\)\n(.*\n)#else\n(?:.*\n)*?#endif\n", lambda m: m.group(1))
+sub(flat, r"#define MKW_GUEST_FLAT_FIXED_PAGE_SIZE 1\n", "")
+sub(flat, r"kFlatFoldsDisplacement = false", "kFlatFoldsDisplacement = true")
+
+pol = inc / "flat_write_policy.h"
+sub(pol, r"inline constexpr bool FlatWriteSpanNeedsPolicy", "inline bool FlatWriteSpanNeedsPolicy")
+isi(pol, "FlatWriteSpanNeedsPolicy(uint32_t address, uint32_t length)", "    (void)length;\n    return !rff_ram(address);")
+sub(pol, r"inline constexpr bool PsqPairWindowNeedsPolicy", "inline bool PsqPairWindowNeedsPolicy")
+isi(pol, "PsqPairWindowNeedsPolicy(uint32_t base)", "    return !rff_ram(base);")
+sub(flat, r'#include "guest_abi/flat_write_policy.h"\n', "")
+sub(flat, r"\Z", '\n#include "guest_abi/flat_write_policy.h"\n')
+
 mem = inc / "memory_access.h"
-for name, args, kind, addr in (
-    ("FlatLoad", r"uint32_t address", "Read", "address"),
-    ("FlatStore", r"uint32_t address, T value", "Write", "address"),
-    ("FlatLoadD", r"uint32_t base", "Read", "FlatDispAddress<D>(base)"),
-    ("FlatStoreD", r"uint32_t base, T value", "Write", "FlatDispAddress<D>(base)"),
-):
-    ret = "T" if kind == "Read" else "void"
-    body = by_size(kind, addr, "value" if kind == "Write" else None)
-    sub(mem, rf"(MKW_MEMORY_FORCE_INLINE {ret} {name}\({args}\) \{{\n)(?:.*\n)*?\}}\n",
-        lambda m: m.group(1) + body + "}\n")
+sub(mem, r"kFlatMmioReadsTrap = true", "kFlatMmioReadsTrap = false")
+isi(mem, "FlatWriteNeedsPolicy(uint32_t address)", "    return !rff_ram(address);")
+sub(mem, r"constexpr bool FlatDispMayWriteMmio", "bool FlatDispMayWriteMmio")
+isi(mem, "FlatDispMayWriteMmio(uint32_t base)", "    return !rff_ram(base);")
+isi(mem, "bool needsRead, bool needsWrite)", """    (void)needsRead; (void)needsWrite;
+    const uint32_t guestStart = base + static_cast<uint32_t>(minOffset);
+    if (length == 0 || length > kPageSize || !rff_ram(guestStart)) [[unlikely]] return nullptr;
+    uint8_t* host = MKW_FLAT_GUEST_BASE + guestStart;
+    __builtin_assume(host != nullptr);
+    return host;""")
+isi(mem, "ResolveStackRangeHost(uint32_t address, uint32_t length)", """    (void)length;
+    uint8_t* host = MKW_FLAT_GUEST_BASE + address;   // tumpukan selalu di RAM
+    __builtin_assume(host != nullptr);
+    return host;""")
 
-# Akses "resolved" (beberapa field lewat satu pointer) dan paired-single meminta pointer host. Dalam mode
-# terperiksa aslinya selalu memberi null, sehingga SEMUA akses itu jatuh ke jalur paling lambat. Beri pointer
-# dari tabel bias bila seluruh rentang ada di satu potongan RAM; selain itu (MMIO, FIFO GX, tepi wilayah)
-# tetap null. Tabel "readable" dipakai juga untuk tulis: penjadwal game diarahkan ke tabel kosong di sana.
-sub(mem, r"(?=// Flat form: guest_flat_memory)",
-    "MKW_MEMORY_FORCE_INLINE uint8_t* RffHost(uint32_t start, uint32_t length) {\n"
-    "    const uintptr_t bias = g_fullReadablePageBias[start >> kPageShift];\n"
-    "    if (bias == 0 || g_fullReadablePageBias[(start + length - 1u) >> kPageShift] != bias) [[unlikely]]\n"
-    "        return nullptr;\n"
-    "    return reinterpret_cast<uint8_t*>((bias - 1u) + start);\n"
-    "}\n\n")
-sub(mem, r"if \(GuestFlat::RequiresCheckedAccess\(\)\) \{\n(?:\s*//.*\n)*\s*\(void\)needsWrite;\n\s*return nullptr;\n\s*\}",
-    "if (GuestFlat::RequiresCheckedAccess()) { (void)needsWrite; return RffHost(guestStart, length); }")
-sub(mem, r"if \(GuestFlat::RequiresCheckedAccess\(\) \|\| length == 0 \|\| length > window\) return nullptr;",
-    "if (length == 0 || length > window) return nullptr;\n"
-    "    if (GuestFlat::RequiresCheckedAccess()) return RffHost(address, length);")
-sub(mem, r"if \(GuestFlat::RequiresCheckedAccess\(\) \|\| PsqPairWindowNeedsPolicy<D>\(base\)\) \[\[unlikely\]\]",
-    "if (GuestFlat::RequiresCheckedAccess()) return RffHost(address, 8);\n"
-    "    if (PsqPairWindowNeedsPolicy<D>(base)) [[unlikely]]")
-# salinan cepat lewat alamat flat tetap: alamat itu tidak dipetakan di sini
-sub(mem, r"(?=    if \(!g_fullReadablePageBias\[from >> kPageShift\] \|\|)",
-    "    if (GuestFlat::RequiresCheckedAccess()) return;\n")
+
+def ukuran(baca, alamat, host):
+    b = [f"    if (rff_ram({alamat[0]})) [[likely]] {{", f"        const uint8_t* p = {host};", "        T v; std::memcpy(&v, p, sizeof(T)); return MaybeByteSwap(v);", "    }"] if baca else \
+        [f"    const T v = MaybeByteSwap(value); std::memcpy({host}, &v, sizeof(T));"]
+    if baca:
+        for n, bit in ((1, 8), (2, 16), (4, 32), (8, 64)):
+            b.append(f"    if constexpr (sizeof(T) == {n}) return static_cast<T>(Read{bit}Slow({alamat[1]}));")
+    return "\n".join(b)
+
+
+# tulis: pemanggilnya sudah memeriksa rff_ram (FlatWriteNeedsPolicy), atau alamatnya pasti RAM (FlatWriteRam*)
+isi(mem, "T FlatLoad(uint32_t address)", ukuran(True, ("address", "address"), "MKW_FLAT_GUEST_BASE + address"))
+isi(mem, "void FlatStore(uint32_t address, T value)", ukuran(False, None, "MKW_FLAT_GUEST_BASE + address"))
+isi(mem, "T FlatLoadD(uint32_t base)", ukuran(True, ("base", "FlatDispAddress<D>(base)"), "FlatDispHost<D>(base)"))
+isi(mem, "void FlatStoreD(uint32_t base, T value)", ukuran(False, None, "FlatDispHost<D>(base)"))
+isi(mem, "FlatZero32(uint32_t address)", """    const uint32_t aligned = address & ~31u;
+    if (rff_ram(aligned)) [[likely]] { std::memset(MKW_FLAT_GUEST_BASE + aligned, 0, 32u); return; }
+    WriteZero32Slow(aligned);""")
+isi(mem, "bool TryReadGuestScalar(uint32_t address, T& outValue)", """    if (!rff_ram(address)) [[unlikely]] return false;
+    T value; std::memcpy(&value, MKW_FLAT_GUEST_BASE + address, sizeof(T));
+    outValue = MaybeByteSwap(value);
+    return true;""")
+for n in ("TryWriteGuestScalarCoarse", "TryWriteGuestScalar", "TryWriteStackScalarCoarse"):
+    isi(mem, f"bool {n}(uint32_t address, T value)", """    if (!rff_ram(address)) [[unlikely]] return false;
+    const T swapped = MaybeByteSwap(value);
+    std::memcpy(MKW_FLAT_GUEST_BASE + address, &swapped, sizeof(T));
+    return true;""")
+isi(mem, "TryGetPointerCoarse(uint32_t address, uint8_t*& pointer)", """    pointer = MKW_FLAT_GUEST_BASE + address;
+    return rff_ram(address);""")
+# baca lewat r1 (tumpukan, selalu di RAM): tanpa pemeriksaan. Dipasang oleh tools/panggil_langsung.py
+sub(mem, r"(template <int32_t D> MKW_MEMORY_FORCE_INLINE uint8_t FlatRead8D\(uint32_t base\) \{)", lambda m: """template <typename T, int32_t D> MKW_MEMORY_FORCE_INLINE T FlatLoadRamD(uint32_t base) {
+    T v; std::memcpy(&v, FlatDispHost<D>(base), sizeof(T)); return MaybeByteSwap(v);
+}
+template <int32_t D> MKW_MEMORY_FORCE_INLINE uint8_t FlatReadRam8D(uint32_t base) { return FlatLoadRamD<uint8_t, D>(base); }
+template <int32_t D> MKW_MEMORY_FORCE_INLINE uint16_t FlatReadRam16D(uint32_t base) { return FlatLoadRamD<uint16_t, D>(base); }
+template <int32_t D> MKW_MEMORY_FORCE_INLINE uint32_t FlatReadRam32D(uint32_t base) { return FlatLoadRamD<uint32_t, D>(base); }
+template <int32_t D> MKW_MEMORY_FORCE_INLINE double FlatReadRamFloat32D(uint32_t base) { return PpcWidenSingleBitsInline(FlatReadRam32D<D>(base)); }
+template <int32_t D> MKW_MEMORY_FORCE_INLINE double FlatReadRamFloat32D(uint32_t base, float& shadow) { return PpcWidenSingleBitsInline(FlatReadRam32D<D>(base), shadow); }
+template <int32_t D> MKW_MEMORY_FORCE_INLINE double FlatReadRamFloat64D(uint32_t base) { return PpcBitCastToDoubleInline(FlatLoadRamD<uint64_t, D>(base)); }
+
+""" + m.group(1))
 psq = inc.parent / "isa/ppc_isa_quantized.h"
-for name, size in (("FlatHost", "Size"), ("ReadableHost", "8"), ("WritableHost", "8")):
-    sub(psq, rf"(PpcTryGetPsq{name}Inline\(uint32_t addr\)\n\{{(?:.*\n)*?\s*if \(GuestFlat::RequiresCheckedAccess\(\)\) \[\[unlikely\]\]\n\s*)return nullptr;",
-        lambda m: m.group(1) + f"return MemoryInline::RffHost(addr, {size});")
+isi(psq, "PpcTryGetPsqReadableHostInline(uint32_t addr)", """    if (!rff_ram(addr)) [[unlikely]] return nullptr;
+    const uint8_t* host = MKW_FLAT_GUEST_BASE + addr;
+    __builtin_assume(host != nullptr);
+    return host;""")
+isi(psq, "PpcTryGetPsqWritableHostInline(uint32_t addr)", """    if (!rff_ram(addr)) [[unlikely]] return nullptr;
+    uint8_t* host = MKW_FLAT_GUEST_BASE + addr;
+    __builtin_assume(host != nullptr);
+    return host;""")
+isi(psq, "PpcTryGetPsqFlatHostInline(uint32_t addr)", """    if (!rff_ram(addr)) [[unlikely]] return nullptr;
+    uint8_t* host = MKW_FLAT_GUEST_BASE + addr;
+    __builtin_assume(host != nullptr);
+    return host;""")
+isi(psq, "PpcTryGetPsqFlatWritableHostInline(uint32_t addr)", "    return PpcTryGetPsqFlatHostInline<Size>(addr);")
+isi(psq, "PpcLoadPairPsqFloatDInline(uint32_t addr)", """    if (!rff_ram(addr)) [[unlikely]] return PpcLoadPairPsqFloatFastInline(addr);
+    return PpcLoadPairPsqFloatFromHostInline(MemoryInline::FlatDispHost<D>(addr - static_cast<uint32_t>(D)));""")
 
-# x86-64 (simulasi) harus berperilaku sama dengan Switch: periksa saat jalan, bukan dilipat.
-sub(inc / "flat_memory.h", r"#define MKW_GUEST_FLAT_FIXED_PAGE_SIZE 1\n", "")
-# Tulisan ke FIFO GX (0xCC008000) lewat pointer jatuh ke jalur dingin berlapis (ColdWrite -> FlatWrite ->
-# Memory::Write -> Write*Slow -> gx_write). Jutaan kali per detik di adegan berat: kirim langsung ke pengurai.
-sub(mem, r"(?=template <typename T>\nMKW_MEMORY_FORCE_INLINE void WriteResolved\()",
-    lambda m: 'extern "C" void gx_write(const uint8_t* data, uint32_t len);\n'
-    "template <typename T>\n"
-    "MKW_MEMORY_FORCE_INLINE bool RffFifo(uint32_t address, T value) {\n"
-    "    if constexpr (sizeof(T) <= 4) {\n"
-    "        if (address == 0xCC008000u) {\n"
-    "            const T be = MaybeByteSwap(value);\n"
-    "            gx_write(reinterpret_cast<const uint8_t*>(&be), sizeof(T));\n"
-    "            return true;\n"
-    "        }\n"
-    "    }\n"
-    "    return false;\n"
-    "}\n\n")
-sub(mem, r"\[\[unlikely\]\] ColdWrite<WriteResolvedFallback<T>>\(address, value\);",
-    "if (RffFifo(address, value)) return;\n    [[unlikely]] ColdWrite<WriteResolvedFallback<T>>(address, value);")
-sub(mem, r"(if \(WriteResolvedScalar\(r, o, bits\)\) return;\n)(    \[\[unlikely\]\] (?:ColdWrite<)?WriteResolvedFallbackFloat32)",
-    lambda m: m.group(1) + "    if (RffFifo(a, bits)) return;\n" + m.group(2), count=4)
-# Semua tulis biasa (stfs/stw/sth dengan offset) lewat ColdWrite -> FlatWrite* karena mode terperiksa selalu aktif
-# di sini: satu panggilan tambahan per tulis, dan tulisan FIFO masih menempuh jalur panjang. Buat langsung.
-for name in ("16", "32", "Float32", "Float32Native", "Float32KnownSingle", "Float32Shadow"):
-    bits = {"16": "value", "32": "value"}.get(name, {
-        "Float32": "ConvertPpcDoubleToSingleBits(value)", "Float32Native": "PpcBitCastToU32Inline(value)",
-        "Float32KnownSingle": "ConvertPpcKnownSingleToSingleBits(value)",
-        "Float32Shadow": "ConvertPpcShadowedSingleToSingleBits(value, shadow)"}.get(name))
-    sub(mem, rf"(MKW_MEMORY_FORCE_INLINE void FlatWrite{name}\(uint32_t address[^)]*\) \{{\n)",
-        lambda m: m.group(1) + f"    if (RffFifo(address, {bits})) return;\n")
-for name, extra in (("8", ""), ("16", ""), ("32", ""), ("Float32", ""), ("Float32Native", ""),
-                    ("Float32KnownSingle", ""), ("Float32Shadow", ", shadow"), ("Float64", "")):
-    sub(mem, rf"(void FlatWrite{name}D\(uint32_t base[^)]*\) \{{\n)",
-        lambda m: m.group(1) + f"    if (GuestFlat::RequiresCheckedAccess()) return FlatWrite{name}(FlatDispAddress<D>(base), value{extra});\n")
 print("patch_wc: ok")

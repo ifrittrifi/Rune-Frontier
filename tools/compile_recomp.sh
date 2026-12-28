@@ -14,7 +14,7 @@ if [ -z "${CXX:-}" ]; then
   while read -r d; do inc="$inc -isystem $d"; done < <("$DKA/bin/aarch64-none-elf-g++" -E -x c++ - -v </dev/null 2>&1 \
     | sed -n '/#include <...> search starts here:/,/End of search list./p' | grep '^ ' | sed 's/^ //' \
     | grep -vE '/gcc/aarch64-none-elf/[0-9.]+/include(-fixed)?$')
-  ARCH="--target=aarch64-none-elf --sysroot=$DKA/aarch64-none-elf -mcpu=cortex-a57+crypto -fPIE -ffunction-sections -femulated-tls -D__SWITCH__ -D_GNU_SOURCE $inc"
+  ARCH="--target=aarch64-none-elf --sysroot=$DKA/aarch64-none-elf -mcpu=cortex-a57+crypto -fPIE -ffixed-x28 -ffunction-sections -femulated-tls -D__SWITCH__ -D_GNU_SOURCE $inc"
 fi
 AR=${AR:-$DKA/bin/aarch64-none-elf-ar}
 ARCH=${ARCH:--fPIE}
@@ -56,7 +56,10 @@ one() {
   f=$1; n=$(basename "$f" .cpp)
   k=$( { echo "$GLOBAL"; cat "$f"; } | sha256sum | cut -d' ' -f1)
   if [ "$INCREMENTAL" = 1 ] && [ -f "$CACHE/$k.o" ]; then cp "$CACHE/$k.o" "$OUT/obj/$n.o"; echo "$n" >> "$OUT/reused.txt"; return 0; fi
-  if $CXX $FLAGS -c "$f" -o "$OUT/obj/$n.o" 2> "$OUT/log/$n.log"; then
+  fl=$FLAGS
+  # penjadwal: semua bacaan lewat jalur "Slow", tempat loop idle game terdeteksi (runtime/memory.cpp)
+  [ "$n" = func_8022F310 ] && fl="${FLAGS% -include-pch *} -DRFF_LAMBAT"
+  if $CXX $fl -c "$f" -o "$OUT/obj/$n.o" 2> "$OUT/log/$n.log"; then
     cp "$OUT/obj/$n.o" "$CACHE/$k.o"; rm -f "$OUT/log/$n.log"
   else echo "$n" >> "$OUT/failed.txt"; fi
 }
