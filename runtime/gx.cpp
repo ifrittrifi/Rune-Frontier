@@ -259,20 +259,6 @@ extern "C" void gx_write(const uint8_t *data, uint32_t len) {
         if (staged == CHUNK) submit();
     }
 }
-// Tulisan FIFO per 1/2/4 byte terjadi jutaan kali per detik: ukurannya tetap, jadi ditulis langsung ke
-// penampung tanpa memanggil gx_write lalu memilih ukuran lagi. Penampung hampir penuh: lewat jalur umum.
-template <class T> static inline void fifo_tulis(T v) {
-    if (__builtin_expect(sizeof(T) < CHUNK - staged, 1)) {
-        st.bytes += sizeof(T);
-        memcpy(staging + staged, &v, sizeof(T));
-        staged += sizeof(T);
-        return;
-    }
-    gx_write(reinterpret_cast<const uint8_t *>(&v), sizeof(T));
-}
-extern "C" void GX_HLE_FIFO_Write8(uint8_t v) { fifo_tulis(v); }
-extern "C" void GX_HLE_FIFO_Write16(uint16_t v) { fifo_tulis(uint16_t(__builtin_bswap16(v))); }
-extern "C" void GX_HLE_FIFO_Write32(uint32_t v) { fifo_tulis(uint32_t(__builtin_bswap32(v))); }
 extern "C" void gx_flush(void) { submit(); }
 // GXDrawDone: pada perangkat asli game menunggu GPU di sini. Mode cepat hanya menunggu frame
 // SEBELUMNYA, sehingga pengurai boleh mengerjakan frame ini selagi game menghitung frame berikut.
